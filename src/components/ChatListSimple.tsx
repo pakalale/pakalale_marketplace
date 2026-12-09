@@ -263,7 +263,7 @@ export default function ChatListSimple({
                             {chat.lastMessage?.senderId === userId && chat.lastMessage && (
                               <span className="shrink-0">
                                 {chat.lastMessage.isRead && (chat.lastMessage.readBy?.length ?? 0) > 0 ? (
-                                  <CheckCheck className="h-3.5 w-3.5 text-blue-400" />
+                                  <CheckCheck className="h-3.5 w-3.5 text-pink-500 dark:text-pink-400 stroke-[2.5]" />
                                 ) : (
                                   <Check className="h-3.5 w-3.5 text-muted-foreground" />
                                 )}

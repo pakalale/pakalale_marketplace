@@ -6,6 +6,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
 import { useOnlineStore } from "@/store/onlineStore";
 import { useTypingStore } from "@/store/typingStore";
+import { useOrderStore } from "@/store/orderStore";
 import { cleanupChannel, openPrivateChannel } from "@/lib/realtime/client";
 import { FEED_TOPIC, PRESENCE_TOPIC, TYPING_TOPIC, uploadTopic, userTopic } from "@/lib/realtime/topics";
 
@@ -25,6 +26,7 @@ export function useGlobalSocket(userId?: string) {
   const removeOnlineUser = useOnlineStore((s) => s.removeUser);
   const setTyping = useTypingStore((s) => s.setTyping);
   const clearTyping = useTypingStore((s) => s.clearTyping);
+  const { setOrderStatus } = useOrderStore();
 
   // ── Signed-in time tracking ──
   // Count visible signed-in time; the server caps gaps to avoid counting idle tabs.
@@ -123,6 +125,8 @@ export function useGlobalSocket(userId?: string) {
           } else {
             toast.success(data.message, toastOptions);
           }
+        } else {
+          setOrderStatus(data.orderId, data.status);
         }
       })
       .on("broadcast", { event: "delivery_stage_changed" }, ({ payload }) => {
@@ -139,6 +143,10 @@ export function useGlobalSocket(userId?: string) {
       .on("broadcast", { event: "pickup_location_updated" }, ({ payload }) => {
         window.dispatchEvent(new CustomEvent("pickup-location-updated", { detail: payload }));
       })
+      .on("broadcast", { event: "messages_read" }, ({ payload }) => {
+        const data = payload as { chatId: string; readerId: string; messageIds: string[] };
+        window.dispatchEvent(new CustomEvent("chat-messages-read", { detail: data }));
+      })
       .subscribe();
 
     return () => {
@@ -151,6 +159,7 @@ export function useGlobalSocket(userId?: string) {
     incrementChatUnread,
     setTyping,
     clearTyping,
+    setOrderStatus,
   ]);
 
   // ── Typing previews for the conversation list ──

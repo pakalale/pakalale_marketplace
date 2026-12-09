@@ -85,6 +85,11 @@ export function useSocket({
         if (!data || data.userId === userId) return;
         handlersRef.current.onStopTyping?.(data);
       })
+      .on("broadcast", { event: "messages_read" }, ({ payload }) => {
+        const data = payload as { chatId: string; readerId: string; messageIds: string[] };
+        if (!data || data.chatId !== chatId || data.readerId === userId) return;
+        window.dispatchEvent(new CustomEvent("chat-messages-read", { detail: data }));
+      })
       .on("presence", { event: "sync" }, () => {
         setOnlineUsers(Object.keys(channel.presenceState()));
       })

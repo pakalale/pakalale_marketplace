@@ -18,12 +18,12 @@ export async function GET(request: NextRequest) {
 
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { userId },
+        where: { userId, type: { not: "Message" } },
         orderBy: { createdAt: "desc" },
         take: 50,
         select: { id: true, userId: true, type: true, title: true, message: true, isRead: true, actionUrl: true, createdAt: true },
       }),
-      prisma.notification.count({ where: { userId, isRead: false } }),
+      prisma.notification.count({ where: { userId, isRead: false, type: { not: "Message" } } }),
     ]);
 
     const result = {
@@ -105,6 +105,6 @@ export async function DELETE(request: NextRequest) {
 }
 
 async function emitUnreadCount(userId: string) {
-  const unreadCount = await prisma.notification.count({ where: { userId, isRead: false } });
+  const unreadCount = await prisma.notification.count({ where: { userId, isRead: false, type: { not: "Message" } } });
   await broadcastToUser(userId, "new_notification", { userId, unreadCount });
 }

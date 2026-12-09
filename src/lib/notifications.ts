@@ -19,7 +19,9 @@ const NOTIFICATION_TYPE_FROM_API: Record<
 /** Push the fresh unread count to the user's connected clients. */
 async function emitUnreadCount(userId: string) {
   try {
-    const unreadCount = await prisma.notification.count({ where: { userId, isRead: false } });
+    const unreadCount = await prisma.notification.count({
+      where: { userId, isRead: false, type: { not: NotificationType.Message } },
+    });
     await broadcastToUser(userId, "new_notification", { userId, unreadCount });
   } catch (e) {
     console.error("Failed to emit notification count:", e);

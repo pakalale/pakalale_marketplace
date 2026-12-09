@@ -82,14 +82,24 @@ export default function PostDetailView({ postId }: PostDetailViewProps) {
 
     const scrollToTarget = (attempt: number) => {
       const el = document.getElementById(`comment-${targetCommentId}`);
+      const commentsSection = document.getElementById("post-comments-section");
+
+      if (commentsSection) {
+        setExpanded(true);
+      }
+
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         setHighlightedId(targetCommentId);
         timers.push(setTimeout(() => setHighlightedId(null), 2800));
         return;
       }
+
+      if (commentsSection) {
+        commentsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       // Comments may still be mounting — retry briefly.
-      if (attempt < 10) timers.push(setTimeout(() => scrollToTarget(attempt + 1), 120));
+      if (attempt < 20) timers.push(setTimeout(() => scrollToTarget(attempt + 1), 100));
     };
     timers.push(setTimeout(() => scrollToTarget(0), 80));
 
@@ -550,7 +560,7 @@ export default function PostDetailView({ postId }: PostDetailViewProps) {
         </article>
 
         {/* Comments */}
-        <section className="mt-4">
+        <section id="post-comments-section" className="mt-4 scroll-mt-20">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Comments</h2>
             <span className="text-xs text-muted-foreground">{post.commentsCount}</span>

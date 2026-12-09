@@ -63,3 +63,8 @@ export async function emitChatMessage(message: ChatMessageEvent) {
 
   await Promise.all(message.recipientIds.map((recipientId) => emitChatUnreadCount(recipientId)));
 }
+
+export async function emitChatRead(chatId: string, readerId: string, messageIds: string[]) {
+  if (!messageIds.length) return;
+  await broadcast(chatTopic(chatId), "messages_read", { chatId, readerId, messageIds });
+}

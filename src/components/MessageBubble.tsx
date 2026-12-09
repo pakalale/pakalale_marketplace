@@ -398,9 +398,9 @@ export default function MessageBubble({
               <span className="text-[10px]">{formatTime(message.timestamp)}</span>
               {isOwn && !isPending && (
                 message.isRead && message.readBy.length > 0 ? (
-                  <CheckCheck className="h-3 w-3 text-blue-400" />
+                  <CheckCheck className="h-3.5 w-3.5 text-pink-500 dark:text-pink-400 stroke-[2.5]" />
                 ) : isDelivered ? (
-                  <CheckCheck className="h-3 w-3" />
+                  <CheckCheck className="h-3.5 w-3.5 text-pink-500 dark:text-pink-400 stroke-[2.5]" />
                 ) : (
                   <Check className="h-3 w-3" />
                 )

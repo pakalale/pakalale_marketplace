@@ -81,6 +81,8 @@ export default function ShopBottomNav() {
 
   const activeId = getActiveId();
 
+  if (pathname.startsWith("/shop/chat")) return null;
+
   return (
     <nav className={cn(
       "fixed bottom-0 inset-x-0 z-50 bg-background/95 backdrop-blur-lg border-t border-border safe-area-bottom sm:hidden transition-transform duration-300",

@@ -3,8 +3,7 @@ import { MessageType, Prisma, SenderRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getMessageReplyPreview } from "@/lib/chat";
-import { createNotification } from "@/lib/notifications";
-import { emitChatMessage, emitChatUnreadCount } from "@/lib/chatRealtime";
+import { emitChatMessage, emitChatUnreadCount, emitChatRead } from "@/lib/chatRealtime";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
 
 export const maxDuration = 30;
@@ -163,9 +162,6 @@ export async function POST(request: NextRequest) {
       const participants = chat.participants.map((participant) => participant.userId);
       invalidateChat(chatId, participants);
       const recipientIds = participants.filter((participantId) => participantId !== session.id);
-      const recipients = await prisma.user.findMany({ where: { id: { in: recipientIds } }, select: { id: true, role: true } });
-      const roles = new Map(recipients.map((recipient) => [recipient.id, recipient.role]));
-      await Promise.all(recipientIds.map((recipientId) => createNotification({ userId: recipientId, type: "message", title: `New message from ${senderName}`, message: created.content.length > 100 ? `${created.content.slice(0, 100)}...` : created.content, actionUrl: `/${roles.get(recipientId) === "ShopOwner" ? "shop" : "customer"}/chat?chatId=${chatId}` })));
       // The REST route writes the message, so it also owns the realtime push:
       // recipients get the message event plus their fresh unread badge count.
       await emitChatMessage({
@@ -197,8 +193,6 @@ export async function POST(request: NextRequest) {
     }
     const chat = await prisma.chat.create({ data: { type: "general", participants: { create: participantIds.map((userId) => ({ userId })) } }, include: { participants: true } });
     participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
-    const recipients = users.filter((user) => user.id !== session.id);
-    await Promise.all(recipients.map((recipient) => createNotification({ userId: recipient.id, type: "message", title: "New conversation", message: "Someone wants to chat with you.", actionUrl: `/${recipient.role === "ShopOwner" ? "shop" : "customer"}/chat?chatId=${chat.id}` })));
     return NextResponse.json({ chat: { id: chat.id, type: chat.type, participants: participantIds, isActive: chat.isActive, createdAt: chat.createdAt, updatedAt: chat.updatedAt } }, { status: 201 });
   } catch (error) {
     console.error("Chat POST error:", error);
@@ -223,7 +217,13 @@ export async function PUT(request: NextRequest) {
         if (unread.length) await tx.messageRead.createMany({ data: unread.map((message) => ({ messageId: message.id, userId: session.id })), skipDuplicates: true });
       });
       invalidateChat(chatId, [session.id]);
+      await prisma.notification.updateMany({
+        where: { userId: session.id, type: "Message", isRead: false, actionUrl: { contains: chatId } },
+        data: { isRead: true },
+      });
+      invalidateCache(`notif:${session.id}`);
       await emitChatUnreadCount(session.id);
+      await emitChatRead(chatId, session.id, unread.map((message) => message.id));
       return NextResponse.json({ success: true });
     }
     if ((action === "edit" || action === "delete") && typeof messageId === "string") {

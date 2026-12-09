@@ -14,6 +14,38 @@ import { useTypingStore } from "@/store/typingStore";
 import { cn } from "@/lib/utils";
 import { formatTimeShort } from "@/lib/formatTime";
 
+function messageStatusReadIcon(message: any, onlineUserIds: Set<string>) {
+  // Two green ticks = seen (time viewed)
+  return (
+    <div className="flex items-center gap-1.5">
+      <CheckCheck className="h-3 w-3 text-green-500" />
+      <CheckCheck className="h-3 w-3 text-green-500" />
+      <span className="text-[8px] text-green-500/90">seen</span>
+    </div>
+  );
+}
+
+function messageStatusDeliveredIcon(message: any, onlineUserIds: Set<string>) {
+  const senderId = message.senderId ?? "";
+  // User is online but not opened - two black ticks = delivered
+  if (onlineUserIds.has(senderId)) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <Check className="h-3 w-3 text-muted-foreground" />
+        <Check className="h-3 w-3 text-muted-foreground" />
+        <span className="text-[8px] text-muted-foreground/80">delivered</span>
+      </div>
+    );
+  }
+  // User offline - one gray tick = delivered (offline)
+  return (
+    <div className="flex items-center gap-1.5">
+      <Check className="h-3 w-3 text-muted-foreground" />
+      <span className="text-[8px] text-muted-foreground/80">offline</span>
+    </div>
+  );
+}
+
 function formatLastMessage(content?: string, type?: string): string {
   if (!content) return "No messages yet";
   if (type === "image") {
@@ -202,7 +234,9 @@ export default function ChatListSimple({
                   {isSwiped && (
                     <div className="absolute inset-y-0 right-0 flex items-center">
                       <button
-                        onClick={(e) => { e.stopPropagation(); handleArchiveChat(chat.id); }}
+                        onClick={(e) => {
+                          e.stopPropagation(); handleArchiveChat(chat.id);
+                        }}
                         disabled={deleting}
                         className="h-full w-16 bg-destructive flex items-center justify-center text-white"
                       >
@@ -215,8 +249,13 @@ export default function ChatListSimple({
                   <div
                     role="button"
                     tabIndex={0}
-                    onClick={() => { if (!isSwiped) onChatSelect(chat); setSwipedChatId(null); }}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onChatSelect(chat); }}
+                    onClick={() => {
+                      if (!isSwiped) onChatSelect(chat);
+                      setSwipedChatId(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") onChatSelect(chat);
+                    }}
                     onTouchStart={handleTouchStart}
                     onTouchMove={(e) => handleTouchMove(e, chat.id)}
                     className={cn(
@@ -262,10 +301,10 @@ export default function ChatListSimple({
                           <div className="flex items-center gap-1 min-w-0 flex-1">
                             {chat.lastMessage?.senderId === userId && chat.lastMessage && (
                               <span className="shrink-0">
-                                {chat.lastMessage.isRead && (chat.lastMessage.readBy?.length ?? 0) > 0 ? (
-                                  <CheckCheck className="h-3.5 w-3.5 text-pink-500 dark:text-pink-400 stroke-[2.5]" />
+                                {chat.lastMessage.isRead ? (
+                                  messageStatusReadIcon(chat.lastMessage, onlineUserIds)
                                 ) : (
-                                  <Check className="h-3.5 w-3.5 text-muted-foreground" />
+                                  messageStatusDeliveredIcon(chat.lastMessage, onlineUserIds)
                                 )}
                               </span>
                             )}

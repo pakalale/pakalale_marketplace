@@ -320,7 +320,7 @@ export async function POST(request: NextRequest) {
       typeof body.shopId !== "string" || !UUID_PATTERN.test(body.shopId) || !inputLines.length || validInputLines.length !== inputLines.length
       || !["yango", "pickup"].includes(deliveryMethod) || !["airtel_money", "cash"].includes(paymentMethod)
       || (deliveryMethod === "pickup" ? paymentMethod !== "cash" : paymentMethod !== "airtel_money")
-      || !Number.isFinite(subtotalInput) || typeof body.customerPhone !== "string" || !body.customerPhone.trim()
+      || !Number.isFinite(subtotalInput) || !body.customerPhone || typeof body.customerPhone !== "string" || !body.customerPhone.trim() 
       || (deliveryMethod === "yango" && !deliveryAddress)
     ) return NextResponse.json({ error: "Invalid order details" }, { status: 400 });
 

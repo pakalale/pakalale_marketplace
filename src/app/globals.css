@@ -153,6 +153,8 @@
   --scrollbar-track: #eef1f7;
   --scrollbar-thumb: #c5cddd;
   --scrollbar-thumb-hover: #a8b3c9;
+  --yellow: #fbbf24;
+  --yellow-foreground: #002583;
   color-scheme: light;
 }
 

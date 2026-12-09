@@ -52,8 +52,8 @@ export default function RootLayout({
             toastOptions={{
               duration: 4000,
               style: {
-                background: "var(--popover)",
-                color: "var(--popover-foreground)",
+                background: "var(--yellow)",
+                color: "var(--yellow-foreground)",
                 border: "1px solid var(--border)",
               },
               success: {
@@ -65,7 +65,7 @@ export default function RootLayout({
               error: {
                 iconTheme: {
                   primary: "var(--destructive)",
-                  secondary: "var(--popover)",
+                  secondary: "var(--yellow)",
                 },
               },
             }}

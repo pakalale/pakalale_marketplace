@@ -19,6 +19,7 @@ import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useAuthStore } from "@/store/authStore";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
+import { useOrderStore } from "@/store/orderStore";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
@@ -39,6 +40,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
   const cartCount = mounted ? cartItemCount(cartItems) : 0;
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const chatUnreadCount = useChatStore((s) => s.totalUnread);
+  const orderCount = useOrderStore((s) => s.openCount);
 
   // Polls notification and chat badge counts and seeds their shared stores.
   useCountPolling(userId);
@@ -48,7 +50,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
     { id: "locations", label: "Shops", icon: MapPin, href: "/customer/locations" },
     { id: "chat", label: "Chat", icon: MessageSquare, href: "/customer/chat", count: chatUnreadCount },
     { id: "notifications", label: "Alerts", icon: Bell, href: "/customer/notifications", count: unreadCount },
-    { id: "orders", label: "Orders", icon: Package, href: "/customer/orders" },
+    { id: "orders", label: "Orders", icon: Package, href: "/customer/orders", count: orderCount },
     { id: "settings", label: "Settings", icon: Settings, href: "/customer/settings" },
   ];
   const mobileNavItems = [

@@ -3,26 +3,29 @@
 import { useEffect, useRef } from "react";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
+import { normalizeOrderStatus } from "@/lib/orderStatus";
 
 const POLL_INTERVAL = 30_000; // 30 seconds
 
-/**
- * Polls for chat unread count and notification count.
- * Returns nothing — updates zustand stores directly so all components react.
- */
+/** Polls for chat unread count, notification count, and order count. */
 export function useCountPolling(userId?: string) {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
+  const setOrderCount = useOrderStore((s) => s.setOpenCount);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchCounts = async () => {
     if (!userId) return;
     try {
-      const [notifRes, chatRes] = await Promise.all([
+      const [notifRes, chatRes, ordersRes] = await Promise.all([
         fetch(`/api/notifications?userId=${userId}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
         fetch(`/api/chat?userId=${userId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        fetch(`/api/orders?shopId=${userId}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ]);
@@ -32,6 +35,16 @@ export function useCountPolling(userId?: string) {
       }
       if (chatRes?.totalUnread !== undefined) {
         setChatUnread(chatRes.totalUnread);
+      }
+      if (ordersRes?.orders) {
+        setOrderCount(
+          ordersRes.orders.filter(
+            (o: { status: string }) =>
+              !["delivered", "completed", "cancelled"].includes(
+                normalizeOrderStatus(o.status)
+              )
+          ).length
+        );
       }
     } catch {
       // Silently fail — will retry on next interval
@@ -60,5 +73,5 @@ export function useCountPolling(userId?: string) {
       if (intervalRef.current) clearInterval(intervalRef.current);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [userId, setUnreadCount, setChatUnread]);
+  }, [userId, setUnreadCount, setChatUnread, setOrderCount]);
 }

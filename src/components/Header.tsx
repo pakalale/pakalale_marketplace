@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -19,7 +19,7 @@ import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useAuthStore } from "@/store/authStore";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
-import { useOrderStore } from "@/store/orderStore";
+import { normalizeOrderStatus } from "@/lib/orderStatus";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
@@ -40,8 +40,36 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
   const cartCount = mounted ? cartItemCount(cartItems) : 0;
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const chatUnreadCount = useChatStore((s) => s.totalUnread);
-  const orderCount = useOrderStore((s) => s.openCount);
+  // Count pending orders (not completed or cancelled) from the API
+  const [orders, setOrders] = useState<{ id: string; status: string }[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/orders", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) return;
+        if (active) setOrders(data.orders || []);
+      })
+      .finally(() => {
+        if (active) setOrdersLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const orderCount = orders.length;
+  // Only count orders that are not completed or cancelled (i.e., pending/active orders)
+  // This count will reduce when orders are completed or cancelled
+  const pendingOrderCount = orders.filter(
+    (order) => ![
+      "completed",
+      "cancelled"
+    ].includes(normalizeOrderStatus(order.status))
+  ).length;
+    
   // Polls notification and chat badge counts and seeds their shared stores.
   useCountPolling(userId);
 
@@ -50,7 +78,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
     { id: "locations", label: "Shops", icon: MapPin, href: "/customer/locations" },
     { id: "chat", label: "Chat", icon: MessageSquare, href: "/customer/chat", count: chatUnreadCount },
     { id: "notifications", label: "Alerts", icon: Bell, href: "/customer/notifications", count: unreadCount },
-    { id: "orders", label: "Orders", icon: Package, href: "/customer/orders", count: orderCount },
+    { id: "orders", label: "Orders", icon: Package, href: "/customer/orders", count: pendingOrderCount },
     { id: "settings", label: "Settings", icon: Settings, href: "/customer/settings" },
   ];
   const mobileNavItems = [

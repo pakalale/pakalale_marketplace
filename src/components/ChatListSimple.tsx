@@ -17,7 +17,7 @@ import { formatTimeShort } from "@/lib/formatTime";
 function messageStatusReadIcon(message: any, onlineUserIds: Set<string>) {
   // Two green ticks = seen (time viewed)
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-end gap-1.5 justify-end">
       <CheckCheck className="h-3 w-3 text-green-500" />
       <CheckCheck className="h-3 w-3 text-green-500" />
       <span className="text-[8px] text-green-500/90">seen</span>
@@ -30,7 +30,7 @@ function messageStatusDeliveredIcon(message: any, onlineUserIds: Set<string>) {
   // User is online but not opened - two black ticks = delivered
   if (onlineUserIds.has(senderId)) {
     return (
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-end gap-1.5 justify-end">
         <Check className="h-3 w-3 text-muted-foreground" />
         <Check className="h-3 w-3 text-muted-foreground" />
         <span className="text-[8px] text-muted-foreground/80">delivered</span>
@@ -39,7 +39,7 @@ function messageStatusDeliveredIcon(message: any, onlineUserIds: Set<string>) {
   }
   // User offline - one gray tick = delivered (offline)
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-end gap-1.5 justify-end">
       <Check className="h-3 w-3 text-muted-foreground" />
       <span className="text-[8px] text-muted-foreground/80">offline</span>
     </div>

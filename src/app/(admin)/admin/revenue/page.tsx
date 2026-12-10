@@ -6,7 +6,8 @@ import {
   TrendingUp,
   Download,
   Loader2,
-  Percent,
+  ChevronDown,
+  ChevronUp,
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
@@ -19,7 +20,6 @@ import { useAuthStore } from "@/store/authStore";
 import { hasAdminPermission } from "@/lib/adminPermissions";
 
 interface RevenueResponse {
-  config: { commissionRate: number; serviceFeeFlat: number };
   summary: {
     totalPlatformRevenue: number;
     totalCommissionsEarned: number;
@@ -55,6 +55,89 @@ interface RevenueResponse {
   }>;
 }
 
+interface RentalConfigResponse {
+  platformConfig: {
+    commissionRate: number;
+    serviceFeeFlat: number;
+    shopActivationTarget: number;
+    noticePeriodDays: number;
+    defaultLaunchLocationSlug: string;
+  };
+  revenueConfiguration: {
+    shopCommissionEnabled: boolean;
+    shopCommissionRate: number;
+    customerCommissionEnabled: boolean;
+    customerCommissionRate: number;
+    deliveryCommissionEnabled: boolean;
+    deliveryCommissionRate: number;
+    shopRentalEnabled: boolean;
+    rentalPrice: number;
+    rentalBillingPeriodDays: number;
+  };
+  shopActivation: { target: number; qualifyingCount: number; activated: boolean };
+}
+
+interface RentalConfigForm {
+  shopActivationTarget: number;
+  shopRentalEnabled: boolean;
+  rentalPrice: number;
+  rentalBillingPeriodDays: number;
+  shopCommissionEnabled: boolean;
+  shopCommissionRate: number;
+  customerCommissionEnabled: boolean;
+  customerCommissionRate: number;
+  deliveryCommissionEnabled: boolean;
+  deliveryCommissionRate: number;
+}
+
+function formFromRentalConfig(res: RentalConfigResponse): RentalConfigForm {
+  return {
+    shopActivationTarget: res.platformConfig.shopActivationTarget,
+    shopRentalEnabled: res.revenueConfiguration.shopRentalEnabled,
+    rentalPrice: res.revenueConfiguration.rentalPrice,
+    rentalBillingPeriodDays: res.revenueConfiguration.rentalBillingPeriodDays,
+    shopCommissionEnabled: res.revenueConfiguration.shopCommissionEnabled,
+    shopCommissionRate: res.revenueConfiguration.shopCommissionRate,
+    customerCommissionEnabled: res.revenueConfiguration.customerCommissionEnabled,
+    customerCommissionRate: res.revenueConfiguration.customerCommissionRate,
+    deliveryCommissionEnabled: res.revenueConfiguration.deliveryCommissionEnabled,
+    deliveryCommissionRate: res.revenueConfiguration.deliveryCommissionRate,
+  };
+}
+
+function NumberField(props: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px] text-muted-foreground">{props.label}</p>
+      <Input
+        type="number"
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        value={props.value}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+        className="h-8 text-xs"
+      />
+    </div>
+  );
+}
+
+function CheckboxField(props: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <p className="text-[11px] text-muted-foreground">{props.label}</p>
+      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} className="accent-primary" />
+    </div>
+  );
+}
+
 export default function AdminRevenuePage() {
   const { user } = useAuthStore();
   const canWrite = hasAdminPermission(user?.adminRole, "revenue:write");
@@ -65,9 +148,14 @@ export default function AdminRevenuePage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [category, setCategory] = useState("all");
-  const [commissionPctInput, setCommissionPctInput] = useState("5");
-  const [savingRate, setSavingRate] = useState(false);
+  const [rentalForm, setRentalForm] = useState<RentalConfigForm | null>(null);
+  const [rentalOpen, setRentalOpen] = useState(false);
+  const [savingRentalConfig, setSavingRentalConfig] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+
+  const updateRentalForm = (patch: Partial<RentalConfigForm>) => {
+    setRentalForm((prev) => (prev ? { ...prev, ...patch } : prev));
+  };
 
   const buildParams = useCallback(() => {
     const params = new URLSearchParams({ period });
@@ -87,7 +175,6 @@ export default function AdminRevenuePage() {
       .then((json) => {
         if (!active) return;
         setData(json);
-        setCommissionPctInput(String(Math.round(json.config.commissionRate * 1000) / 10));
       })
       .catch(() => {
         if (active) toast.error("Failed to fetch revenue report");
@@ -100,27 +187,73 @@ export default function AdminRevenuePage() {
     };
   }, [buildParams, reloadTick]);
 
-  const handleSaveCommission = async () => {
-    const pct = Number(commissionPctInput);
-    if (!Number.isFinite(pct) || pct < 0 || pct > 50) {
-      toast.error("Enter a valid percentage between 0 and 50");
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/rental-config")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed");
+        return res.json() as Promise<RentalConfigResponse>;
+      })
+      .then((json) => {
+        if (!active) return;
+        setRentalForm(formFromRentalConfig(json));
+      })
+      .catch(() => {
+        // Rental configuration is optional; ignore failures (e.g. missing permission).
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveRentalConfig = async () => {
+    if (!rentalForm) return;
+    if (!Number.isInteger(rentalForm.shopActivationTarget) || rentalForm.shopActivationTarget < 1) {
+      toast.error("Shop activation target must be a positive integer");
       return;
     }
-    setSavingRate(true);
+    if (!Number.isFinite(rentalForm.rentalPrice) || rentalForm.rentalPrice < 0) {
+      toast.error("Rental price must be a nonnegative number");
+      return;
+    }
+    if (!Number.isInteger(rentalForm.rentalBillingPeriodDays) || rentalForm.rentalBillingPeriodDays < 1 || rentalForm.rentalBillingPeriodDays > 365) {
+      toast.error("Rental billing period must be between 1 and 365 days");
+      return;
+    }
+    if (
+      !Number.isFinite(rentalForm.shopCommissionRate) || rentalForm.shopCommissionRate < 0 || rentalForm.shopCommissionRate > 1 ||
+      !Number.isFinite(rentalForm.customerCommissionRate) || rentalForm.customerCommissionRate < 0 || rentalForm.customerCommissionRate > 1 ||
+      !Number.isFinite(rentalForm.deliveryCommissionRate) || rentalForm.deliveryCommissionRate < 0 || rentalForm.deliveryCommissionRate > 1
+    ) {
+      toast.error("Commission rates must be between 0 and 1");
+      return;
+    }
+    setSavingRentalConfig(true);
     try {
-      const res = await fetch("/api/admin/revenue", {
+      const res = await fetch("/api/admin/rental-config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commissionRate: pct / 100 }),
+        body: JSON.stringify({
+          shopActivationTarget: rentalForm.shopActivationTarget,
+          shopCommissionEnabled: rentalForm.shopCommissionEnabled,
+          shopCommissionRate: rentalForm.shopCommissionRate,
+          customerCommissionEnabled: rentalForm.customerCommissionEnabled,
+          customerCommissionRate: rentalForm.customerCommissionRate,
+          deliveryCommissionEnabled: rentalForm.deliveryCommissionEnabled,
+          deliveryCommissionRate: rentalForm.deliveryCommissionRate,
+          shopRentalEnabled: rentalForm.shopRentalEnabled,
+          rentalPrice: rentalForm.rentalPrice,
+          rentalBillingPeriodDays: rentalForm.rentalBillingPeriodDays,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Update failed");
-      toast.success("Platform commission rate updated");
-      setReloadTick((t) => t + 1);
+      setRentalForm(formFromRentalConfig(json));
+      toast.success("Rental & commissions updated");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update rate");
+      toast.error(err instanceof Error ? err.message : "Failed to update rental config");
     } finally {
-      setSavingRate(false);
+      setSavingRentalConfig(false);
     }
   };
 
@@ -154,34 +287,53 @@ export default function AdminRevenuePage() {
             Platform Revenue &amp; Financials
           </h1>
           <p className="text-xs text-muted-foreground">
-            Track platform commissions, seller payouts, refunds, and revenue trends across shops and locations
+            Track revenue, rental config, commission modules and trends across shops and locations
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canWrite && (
-            <div className="flex items-center gap-1.5 bg-card border border-border rounded-lg px-2.5 py-1">
-              <Percent className="h-3.5 w-3.5 text-brand" />
-              <span className="text-[11px] text-muted-foreground">Commission %</span>
-              <Input
-                type="number"
-                step="0.5"
-                min="0"
-                max="50"
-                value={commissionPctInput}
-                onChange={(e) => setCommissionPctInput(e.target.value)}
-                className="w-16 h-7 text-xs px-2"
-              />
-              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={handleSaveCommission} disabled={savingRate}>
-                Save
-              </Button>
-            </div>
-          )}
           <Button size="sm" variant="outline" onClick={exportCsv}>
             <Download className="h-3.5 w-3.5 mr-1.5" />
             Export Report
           </Button>
         </div>
       </div>
+
+      {/* Rental & Commissions */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold">Rental &amp; Commissions</h3>
+              <p className="text-[11px] text-muted-foreground">
+                Shop rental, activation target, and commission module rates
+              </p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setRentalOpen((open) => !open)}>
+              {rentalOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              {rentalOpen ? "Hide" : "Show"}
+            </Button>
+          </div>
+          {rentalOpen && rentalForm && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <NumberField label="Activation target" value={rentalForm.shopActivationTarget} onChange={(value) => updateRentalForm({ shopActivationTarget: value })} min={1} />
+                <CheckboxField label="Shop rental" checked={rentalForm.shopRentalEnabled} onChange={(value) => updateRentalForm({ shopRentalEnabled: value })} />
+                <NumberField label="Rental price (K)" value={rentalForm.rentalPrice} onChange={(value) => updateRentalForm({ rentalPrice: value })} min={0} step="0.01" />
+                <NumberField label="Billing period (days)" value={rentalForm.rentalBillingPeriodDays} onChange={(value) => updateRentalForm({ rentalBillingPeriodDays: value })} min={1} max={365} />
+                <CheckboxField label="Shop commission" checked={rentalForm.shopCommissionEnabled} onChange={(value) => updateRentalForm({ shopCommissionEnabled: value })} />
+                <NumberField label="Shop commission rate" value={rentalForm.shopCommissionRate} onChange={(value) => updateRentalForm({ shopCommissionRate: value })} min={0} max={1} step="0.01" />
+                <CheckboxField label="Customer commission" checked={rentalForm.customerCommissionEnabled} onChange={(value) => updateRentalForm({ customerCommissionEnabled: value })} />
+                <NumberField label="Customer commission rate" value={rentalForm.customerCommissionRate} onChange={(value) => updateRentalForm({ customerCommissionRate: value })} min={0} max={1} step="0.01" />
+                <CheckboxField label="Delivery commission" checked={rentalForm.deliveryCommissionEnabled} onChange={(value) => updateRentalForm({ deliveryCommissionEnabled: value })} />
+                <NumberField label="Delivery commission rate" value={rentalForm.deliveryCommissionRate} onChange={(value) => updateRentalForm({ deliveryCommissionRate: value })} min={0} max={1} step="0.01" />
+              </div>
+              <Button onClick={handleSaveRentalConfig} disabled={savingRentalConfig || !canWrite}>
+                {savingRentalConfig ? "Saving..." : "Save"}
+              </Button>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Period & Date Filters */}
       <Card>
@@ -219,7 +371,7 @@ export default function AdminRevenuePage() {
         <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Total Platform Revenue</p><p className="text-xl font-bold text-brand">K{summary.totalPlatformRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">GMV: K{summary.totalGmv.toLocaleString()}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Today / This Week</p><p className="text-xl font-bold">K{summary.todayRevenue.toLocaleString()} / K{summary.weekRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Month: K{summary.monthRevenue.toLocaleString()}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Annual Revenue</p><p className="text-xl font-bold">K{summary.annualRevenue.toLocaleString()}</p><p className="text-[10px] flex items-center gap-0.5 mt-0.5">{summary.growthPct >= 0 ? <ArrowUpRight className="h-3 w-3 text-emerald-500" /> : <ArrowDownRight className="h-3 w-3 text-destructive" />}<span className={summary.growthPct >= 0 ? "text-emerald-600" : "text-destructive"}>{summary.growthPct}% vs prev {period}</span></p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Pending / Seller Payouts</p><p className="text-xl font-bold text-orange-600">K{summary.pendingRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Escrow payouts: K{summary.outstandingSellerPayouts.toLocaleString()} · Refunds: K{summary.refundsAndAdjustments.toLocaleString()}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Pending / Shop Payouts</p><p className="text-xl font-bold text-orange-600">K{summary.pendingRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Escrow payouts: K{summary.outstandingSellerPayouts.toLocaleString()} · Refunds: K{summary.refundsAndAdjustments.toLocaleString()}</p></CardContent></Card>
       </div>
 
       {/* Revenue Trend */}
@@ -303,7 +455,7 @@ export default function AdminRevenuePage() {
                   <th className="py-2 pr-3">Method</th>
                   <th className="py-2 pr-3 text-right">Gross</th>
                   <th className="py-2 pr-3 text-right">Commission</th>
-                  <th className="py-2 pr-3 text-right">Seller Payout</th>
+                  <th className="py-2 pr-3 text-right">Shop Payout</th>
                   <th className="py-2">Status</th>
                 </tr>
               </thead>

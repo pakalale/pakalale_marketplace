@@ -1,0 +1,1623 @@
+# PAKALALE — SHOP SUSPENSION, CUSTOMER VISIBILITY & MISSED OPPORTUNITIES (MERGED PROMPT)
+
+so how will the client see the shop when its suspended that will allow us to get those missed opportunities?
+The best approach is to keep the shop visible on Pakalale, but change its presentation from an active shop to an unavailable shop. This allows customers to discover it and express interest without being able to transact outside Pakalale.
+
+The idea is that suspension should stop trading, not erase the shop from the marketplace.
+
+1. What the customer sees
+Maxhosa Africa | Luxury African Knitwear | V&A Waterfront Cape Town
+Mwamba Fashion
+
+Temporarily unavailable
+Previously active on Pakalale
+
+This shop is temporarily unavailable. The shop owner needs to renew their Pakalale subscription before accepting orders again.
+
+What happens to the shop's products?
+
+A-Line Ankara Dress with Mix Prints, Pockets & Zipper - 100% Cotton
+Women's Dress
+
+K350
+
+Unavailable
+Black female bag isolated on white background.
+Ladies Handbag
+
+K500
+
+Unavailable
+Interested in this shop?
+Let us notify you when it becomes available again.
+
+Illustrative customer-facing design.
+The customer can still:
+
+Find the shop through search and browse its basic profile.
+
+See its name, logo, description and historical ratings.
+
+See product names, photos and prices, clearly marked unavailable.
+
+Register interest in the shop or a particular product.
+
+Request a notification when the shop returns.
+
+The customer cannot:
+
+Place an order or add unavailable products to checkout.
+
+See the shop's phone number, WhatsApp, physical address or map location.
+
+Start an unrestricted direct conversation with the suspended shop.
+
+Access old promotional posts as if the shop were still trading.
+
+2. How we capture missed opportunities
+Every time a customer interacts with the unavailable shop, Pakalale records the activity.
+
+Customer activity
+
+What Pakalale records
+
+Opens shop profile
+
+Profile visit
+
+Views a product
+
+Product interest
+
+Adds product to cart
+
+Attempted purchase
+
+Clicks checkout
+
+Checkout attempt
+
+Favourites a product
+
+Customer interest
+
+Requests availability notification
+
+Confirmed demand
+
+We should distinguish unique customers from total views so refreshing a page does not inflate the figures.
+
+3. What the shop owner sees when they log in
+During suspension, the shop owner should see a subscription renewal screen with a preview of the opportunities they are missing.
+
+Your missed opportunities
+
+Shop suspended
+Illustrative figures only
+
+128
+Product views
+
+34
+Interested customers
+
+12
+Cart attempts
+
+7
+Checkout attempts
+
+Customers are still looking for your products.
+Renew your subscription to restore your shop and reconnect with customers who have requested availability notifications.
+
+These figures must be real, not fabricated. While suspended, show aggregate activity and limited previews, not customer phone numbers or private identities. Once the subscription is paid and verified, the shop can access eligible enquiries and customer requests through Pakalale's messaging system.
+
+4. The important business rule
+I recommend this lifecycle:
+
+Free and active: Shop operates normally; activity is tracked.
+
+Notice period: Shop operates normally and receives subscription reminders.
+
+Suspended: Shop remains discoverable but cannot trade. Customers can register interest.
+
+Renewed: Shop becomes active again, eligible products and features return, and opted-in customers receive notifications.
+
+Still suspended: Pakalale continues recording genuine customer interest without exposing customers to off-platform contact.
+
+This gives Pakalale two benefits: the shop owner sees the value of remaining subscribed, and customers do not lose the ability to discover shops they may want to buy from.
+
+My strongest recommendation: Don't completely hide suspended shops. Make them visible as Temporarily Unavailable, preserve their product catalogue in a read-only state, and provide a Notify Me When Available feature. That is how you turn suspension into a measurable missed-opportunity incentive without allowing transactions to bypass Pakalale.
+
+so shops are seen from the feed,search,and locations->shop->browser products(these are the shops products). so tell me the flow that will be used to collected this missed opportunities?
+The flow should work across all three discovery channels in Pakalale: Feed, Search, and Locations → Shop → Browse Products. We should not create a separate marketplace for suspended shops. Instead, we introduce a tracking and customer-interest collection process into the existing customer journey.
+
+The central principle is:
+
+A suspended shop remains discoverable, its products remain viewable, but every attempt to interact with unavailable products becomes a measurable missed opportunity.
+
+1. Customer journey and tracking flow
+Step 1: Customer discovers a shop
+
+DreamHub Africa
+Feed
+
+cognicart: AI Shopping & Ecommerce App - Store Search Result UI by finterface on Dribbble
+Search
+
+Marina Bay Sands App
+Locations
+
+Record the discovery source: feed, search or location browsing. Do not count a discovery impression as a purchase opportunity yet.
+
+Step 2: Customer opens the shop
+
+NOIREA – Luxury Fashion Brand Identity Design by MD MINHAZ AHMED RAKIB on Dribbble
+Shop profile
+
+Temporarily unavailable
+Customer can still browse the profile and products.
+
+Record a unique shop profile visit.
+
+Step 3: Customer browses products
+
+من الكارديجان للمشجر  ..كيف أثرت أفريقيا على خطوط الموضة العالمية  - اليوم السابع
+Dress
+
+Unavailable
+Leather handbag isolated
+Handbag
+
+Unavailable
+Record unique product views and which products attract the most interest.
+
+Step 4: Customer expresses interest
+
+Interested in this product?
+
+The shop is temporarily unavailable. Request a notification when this product becomes available again.
+
+Record an explicit customer demand event and save the customer's notification preference.
+
+2. What happens at each interaction?
+We need to distinguish ordinary browsing from stronger buying intent. Otherwise, we risk telling shop owners that 100 people wanted to buy when 100 people simply viewed a product.
+
+Customer action
+
+What we record
+
+Opportunity strength
+
+Shop appears in feed
+
+Impression
+
+Low
+
+Shop appears in search
+
+Impression
+
+Low
+
+Shop appears in location results
+
+Impression
+
+Low
+
+Opens shop profile
+
+Profile visit
+
+Medium
+
+Opens a product
+
+Product view
+
+Medium
+
+Favourites a product
+
+Favourite
+
+High
+
+Attempts add to cart
+
+Cart attempt
+
+High
+
+Attempts checkout
+
+Checkout attempt
+
+Very high
+
+Requests notification
+
+Confirmed interest
+
+Very high
+
+Each event should record the shop ID, product ID where applicable, customer ID where available, timestamp, discovery source and event type.
+
+3. How to handle the add-to-cart and checkout process
+This is particularly important.
+
+When a customer attempts to add a suspended shop's product to their cart:
+
+Pakalale checks the shop's subscription and trading status on the server.
+
+The system blocks the addition.
+
+The customer sees an explanation that the shop is temporarily unavailable.
+
+The customer is offered the option to request an availability notification.
+
+If the customer accepts, Pakalale records the request.
+
+The same applies to checkout attempts. Do not allow suspended products to proceed to payment.
+
+4. How the shop owner receives the missed opportunities
+The data collected from the three discovery channels feeds into one dashboard.
+
+Missed Opportunities
+
+While your shop was unavailable
+
+Subscription expired
+240
+Shop impressions
+
+85
+Unique profile visitors
+
+36
+Interested customers
+
+9
+Checkout attempts
+
+Where customers discovered your shop
+
+Feed
+
+45%
+
+Search
+
+35%
+
+Locations
+
+20%
+
+Products customers wanted
+
+Blue women's long dress
+Women's Dress
+
+42 views · 12 interested customers
+
+Bith.ai  | جلسة تصوير المنتج بالذكاء الاصطناعي - صور وفيديوهات احتر
+Ladies Handbag
+
+28 views · 8 interested customers
+
+Renew your subscription to reconnect with interested customers.
+
+Illustrative dashboard, not live Pakalale data.
+5. The technical collection architecture
+I recommend a central event tracking service instead of implementing separate tracking logic in the feed, search and locations modules.
+
+CUSTOMER DISCOVERY
+       |
+       +---- Feed
+       |
+       +---- Search
+       |
+       +---- Locations
+                |
+                v
+          Shop Profile
+                |
+                v
+          Browse Products
+                |
+                v
+       Shop Availability Check
+                |
+         +------+------+
+         |             |
+      ACTIVE        SUSPENDED
+         |             |
+   Normal shopping   Read-only browsing
+                       |
+                       v
+                Customer Actions
+                       |
+                       v
+              Opportunity Tracker
+                       |
+                       v
+               PostgreSQL Events
+                       |
+                +------+------+
+                |             |
+           Shop Dashboard  Admin Analytics
+                |
+                v
+         Missed Opportunities
+Suggested database structure
+Table
+
+Purpose
+
+ShopActivityEvent
+
+Stores impressions, visits and product interactions
+
+ShopInterest
+
+Stores customer requests for availability notifications
+
+ShopOpportunitySummary
+
+Stores or calculates aggregated shop statistics
+
+ShopNotificationPreference
+
+Manages customer notification consent
+
+Use deduplication to prevent repeated page refreshes from inflating statistics. Keep event tracking separate from actual orders and financial transactions.
+
+6. Important rules we must enforce
+Suspended shops must not receive customers' private contact information.
+
+Customers must explicitly opt in before receiving return notifications.
+
+A shop must never see a fake order or an estimated sale represented as actual revenue.
+
+Do not expose the shop's phone, WhatsApp or physical location during suspension.
+
+Preserve event history even after a shop renews.
+
+After verified payment, restore eligible shop features and notify customers who opted in.
+
+Track actual orders separately from attempted purchases.
+
+Apply the same server-side availability checks across feed, search, locations, product pages, cart and checkout.
+
+My recommendation for Pakalale
+Build this as one shared Shop Opportunity Tracking System.
+
+The most valuable metric should be unique interested customers, not total impressions. A shop owner seeing 40 actual customers who requested to be notified is a much stronger reason to renew than seeing 2,000 product impressions.
+
+I would also make the tracking service active before subscriptions become mandatory, so Pakalale can establish normal shop engagement data and later show owners how much customer interest they risk losing when their subscriptions expire.
+
+
+=== IMPLEMENTATION PROMPT (supplementary, merged with the design above) ===
+
+PAKALALE — SHOP SUSPENSION, CUSTOMER VISIBILITY & MISSED OPPORTUNITIES IMPLEMENTATION
+Context and objective
+You are working on the existing Pakalale marketplace codebase. This task extends the previously provided monetisation and shop-subscription implementation requirements.
+
+Your responsibility is to implement a complete, production-ready shop suspension and missed-opportunity system that integrates with Pakalale's existing:
+
+Customer marketplace feed.
+
+Shop search and discovery.
+
+Locations → Shop → Browse Products.
+
+Shop profiles and product pages.
+
+Shopping cart and checkout.
+
+Customer accounts and favourites.
+
+Shop dashboard.
+
+Messaging and notifications.
+
+Admin dashboard and analytics.
+
+Shop subscription and payment lifecycle.
+
+Do not build a disconnected feature or a separate marketplace for suspended shops. Integrate the functionality into the existing architecture, database, APIs, components and business logic.
+
+First inspect the existing codebase and understand how these features currently work. Reuse existing models and services where appropriate. Identify architectural gaps before making changes.
+
+Do not introduce duplicate tables, redundant APIs, parallel subscription systems or unnecessary abstractions.
+
+The objective is:
+
+When a shop's subscription expires, the shop should stop trading but remain discoverable. Customers should still be able to find the shop and browse its products, while Pakalale records genuine customer interest and presents measurable missed opportunities to the shop owner as an incentive to renew.
+
+1. SHOP SUSPENSION MUST NOT MEAN COMPLETE REMOVAL
+A suspended shop must remain visible on Pakalale, but its trading privileges must be restricted.
+
+The suspension system must distinguish between:
+
+Subscription status.
+
+Verification status.
+
+Administrative status.
+
+Moderation status.
+
+Trading availability.
+
+Do not combine all these states into one generic isActive boolean.
+
+A shop can be subscription-suspended while still being verified and in good administrative standing.
+
+Use the existing subscription lifecycle from the original monetisation requirements. Ensure that suspension is triggered by the subscription rules, not by deleting, deactivating or permanently disabling the shop account.
+
+During subscription suspension, preserve:
+Shop name.
+
+Shop logo and cover image.
+
+Basic shop description.
+
+Historical ratings and reviews.
+
+Historical products and product images.
+
+Product names and historical prices.
+
+Historical posts and promotional content in the database.
+
+Historical orders and transaction records.
+
+Customer favourites and saved references.
+
+Existing conversations and relevant support history.
+
+Shop activity and analytics history.
+
+Shop identity and verification records.
+
+Never delete the shop or its historical records merely because its subscription expires.
+
+2. CUSTOMER DISCOVERY: FEED, SEARCH AND LOCATIONS
+This is a critical requirement.
+
+Suspended shops must remain discoverable through Pakalale's three existing customer discovery channels.
+
+A. Marketplace feed
+Suspended shops may still appear in the marketplace feed where appropriate.
+
+However:
+
+Clearly identify them as "Temporarily Unavailable".
+
+Do not present them as actively trading.
+
+Do not allow customers to purchase products through their feed content.
+
+Do not display active promotional calls to action.
+
+Do not show registered phone numbers, WhatsApp links, external contact links or physical location information.
+
+Do not allow customers to bypass suspension by opening an old feed item or shared link.
+
+Historical posts must not be deleted from the database. Instead, remove their active promotional presentation.
+
+If a customer opens an old post belonging to a suspended shop, show a standard unavailable presentation rather than the original active promotional content.
+
+The unavailable presentation should identify the shop and explain that it is temporarily unavailable on Pakalale.
+
+Where appropriate, provide a link to the shop's public profile and an option to request notification when it becomes available again.
+
+B. Search
+Suspended shops must remain discoverable through shop search.
+
+Requirements:
+
+Include suspended shops in relevant search results.
+
+Clearly display their unavailable status.
+
+Preserve search relevance and existing filtering functionality.
+
+Do not falsely indicate that a suspended shop is available.
+
+Do not allow search-result product actions to bypass availability restrictions.
+
+Product search results belonging to suspended shops must clearly indicate that the products are unavailable.
+
+C. Locations → Shop → Browse Products
+Preserve the existing customer journey:
+
+Locations → Shop → Browse Products.
+
+A suspended shop should remain discoverable in the shop directory or relevant location-based shop listings, but its physical location must not be disclosed.
+
+Requirements:
+
+Keep the shop discoverable by its name and basic public identity.
+
+Display "Temporarily Unavailable".
+
+Allow customers to open its profile.
+
+Allow customers to browse its historical product catalogue in read-only mode.
+
+Display product images, names and historical prices with unavailable labels.
+
+Hide its physical address and GPS coordinates.
+
+Disable map directions and navigation to the shop.
+
+Exclude suspended shops from active physical-location discovery where showing their position would disclose their location.
+
+Do not remove or overwrite stored location information in the database.
+
+The purpose is to preserve marketplace discovery without giving customers a way to complete transactions outside Pakalale.
+
+3. PRODUCT VISIBILITY DURING SUSPENSION
+Products belonging to a subscription-suspended shop must remain in the database.
+
+Customer-facing behaviour:
+
+Product images remain viewable.
+
+Product names remain viewable.
+
+Historical prices may remain viewable.
+
+Product descriptions may remain viewable where they do not contain prohibited contact details.
+
+Products display a clear "Unavailable" label.
+
+Add to Cart is disabled.
+
+Buy Now is disabled.
+
+Checkout is blocked.
+
+No new orders can be created for suspended-shop products.
+
+If a customer opens a previously saved product URL, display the unavailable product page rather than a broken page or a misleading active product listing.
+
+Remove or redact embedded phone numbers, WhatsApp links, physical addresses and external contact links from customer-facing suspended product descriptions.
+
+Preserve the original product information in the database.
+
+Do not permanently change stock quantities merely because a subscription expires.
+
+When a shop renews, restore eligible products subject to their actual stock, moderation and approval statuses.
+
+Subscription renewal must not override independent product restrictions.
+
+4. MISSED OPPORTUNITIES TRACKING SYSTEM
+This is the main new feature.
+
+Pakalale must measure genuine customer interest in suspended shops and their products.
+
+Build one shared Shop Opportunity Tracking System used by all customer discovery channels.
+
+Do not implement separate, inconsistent tracking mechanisms for feed, search and locations.
+
+A. Events to capture
+Track the following customer interactions:
+
+Event	Description
+Shop impression	Shop appears in feed, search or location listings
+Shop profile view	Customer opens a shop profile
+Product impression	Product appears in a customer-facing listing
+Product view	Customer opens a product
+Favourite	Customer favourites a product
+Add-to-cart attempt	Customer attempts to add an unavailable product
+Checkout attempt	Customer attempts to proceed with an unavailable product
+Availability request	Customer explicitly requests notification when the shop/product becomes available
+Product enquiry intent	Customer attempts to enquire about a product but is prevented by suspension
+Every relevant event should capture, where applicable:
+
+Shop ID.
+
+Product ID.
+
+Customer ID, where authenticated.
+
+Anonymous session identifier, where permitted.
+
+Event type.
+
+Timestamp.
+
+Discovery source: Feed, Search, Locations, Direct Link or other existing channel.
+
+Relevant context needed for analytics.
+
+Idempotency or deduplication identifier.
+
+Do not store unnecessary personal information.
+
+B. Distinguish event strength
+Do not treat all activity as equivalent.
+
+Classify the events into meaningful categories:
+
+Discovery
+
+Shop impressions.
+
+Product impressions.
+
+Browsing
+
+Unique shop profile visitors.
+
+Unique product viewers.
+
+Interest
+
+Favourites.
+
+Product enquiries or enquiry attempts.
+
+Purchase intent
+
+Add-to-cart attempts.
+
+Checkout attempts.
+
+Confirmed demand
+
+Customers who explicitly request availability notifications.
+
+Do not represent an impression or product view as an actual purchase.
+
+Do not represent checkout attempts as completed orders.
+
+Do not represent estimated purchase value as actual revenue.
+
+C. Unique customer measurement
+A major requirement is preventing inflated analytics.
+
+For example, one customer refreshing a product page ten times must not be counted as ten unique interested customers.
+
+Implement suitable deduplication rules.
+
+At minimum:
+
+Count unique customers separately from total events.
+
+Deduplicate repeated impressions within a defined analytics window.
+
+Prevent repeated requests from inflating confirmed demand.
+
+Use authenticated customer IDs where available.
+
+Use privacy-conscious anonymous session tracking where appropriate.
+
+Apply bot filtering and rate limiting.
+
+Prevent repeated API submissions from generating duplicate records.
+
+Document the chosen deduplication rules.
+
+5. CUSTOMER INTERACTION FLOW DURING SUSPENSION
+This flow must be implemented consistently across the feed, search, location browsing, shop profiles and product pages.
+
+Step 1: Customer discovers a suspended shop
+The customer finds the shop through:
+
+Marketplace feed.
+
+Search.
+
+Locations → Shop → Browse Products.
+
+Previously saved or shared links.
+
+The shop remains visible with a "Temporarily Unavailable" indicator.
+
+Record the appropriate discovery impression.
+
+Do not count every impression as a unique interested customer.
+
+Step 2: Customer opens the shop
+Allow the customer to view its basic public profile.
+
+Display:
+
+Shop name.
+
+Logo and cover.
+
+Basic description.
+
+Historical ratings and reviews.
+
+Temporary unavailability notice.
+
+Browse Products option.
+
+Record the shop profile view and discovery source.
+
+Do not reveal registered contact information or physical location.
+
+Step 3: Customer browses products
+Allow customers to browse the historical product catalogue in read-only mode.
+
+Each product must clearly display its unavailable status.
+
+Record:
+
+Product impressions.
+
+Unique product views.
+
+Relevant customer interactions.
+
+The product responsible for the interest.
+
+Step 4: Customer attempts to interact
+When the customer attempts to add a product to the cart, purchase it or proceed to checkout:
+
+Validate the shop's current subscription and trading status on the server.
+
+Block the transaction.
+
+Record the attempted interaction.
+
+Explain why the product cannot currently be purchased.
+
+Offer the customer an opportunity to request an availability notification.
+
+The same restrictions must apply through direct API requests, not just disabled frontend buttons.
+
+Do not create incomplete or fake orders to represent these events.
+
+Step 5: Customer requests notification
+Introduce a customer-facing feature:
+
+"Notify Me When Available"
+
+It should be available on:
+
+Suspended shop profiles.
+
+Suspended product pages.
+
+Relevant unavailable product interaction messages.
+
+When a customer selects it:
+
+Require explicit confirmation.
+
+Save the customer's opt-in.
+
+Associate the request with the relevant shop and optionally a specific product.
+
+Prevent duplicate active requests.
+
+Allow customers to withdraw their request.
+
+Record the date and notification preference.
+
+Confirm that the request was registered.
+
+If the customer is not authenticated, use the existing customer authentication flow before saving the request.
+
+Do not automatically subscribe customers to marketing messages.
+
+This is a transactional availability notification, not unrestricted marketing consent.
+
+6. CUSTOMER PRIVACY AND OFF-PLATFORM TRANSACTION PREVENTION
+This requirement is especially important.
+
+The purpose of suspension is to stop trading through the shop while its subscription is expired.
+
+A suspended shop must not use Pakalale's customer discovery traffic to complete transactions outside Pakalale.
+
+During suspension, do not expose:
+
+Registered shop phone numbers.
+
+WhatsApp numbers.
+
+Direct calling buttons.
+
+External contact links.
+
+Physical addresses.
+
+GPS coordinates.
+
+Map directions.
+
+Unrestricted direct messaging with customers.
+
+This restriction must apply to:
+
+Shop profile pages.
+
+Product descriptions.
+
+Feed posts.
+
+Search results.
+
+Location listings.
+
+Historical post URLs.
+
+Product URLs.
+
+Customer order detail pages.
+
+Any other customer-facing endpoint that could reveal the information.
+
+Historical orders
+Preserve completed and cancelled orders, including their original financial and transactional details.
+
+However:
+
+Hide the shop's registered phone number from customer-facing order details and receipts.
+
+Disable call and WhatsApp buttons for suspended shops.
+
+Preserve historical order records and references.
+
+Do not alter original transaction amounts or financial history.
+
+Existing order fulfilment, delivery coordination, disputes, refunds, complaints and support must continue through Pakalale-controlled channels.
+
+Existing conversations
+Preserve historical conversations.
+
+During suspension:
+
+Restrict ordinary new shopping conversations and messages from the shop.
+
+Do not expose new customer leads or private contact information.
+
+Keep relevant historical conversations accessible with an unavailable notice.
+
+Maintain Pakalale-controlled support channels for active orders, delivery coordination, refunds and disputes.
+
+Do not break the support process for customers with existing transactions.
+
+7. SHOP OWNER'S MISSED OPPORTUNITIES DASHBOARD
+The shop owner must see a dedicated section in their dashboard:
+
+Missed Opportunities
+
+The dashboard should make the business impact of suspension understandable.
+
+It must use actual collected activity data, not mock numbers.
+
+A. Summary metrics
+Display:
+
+Total shop impressions.
+
+Unique shop profile visitors.
+
+Total product impressions.
+
+Unique product viewers.
+
+Unique interested customers.
+
+Favourites.
+
+Add-to-cart attempts.
+
+Checkout attempts.
+
+Product enquiries or enquiry attempts.
+
+Confirmed availability notification requests.
+
+Make the difference between total activity and unique customers clear.
+
+B. Discovery source analytics
+Show where customers discovered the shop:
+
+Feed.
+
+Search.
+
+Locations.
+
+Direct links.
+
+Other existing discovery channels.
+
+Use suitable charts or visual summaries.
+
+C. Product interest analytics
+Show which products generated the most interest.
+
+For each product, display:
+
+Product image.
+
+Product name.
+
+Historical price.
+
+Product views.
+
+Unique interested customers.
+
+Favourite count.
+
+Cart attempts.
+
+Checkout attempts.
+
+Availability notification requests.
+
+Sort by genuine customer interest, not just impressions.
+
+D. Customer demand
+Show the number of customers who requested to be notified when the shop returns.
+
+While the shop is suspended:
+
+Show aggregate demand.
+
+Show product-level demand.
+
+Do not expose customer names, phone numbers or private identities.
+
+Do not allow the suspended shop to contact these customers outside Pakalale.
+
+After successful subscription renewal:
+
+Make eligible customer requests available to the shop owner.
+
+Allow follow-up only through Pakalale-controlled messaging.
+
+Notify customers who opted in that the shop/product is available again.
+
+Respect withdrawn requests and notification preferences.
+
+E. Time-based analytics
+Provide useful filters:
+
+Last 7 days.
+
+Last 30 days.
+
+Last 90 days.
+
+Custom date range where supported.
+
+Ensure historical activity remains available after renewal.
+
+F. Potential sales estimates
+If the system can reasonably calculate potential value from checkout attempts and historical product prices, it may display an estimated missed opportunity value.
+
+However:
+
+Clearly label it as an estimate.
+
+Explain how it is calculated.
+
+Do not present it as actual revenue.
+
+Do not present it as guaranteed sales.
+
+Do not include it in Pakalale's actual revenue or completed sales figures.
+
+8. SUBSCRIPTION RENEWAL EXPERIENCE
+The missed-opportunity dashboard should be integrated with the existing shop subscription experience.
+
+During the notice period:
+
+Show the upcoming subscription start date and payment deadline.
+
+Show current shop activity.
+
+Explain that the shop will become unavailable if it does not subscribe.
+
+Show genuine engagement statistics where available.
+
+Provide a clear renewal or subscription information section.
+
+After suspension:
+
+Show the subscription status.
+
+Show the outstanding rental amount.
+
+Explain why the shop is suspended.
+
+Display missed-opportunity statistics.
+
+Display the number of customers waiting for availability notifications.
+
+Provide the subscription payment initiation option.
+
+Never restore the shop simply because a payment link was opened or a payment was initiated.
+
+Only verified successful payment should reactivate the subscription, using the payment verification and idempotency rules defined in the original monetisation implementation.
+
+After verified payment:
+
+Update the subscription status.
+
+Restore eligible shop trading privileges.
+
+Re-evaluate products against stock, moderation and approval rules.
+
+Restore eligible contact, location and promotional visibility.
+
+Restore permitted messaging capabilities.
+
+Process availability notifications for customers who opted in.
+
+Preserve all missed-opportunity analytics.
+
+Record the renewal and reactivation in the audit history.
+
+Do not override independent verification, moderation or administrative restrictions.
+
+9. SHOP REACTIVATION RULES
+Reactivation must be based on a central shop availability/access-control service.
+
+Do not scatter hardcoded subscription checks throughout frontend components.
+
+The service should determine whether a shop is permitted to:
+
+Appear as actively trading.
+
+Accept new orders.
+
+Display active products.
+
+Participate in active promotional feeds.
+
+Show registered contact information.
+
+Show physical location information.
+
+Receive ordinary customer messages.
+
+Access customer enquiries.
+
+Process new transactions.
+
+The service must consider subscription status alongside independent verification, administrative and moderation restrictions.
+
+When a shop is renewed, restore only the privileges it is independently eligible to use.
+
+A subscription payment must never bypass a rejected verification, administrative suspension, prohibited product restriction or other independent restriction.
+
+10. ADMIN DASHBOARD AND ANALYTICS
+Extend the admin dashboard with subscription-suspension and missed-opportunity analytics.
+
+Admins should be able to see:
+
+Number of active shops.
+
+Number of shops in their notice period.
+
+Number of subscription-suspended shops.
+
+Number of renewed shops.
+
+Total missed profile visits.
+
+Total product views from suspended shops.
+
+Total unique interested customers.
+
+Total add-to-cart attempts.
+
+Total checkout attempts.
+
+Total availability notification requests.
+
+Most requested products.
+
+Shops receiving the highest customer interest while suspended.
+
+Allow administrators to inspect the underlying event records where their permissions allow it.
+
+Do not expose unnecessary customer personal data in aggregate analytics.
+
+Provide suitable date filters.
+
+Do not mix missed-opportunity metrics with actual sales, orders or platform revenue.
+
+11. DATABASE AND BACKEND IMPLEMENTATION
+Inspect the existing Prisma schema and PostgreSQL database before designing new models.
+
+Reuse existing shop, customer, product, subscription, order, notification and messaging models wherever possible.
+
+Introduce only the additional models or fields genuinely required.
+
+Potential logical entities include:
+
+ShopActivityEvent
+Stores marketplace activity.
+
+Possible fields:
+
+id.
+
+shopId.
+
+productId, nullable.
+
+customerId, nullable.
+
+anonymousSessionId, nullable.
+
+eventType.
+
+source.
+
+deduplicationKey.
+
+metadata, where appropriate.
+
+createdAt.
+
+ShopInterest
+Stores explicit customer requests to be notified when a shop or product becomes available.
+
+Possible fields:
+
+id.
+
+shopId.
+
+productId, nullable.
+
+customerId.
+
+notificationConsent.
+
+status.
+
+requestedAt.
+
+withdrawnAt, nullable.
+
+notifiedAt, nullable.
+
+ShopOpportunitySummary
+Only introduce this if aggregation or caching genuinely requires it.
+
+Summary data must be derived from auditable underlying events.
+
+Do not allow cached aggregates to become the only source of truth.
+
+Ensure proper:
+
+Foreign keys.
+
+Database indexes.
+
+Unique constraints.
+
+Referential integrity.
+
+Cascading or restrictive deletion rules appropriate to historical records.
+
+Data retention policies.
+
+Transaction handling.
+
+Migration safety.
+
+Use appropriate database transactions for important operations.
+
+Implement server-side validation and authorization for every relevant endpoint.
+
+12. PERFORMANCE AND SECURITY
+The event tracking system must not slow down Pakalale's feed, search, location browsing or product pages.
+
+Requirements:
+
+Avoid excessive synchronous database writes on page rendering.
+
+Use efficient event ingestion and batching where appropriate.
+
+Add appropriate indexes.
+
+Avoid N+1 queries.
+
+Aggregate analytics efficiently.
+
+Cache suitable summaries without sacrificing correctness.
+
+Prevent unauthenticated users from submitting arbitrary customer or shop IDs.
+
+Validate ownership before allowing shop owners to access their analytics.
+
+Apply rate limiting and deduplication.
+
+Protect customer identity and consent records.
+
+Prevent direct API calls from bypassing suspension restrictions.
+
+Invalidate relevant caches when subscription status changes.
+
+Ensure real-time availability checks are not based on stale frontend state.
+
+Do not compromise transaction security or order integrity for analytics collection.
+
+13. NOTIFICATIONS
+Implement suitable notifications for:
+
+Shop owners
+Subscription approaching its start date.
+
+Subscription payment due.
+
+Subscription expiry.
+
+Shop suspension.
+
+New customer interest while suspended, where useful.
+
+Successful renewal.
+
+Successful shop reactivation.
+
+Avoid sending excessive notifications.
+
+Customers
+When a customer has explicitly requested availability notification:
+
+Notify them when the relevant shop becomes available again.
+
+Notify them when a specifically requested product becomes available again, where appropriate.
+
+Do not notify customers who withdrew their requests.
+
+Do not send duplicate notifications.
+
+Respect notification preferences.
+
+Notifications must use the existing Pakalale notification infrastructure where possible.
+
+14. USER INTERFACE AND EXPERIENCE
+The experience must be consistent across the existing Pakalale interface.
+
+Use the existing design system, component library, theme and responsive layout.
+
+Do not introduce a visually unrelated interface.
+
+Required customer-facing UI states:
+
+Active shop.
+
+Notice-period shop.
+
+Suspended shop.
+
+Unavailable product.
+
+Unavailable historical post.
+
+Availability notification requested.
+
+Availability notification already active.
+
+Availability notification withdrawn.
+
+Required shop dashboard states:
+
+Active subscription.
+
+Notice period.
+
+Suspended subscription.
+
+Payment pending.
+
+Renewal successful.
+
+No missed opportunities.
+
+Missed opportunities available.
+
+Loading and error states.
+
+Required admin states:
+
+Subscription overview.
+
+Suspended-shop analytics.
+
+Missed-opportunity analytics.
+
+Shop-level event inspection.
+
+Use clear language. Customers should understand that the shop is temporarily unavailable, not permanently closed.
+
+Shop owners should understand that customer interest is being recorded, but those figures do not represent completed sales.
+
+15. TESTING AND ACCEPTANCE CRITERIA
+Do not consider this task complete merely because the UI renders.
+
+Test the complete customer journey and backend enforcement.
+
+Discovery tests
+Active shops appear normally in feed, search and locations.
+
+Suspended shops remain discoverable.
+
+Suspended shops have a clear unavailable indicator.
+
+Location information is hidden for suspended shops.
+
+Old post URLs do not reveal active promotional content.
+
+Old product URLs show unavailable products.
+
+Transaction tests
+Suspended products cannot be added to the cart.
+
+Suspended products cannot be purchased.
+
+Direct checkout API calls are blocked.
+
+Suspended shops cannot receive new ordinary orders.
+
+Existing orders remain intact.
+
+Active order fulfilment and support continue.
+
+Opportunity tracking tests
+Feed impressions are recorded with the correct source.
+
+Search impressions are recorded with the correct source.
+
+Location impressions are recorded with the correct source.
+
+Shop profile views are recorded.
+
+Product views are recorded.
+
+Favourites are recorded.
+
+Cart attempts are recorded.
+
+Checkout attempts are recorded.
+
+Availability requests are recorded.
+
+Repeated refreshes do not inflate unique customer counts.
+
+Duplicate availability requests are prevented.
+
+Anonymous and authenticated activity are handled appropriately.
+
+Bot or spam activity is filtered or rate-limited.
+
+Privacy tests
+Suspended shop phone numbers are hidden.
+
+WhatsApp links are hidden.
+
+External contact links are hidden.
+
+Physical addresses and coordinates are hidden.
+
+Historical order details do not expose restricted contact information.
+
+Suspended shops cannot access private customer details.
+
+Existing support and dispute workflows continue.
+
+Renewal tests
+Initiating payment does not reactivate the shop.
+
+Failed payments do not reactivate the shop.
+
+Verified successful payment reactivates eligible shop functionality.
+
+Reactivation does not bypass other restrictions.
+
+Eligible opted-in customers are notified.
+
+Duplicate notifications are prevented.
+
+Historical analytics remain available.
+
+Dashboard tests
+Shop owners only access their own analytics.
+
+Admins see platform-level analytics according to permissions.
+
+Actual data is displayed.
+
+Empty, loading and error states work.
+
+Missed-opportunity metrics are not counted as actual sales or revenue.
+
+16. IMPLEMENTATION APPROACH
+Work systematically.
+
+Phase 1 — Existing architecture inspection
+Inspect:
+
+Prisma schema.
+
+Shop and subscription models.
+
+Product models.
+
+Feed and post models.
+
+Search implementation.
+
+Locations and shop browsing.
+
+Cart and checkout APIs.
+
+Order models.
+
+Messaging.
+
+Notifications.
+
+Customer dashboard.
+
+Shop dashboard.
+
+Admin dashboard.
+
+Authentication and authorization.
+
+Document how shop availability is currently determined.
+
+Identify every customer-facing route and API that could expose or transact with a suspended shop.
+
+Phase 2 — Central availability and access-control service
+Implement the central shop availability service.
+
+Make it the authoritative source for deciding whether a shop can trade and which customer-facing information is visible.
+
+Integrate it into all relevant backend endpoints.
+
+Phase 3 — Suspension-aware discovery and browsing
+Implement suspended-shop visibility across:
+
+Feed.
+
+Search.
+
+Locations.
+
+Shop profiles.
+
+Product browsing.
+
+Historical posts.
+
+Product direct links.
+
+Implement the correct unavailable presentation.
+
+Phase 4 — Transaction and privacy restrictions
+Enforce restrictions on:
+
+Cart.
+
+Checkout.
+
+Orders.
+
+Contact information.
+
+Physical locations.
+
+Messaging.
+
+Historical customer-facing records.
+
+Preserve existing support and order fulfilment functionality.
+
+Phase 5 — Missed-opportunity event tracking
+Implement event collection, deduplication, privacy protection and persistence.
+
+Integrate the tracking service into all three discovery channels and relevant customer interactions.
+
+Phase 6 — Availability notification requests
+Implement customer opt-in, request management, withdrawal and reactivation notifications.
+
+Phase 7 — Shop dashboard
+Build the Missed Opportunities dashboard with real collected data and subscription renewal integration.
+
+Phase 8 — Admin analytics
+Add platform-wide suspension and missed-opportunity analytics.
+
+Phase 9 — Testing and hardening
+Run existing tests, create missing tests, perform integration testing and test direct API access.
+
+Resolve regressions before considering the implementation complete.
+
+17. STRICT DEVELOPMENT INSTRUCTIONS
+Work on top of the existing implementation and the original monetisation requirements.
+
+Do not rebuild the marketplace.
+
+Do not create a parallel shop subscription system.
+
+Do not delete historical shop, product, post, order or conversation records to implement suspension.
+
+Do not rely on frontend hiding or disabled buttons for security.
+
+Enforce all restrictions on the backend.
+
+Do not use mock analytics or hardcoded opportunity figures.
+
+Do not fabricate customer interest.
+
+Do not count impressions as unique customers.
+
+Do not count attempted purchases as actual sales.
+
+Do not expose customer contact details to suspended shops.
+
+Do not allow subscription payment initiation alone to reactivate a shop.
+
+Do not break existing customer, shop or admin functionality.
+
+Follow the existing project conventions and naming patterns.
+
+Use safe Prisma migrations and preserve existing production data.
+
+Do not unnecessarily change unrelated features.
+
+Maintain backward compatibility where practical.
+
+Add appropriate logging, audit records and error handling.
+
+Test each phase before proceeding to the next.
+
+If an existing architectural issue prevents a requirement from being implemented safely, explain it and address the root cause rather than introducing a superficial workaround.
+
+FINAL DELIVERABLE
+At completion, provide:
+
+A summary of the existing architecture inspected.
+
+The suspension lifecycle and availability rules implemented.
+
+The database models and migrations introduced or modified.
+
+The APIs and services created or updated.
+
+The feed, search and locations changes.
+
+The customer-facing suspended-shop experience.
+
+The missed-opportunity tracking implementation.
+
+The shop dashboard implementation.
+
+The admin analytics implementation.
+
+The customer notification and renewal flow.
+
+The security and privacy controls.
+
+Tests executed and their results.
+
+Any remaining limitations or outstanding issues.
+
+The final result must be a fully integrated, tested implementation.
+
+The ultimate business outcome: A shop that stops paying its Pakalale subscription should stop trading, but should not disappear from customer discovery. Customers should still be able to find the shop, see its products, express genuine interest and request availability notifications. Pakalale should capture that demand, demonstrate its value to the shop owner and provide a clear incentive to renew — without exposing customers to off-platform transactions or compromising their privacy.
+
+One important implementation decision: Ask the agent to implement the central availability service before changing the feed, search and location interfaces. That ensures every part of Pakalale follows the same suspension rules, instead of one page hiding a shop while another accidentally allows it to trade.

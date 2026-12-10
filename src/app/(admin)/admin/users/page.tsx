@@ -293,7 +293,7 @@ function AdminUsersContent() {
             User &amp; Admin Management
           </h1>
           <p className="text-xs text-muted-foreground">
-            Manage buyers, sellers, verification standings, and administrator permissions ({total} shown)
+            Manage customers, shops, verification standings, and administrator permissions ({total} shown)
           </p>
           <p className="mt-1 text-[10px] text-muted-foreground">
             Enabled means not suspended; online presence is a live Socket.IO connection. Registration periods use UTC (7 days is rolling); active-time ranking tracks visible signed-in sessions from rollout onward.
@@ -323,8 +323,8 @@ function AdminUsersContent() {
             { label: "New Today (UTC)", value: summary.newUsersToday, filter: { registered: "today" as const } },
             { label: "New (last 7 days)", value: summary.newUsers7d, filter: { registered: "7d" as const } },
             { label: "New This Month (UTC)", value: summary.newUsersMonth, filter: { registered: "month" as const } },
-            { label: "Buyers", value: summary.customers, filter: { role: "customer" } },
-            { label: "Sellers", value: summary.shopOwners, filter: { role: "shop_owner" } },
+            { label: "Customers", value: summary.customers, filter: { role: "customer" } },
+            { label: "Shops", value: summary.shopOwners, filter: { role: "shop_owner" } },
             { label: "Admins", value: summary.admins, filter: { role: "admin" } },
           ].map((metric) => (
             <button

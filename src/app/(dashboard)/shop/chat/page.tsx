@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { PhoneCall } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ChevronLeft, PhoneCall } from "lucide-react";
 import MessageBubble from "@/components/MessageBubble";
 import MessageInput from "@/components/MessageInput";
 import ChatListSimple from "@/components/ChatListSimple";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store/authStore";
 import {
+  useChats,
   useChatMessages,
   sendMessage,
   type ChatData,
@@ -19,8 +21,10 @@ import { formatLastSeen, groupMessagesByDay } from "@/lib/formatTime";
 import { getMessageReplyPreview } from "@/lib/chat";
 
 export default function ShopChatPage() {
+  const searchParams = useSearchParams();
+  const chatIdFromUrl = searchParams.get("chatId");
   const { user } = useAuthStore();
-  const [showChatList, setShowChatList] = useState(true);
+  const [showChatList, setShowChatList] = useState(!chatIdFromUrl);
   const [activeChat, setActiveChat] = useState<ChatData | null>(null);
   const [replyTo, setReplyTo] = useState<{
     messageId: string;
@@ -37,6 +41,78 @@ export default function ShopChatPage() {
   const hasScrolledOnOpen = useRef(false);
   const isUserScrolledUp = useRef(false);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Fetch chat list to resolve a ?chatId= deep link from a profile or order.
+  const { data: chatsData } = useChats(user?.id || null);
+  const chats = useMemo(() => chatsData?.chats || [], [chatsData]);
+  const initialChatIdRef = useRef(chatIdFromUrl);
+
+  useEffect(() => {
+    const id = initialChatIdRef.current;
+    if (!id || activeChat || chats.length === 0) return;
+    const found = chats.find((c) => c.id === id);
+    if (!found) return;
+    initialChatIdRef.current = null;
+    setActiveChat(found);
+    setShowChatList(false);
+    hasScrolledOnOpen.current = false;
+    isUserScrolledUp.current = false;
+    setPendingMessages([]);
+  }, [chats, activeChat]);
+
+  // A deep link has no chat-list entry beneath it, so native back would leave
+  // the page entirely. Seed one: back goes to the list, then to the app page
+  // the user came from.
+  useEffect(() => {
+    if (!chatIdFromUrl || window.history.state?.chatId === chatIdFromUrl) return;
+    // Keep Next's router state on the list entry so App Router navigation still works.
+    window.history.replaceState(window.history.state, "", "/shop/chat");
+    window.history.pushState(
+      { chatId: chatIdFromUrl },
+      "",
+      `/shop/chat?chatId=${chatIdFromUrl}`
+    );
+  }, [chatIdFromUrl]);
+
+  const goToChatList = useCallback(() => {
+    setActiveChat(null);
+    setReplyTo(null);
+    setPendingMessages([]);
+    setTypingUser(null);
+    setShowChatList(true);
+    hasScrolledOnOpen.current = false;
+    isUserScrolledUp.current = false;
+    window.history.replaceState(null, "", "/shop/chat");
+  }, []);
+
+  const handleBack = useCallback(() => {
+    // Selecting a chat pushes a { chatId } entry, so back lands on the list.
+    if (window.history.state?.chatId) window.history.back();
+    else goToChatList();
+  }, [goToChatList]);
+
+  // Native back/forward: the URL decides which view to show. A chat URL keeps
+  // the conversation open, a bare /shop/chat shows the list.
+  useEffect(() => {
+    const handlePopState = () => {
+      const id = new URLSearchParams(window.location.search).get("chatId");
+      const found = id ? chats.find((c) => c.id === id) : undefined;
+      setReplyTo(null);
+      setPendingMessages([]);
+      setTypingUser(null);
+      hasScrolledOnOpen.current = false;
+      isUserScrolledUp.current = false;
+      if (found) {
+        setActiveChat(found);
+        setShowChatList(false);
+      } else {
+        setActiveChat(null);
+        setShowChatList(true);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [chats]);
 
   const {
     data: messagesData,
@@ -362,9 +438,16 @@ export default function ShopChatPage() {
     setActiveChat(chat);
     setReplyTo(null);
     setPendingMessages([]);
+    setTypingUser(null);
     setShowChatList(false);
     hasScrolledOnOpen.current = false;
     isUserScrolledUp.current = false;
+    // Push a history entry so native back returns to the chat list.
+    window.history.pushState(
+      { chatId: chat.id },
+      "",
+      `/shop/chat?chatId=${chat.id}`
+    );
   };
 
   if (showChatList) {
@@ -395,7 +478,15 @@ export default function ShopChatPage() {
       <div className="h-[100dvh] bg-background flex flex-col">
         <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-lg border-b border-border shrink-0">
           <div className="flex items-center justify-between px-4 h-14">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="Back to chats"
+                className="-ml-2 h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-full text-foreground hover:bg-muted transition-colors lg:hidden"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
               <div className="relative shrink-0">
                 <a
                   href={profileHref ?? undefined}

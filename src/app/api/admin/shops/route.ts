@@ -124,9 +124,20 @@ export async function PUT(request: NextRequest) {
     if (typeof shopId !== "string" || !UUID_PATTERN.test(shopId) || typeof action !== "string") {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
-    const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { id: true, ownerId: true, name: true, status: true, verifiedAt: true, updatedAt: true } });
+    const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { id: true, ownerId: true, name: true, status: true, verifiedAt: true, updatedAt: true, verificationDocuments: true } });
     if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
     const now = new Date();
+    const REQUIRED_VERIFICATION_DOCS = ["businessLicense", "taxCertificate", "nationalId"];
+    if (action === "verify") {
+      const docs = shop.verificationDocuments as unknown as Record<string, unknown> | null;
+      const missingDocs = REQUIRED_VERIFICATION_DOCS.filter((key) => {
+        const value = docs?.[key];
+        return !(typeof value === "string" && value.trim().length > 0);
+      });
+      if (missingDocs.length > 0) {
+        return NextResponse.json({ error: `Missing required verification documents: ${missingDocs.join(", ")}` }, { status: 400 });
+      }
+    }
     let status: ShopStatus | undefined;
     let notification: { title: string; message: string } | undefined;
     let historyNote: string | undefined;

@@ -84,6 +84,20 @@ interface Summary {
   suspendedShops: number;
 }
 
+const REQUIRED_VERIFICATION_DOCS = ["businessLicense", "taxCertificate", "nationalId"];
+
+function hasAllRequiredVerificationDocs(docs?: {
+  businessLicense?: string;
+  taxCertificate?: string;
+  nationalId?: string;
+  other?: string[];
+}): boolean {
+  return REQUIRED_VERIFICATION_DOCS.every((key) => {
+    const value = docs?.[key as keyof typeof docs];
+    return typeof value === "string" && value.trim().length > 0;
+  });
+}
+
 function buildDocProxyUrl(shopId: string, rawUrl: string, download = false) {
   const params = new URLSearchParams({ shopId, url: rawUrl });
   if (download) params.set("download", "1");
@@ -187,7 +201,7 @@ function AdminShopsContent() {
             Shop Verification
           </h1>
           <p className="text-xs text-muted-foreground">
-            Review shop applications, inspect verification documents, and manage seller standing ({total} shown)
+            Review shop applications, inspect verification documents, and manage shop standing ({total} shown)
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={exportCsv}>
@@ -462,6 +476,11 @@ function AdminShopsContent() {
               {/* Actions */}
               {canWrite && (
                 <div className="space-y-3 pt-2 border-t border-border">
+                  {!hasAllRequiredVerificationDocs(selectedShop.verificationDocuments) && (selectedShop.status === "pending" || selectedShop.status === "rejected") && (
+                    <p className="text-[11px] text-amber-600">
+                      Required documents before approval: {REQUIRED_VERIFICATION_DOCS.join(", ")}. The backend will also reject verification while any are missing.
+                    </p>
+                  )}
                   <Textarea
                     placeholder="Notes, rejection reason, suspension reason, or requested info message..."
                     value={actionNote}
@@ -475,7 +494,7 @@ function AdminShopsContent() {
                         size="sm"
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                         onClick={() => handleAction(selectedShop.id, "verify", actionNote)}
-                        disabled={actionLoading === selectedShop.id}
+                        disabled={actionLoading === selectedShop.id || !hasAllRequiredVerificationDocs(selectedShop.verificationDocuments)}
                       >
                         <CheckCircle className="h-3.5 w-3.5 mr-1" />
                         Approve &amp; Verify

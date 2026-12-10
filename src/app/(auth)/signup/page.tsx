@@ -321,7 +321,7 @@ export default function SignupPage() {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-sm">Customer</h3>
-                  <p className="text-xs text-muted-foreground">Browse shops, find deals, connect with sellers</p>
+                  <p className="text-xs text-muted-foreground">Browse shops, find deals, connect with shops</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </CardContent>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
+import { getShopAvailability } from "@/lib/shopAvailability";
 
 interface Person { id: string; name: string; avatar?: string; role: string; isShopVerified?: boolean }
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -54,6 +55,20 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const commenterIds = post.comments.map((comment) => comment.authorId);
     const people = await buildPeople([post.authorId, ...likedBy, ...sharedBy, ...commenterIds]);
     const author = people.get(post.authorId);
+    // Suspension-aware unavailable presentation: a post belonging to a
+    // non-trading shop must not show active promotional content.
+    let unavailableMessage: string | undefined;
+    const authorUser = await prisma.user.findUnique({
+      where: { id: post.authorId },
+      select: { shops: { take: 1, select: { id: true } } },
+    });
+    const shopId = authorUser?.shops[0]?.id ?? null;
+    if (shopId) {
+      const availability = await getShopAvailability(shopId);
+      if (availability && !availability.trading) {
+        unavailableMessage = availability.reason || "This shop is temporarily unavailable on Pakalale.";
+      }
+    }
     const snapshot = post.productSnapshot && typeof post.productSnapshot === "object" && !Array.isArray(post.productSnapshot)
       ? post.productSnapshot as Record<string, unknown>
       : null;
@@ -93,9 +108,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
           };
         }),
         commentsCount: post.comments.length,
-        isPromotion: post.isPromotion,
+        isPromotion: post.isPromotion && !unavailableMessage ? post.isPromotion : false,
+        unavailable: Boolean(unavailableMessage),
+        unavailableMessage,
         postType: post.postType.toLowerCase(),
-        product,
+        product: product ? { ...product, unavailable: Boolean(unavailableMessage) } : undefined,
         createdAt: post.createdAt,
         updatedAt: post.updatedAt,
       },

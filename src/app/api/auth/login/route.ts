@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/session";
 import { normalizeEmail } from "@/lib/authTokens";
 import { toClientUser } from "@/lib/authUser";
+import { getShopSubscriptionState } from "@/lib/monetisation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +26,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
+    if (user.role === "Admin") {
+      return NextResponse.json({ error: "Administrative accounts must use the admin sign-in." }, { status: 403 });
+    }
+
     if (user.status === "Suspended") {
       return NextResponse.json(
         { error: "This account has been suspended. Please contact support." },
@@ -39,7 +44,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = NextResponse.json({ user: toClientUser(user) });
+    const payload: Record<string, unknown> = { user: toClientUser(user) };
+    if (user.role === "ShopOwner") {
+      const shop = await prisma.shop.findFirst({ where: { ownerId: user.id }, select: { id: true } });
+      if (shop) {
+        const state = await getShopSubscriptionState(shop.id);
+        payload.subscription = state;
+      }
+    }
+    const response = NextResponse.json(payload);
     setSessionCookie(request, response, user.id);
     return response;
   } catch (error) {

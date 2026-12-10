@@ -167,7 +167,7 @@ export async function GET(request: NextRequest) {
     if (format === "csv") {
       return csvNextResponse(
         `pakalale-revenue-${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Reference", "Shop", "Category", "Location", "Payment Method", "Gross (ZMW)", "Commission (ZMW)", "Seller Payout (ZMW)", "Status", "Date"],
+        ["Reference", "Shop", "Category", "Location", "Payment Method", "Gross (ZMW)", "Commission (ZMW)", "Shop Payout (ZMW)", "Status", "Date"],
         records.map((record) => [record.reference, record.shopName, record.category, record.location, record.paymentMethod, record.grossAmount, record.commission, record.shopPayout, record.status, new Date(record.createdAt as Date).toISOString()]),
       );
     }

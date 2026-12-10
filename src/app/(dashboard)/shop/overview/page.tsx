@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import ShopNav from "@/components/ShopNav";
+import MissedOpportunitiesCard from "@/components/MissedOpportunitiesCard";
 import { Card, CardContent } from "@/components/ui/card";
 import VisitorDropdownCard from "@/components/VisitorDropdownCard";
 import VisitorPanel from "@/components/VisitorPanel";
@@ -142,6 +143,9 @@ export default function OverviewPage() {
               ))}
               <VisitorDropdownCard ownerId={user?.id || null} />
             </div>
+
+            {/* Missed Opportunities: real data from recorded opportunity events. */}
+            <MissedOpportunitiesCard />
 
             {/* Sub-page links: one row on mobile too, 3 across always. */}
             <div className="grid grid-cols-3 gap-2">
@@ -281,7 +285,7 @@ export default function OverviewPage() {
 
                     <div className="shrink-0 flex items-center gap-2 p-2.5 pb-1.5 border-b border-border">
                       <Package className="h-3.5 w-3.5 text-brand" />
-                      <p className="text-xs font-semibold">Top sellers</p>
+                      <p className="text-xs font-semibold">Top shops</p>
                     </div>
                     <div className="flex-1 overflow-y-auto divide-y divide-border">
                       {topSellingProducts.length === 0 ? (

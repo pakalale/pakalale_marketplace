@@ -5,6 +5,8 @@ import { getSessionUser } from "@/lib/session";
 import { createNotification } from "@/lib/notifications";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
 import { emitFeedUpdated } from "@/lib/feedRealtime";
+import { getShopsAvailability } from "@/lib/shopAvailability";
+import { recordShopActivityEvent } from "@/lib/shopActivity";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const POST_TYPES: Record<string, PostType> = {
@@ -104,8 +106,27 @@ export async function GET(request: NextRequest) {
         score,
       };
     });
-    if (mode === "ranked") mapped.sort((a, b) => b.score - a.score);
-    const pagePosts = mapped.slice(0, limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
+    // Record shop impressions for shops appearing in the feed (fire and forget).
+    const feedShopIds = [...new Set(mapped.map((p) => p.author.shopId).filter((id): id is string => !!id))];
+    for (const shopId of feedShopIds) {
+      void recordShopActivityEvent({ eventType: "shop_impression", shopId, source: "feed" });
+    }
+    // Annotate posts whose shop is not trading: the shop stays visible but
+    // with an unavailable presentation and no active promotional calls.
+    const availabilityMap = await getShopsAvailability(feedShopIds);
+    const annotated = mapped.map((post) => {
+      const availability = post.author.shopId ? availabilityMap.get(post.author.shopId) : undefined;
+      if (!availability || availability.trading) return post;
+      return {
+        ...post,
+        unavailable: true,
+        unavailableMessage: availability.reason || "This shop is temporarily unavailable on Pakalale.",
+        isPromotion: false,
+        product: post.product ? { ...post.product, unavailable: true } : post.product,
+      };
+    });
+    if (mode === "ranked") annotated.sort((a, b) => b.score - a.score);
+    const pagePosts = annotated.slice(0, limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
     const lastPost = pagePosts[pagePosts.length - 1];
     const result = { posts: pagePosts, total, cursor: lastPost?.createdAt || null, hasMore: pagePosts.length === limit };
     setCache(cacheKey, result, 30_000);

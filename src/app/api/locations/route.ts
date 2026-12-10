@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCached, setCache } from "@/lib/cache";
+import { getShopsAvailability } from "@/lib/shopAvailability";
 
 const LOCATION_INCLUDE = {
   parent: {
@@ -132,6 +133,16 @@ function serializeLocation(location: LocationWithShops) {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+async function filterTradingShops(location: LocationWithShops) {
+  if (!location.shops || location.shops.length === 0) return location;
+  const availabilityMap = await getShopsAvailability(location.shops.map((shop) => shop.id));
+  const shops = location.shops.filter((shop) => {
+    const availability = availabilityMap.get(shop.id);
+    return !availability || availability.trading;
+  });
+  return { ...location, shops };
+}
+
 async function findLocation(identifier: string) {
   return prisma.location.findFirst({
     where: {
@@ -153,7 +164,7 @@ export async function GET(request: NextRequest) {
     if (identifier) {
       const location = await findLocation(identifier);
       if (!location) return NextResponse.json({ error: "Location not found" }, { status: 404 });
-      return NextResponse.json({ location: serializeLocation(location) });
+      return NextResponse.json({ location: serializeLocation(await filterTradingShops(location)) });
     }
 
     const search = searchParams.get("search")?.trim();
@@ -188,7 +199,7 @@ export async function GET(request: NextRequest) {
           location.parent.status !== "Inactive" &&
           location.parent.parent.status !== "Inactive"
         )
-        .map(serializeLocation),
+        .map(async (location) => serializeLocation(await filterTradingShops(location))),
     };
     setCache(cacheKey, result, 30_000);
     return NextResponse.json(result);

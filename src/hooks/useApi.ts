@@ -217,6 +217,8 @@ export interface ProductData {
   category: string;
   stock: number;
   isAvailable: boolean;
+  /** True when the product's shop is not trading (suspended). */
+  unavailable?: boolean;
   shopId: string | { id: string; name: string; locationId?: string; rating?: number };
   views: number;
   rating: number;
@@ -607,6 +609,8 @@ export interface FeedPostData {
   commentsCount: number;
   shares: number;
   isPromotion: boolean;
+  unavailable?: boolean;
+  unavailableMessage?: string;
   postType?: "promotion" | "product_arrival" | "price_drop" | "customer_request" | "customer_review" | "shop_announcement" | "demand_signal" | "general";
   product?: {
     id?: string;
@@ -616,6 +620,7 @@ export interface FeedPostData {
     discount?: number;
     image: string;
     shopId: string;
+    unavailable?: boolean;
   };
   createdAt: string;
   updatedAt: string;

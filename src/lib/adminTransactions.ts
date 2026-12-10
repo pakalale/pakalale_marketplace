@@ -105,7 +105,7 @@ function numericValue(value: NumericValue) {
 export async function getPlatformRates() {
   const cfg = await prisma.platformConfig.findUnique({ where: { key: "default" } });
   return {
-    commissionRate: cfg ? Number(cfg.commissionRate) : 0.05,
+    commissionRate: cfg ? Number(cfg.commissionRate) : 0,
     serviceFeeFlat: cfg ? Number(cfg.serviceFeeFlat) : 0,
     defaultLaunchLocationSlug: cfg?.defaultLaunchLocationSlug ?? "cbd",
   };

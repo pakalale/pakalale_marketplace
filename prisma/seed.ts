@@ -5,7 +5,7 @@ import { LocationType, LocationStatus } from "@prisma/client";
 async function main() {
   await prisma.platformConfig.upsert({
     where: { key: "default" },
-    create: { key: "default", commissionRate: 0.05, serviceFeeFlat: 0, defaultLaunchLocationSlug: "cbd" },
+    create: { key: "default", commissionRate: 0, serviceFeeFlat: 0, defaultLaunchLocationSlug: "cbd" },
     update: {},
   });
 

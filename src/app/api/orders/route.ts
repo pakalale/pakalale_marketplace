@@ -4,6 +4,8 @@ import { Prisma, type OrderStatus as DbOrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
+import { getShopAvailability } from "@/lib/shopAvailability";
+import { recordShopActivityEvent } from "@/lib/shopActivity";
 import { getSessionUser } from "@/lib/session";
 import { emitOrderStatusChanged, emitPickupLocationUpdated } from "@/lib/orderRealtime";
 import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/lib/pickupProximity";
@@ -119,7 +121,24 @@ function trackingUrl(token: string | null) {
   return `${base}/track/${token}`;
 }
 
-function serializeOrder(order: OrderWithRelations, view: "customer" | "owner" | "admin", review?: unknown) {
+async function serializeOrder(order: OrderWithRelations, view: "customer" | "owner" | "admin", review?: unknown) {
+  // Privacy: customer-facing order details must not expose the shop's
+  // registered phone number, physical address or GPS coordinates while
+  // the shop is suspended or otherwise not allowed to show contact data.
+  let shopContactPhone = order.shop.contactPhone;
+  let shopPhysicalAddress = order.shop.physicalAddress;
+  let shopCoordinates: { lat: number; lng: number } | undefined =
+    order.shop.latitude !== null && order.shop.longitude !== null
+      ? { lat: order.shop.latitude, lng: order.shop.longitude }
+      : undefined;
+  if (view === "customer") {
+    const availability = await getShopAvailability(order.shop.id);
+    if (!availability || !availability.canViewContact) shopContactPhone = "";
+    if (!availability || !availability.canViewLocation) {
+      shopPhysicalAddress = null;
+      shopCoordinates = undefined;
+    }
+  }
   const deliveryAgent = {
     name: order.deliveryAgentName,
     phone: order.deliveryAgentPhone,
@@ -193,9 +212,9 @@ function serializeOrder(order: OrderWithRelations, view: "customer" | "owner" | 
       ownerId: order.shop.ownerId,
       profileImage: order.shop.profileImageUrl,
       locationId: order.shop.location?.slug || order.shop.locationId,
-      physicalAddress: order.shop.physicalAddress,
-      coordinates: order.shop.latitude === null || order.shop.longitude === null ? undefined : { lat: order.shop.latitude, lng: order.shop.longitude },
-      contact: { phone: order.shop.contactPhone },
+      physicalAddress: shopPhysicalAddress,
+      coordinates: shopCoordinates,
+      contact: { phone: shopContactPhone },
     },
     items: order.items.map((item) => ({
       productId: { id: item.product.id, name: item.product.name, images: item.product.imagesUrl },
@@ -285,11 +304,11 @@ export async function GET(request: NextRequest) {
     const reviewsByOrder = new Map(reviews.map((review) => [review.orderId, { id: review.id, rating: review.rating, comment: review.comment || "", createdAt: review.createdAt }]));
 
     return NextResponse.json({
-      orders: orders.map((order) => serializeOrder(
+      orders: await Promise.all(orders.map((order) => serializeOrder(
         order,
         session.role === "admin" ? "admin" : order.shop.ownerId === session.id ? "owner" : "customer",
         reviewsByOrder.get(order.id) ?? null,
-      )),
+      ))),
     });
   } catch (error) {
     console.error("Orders GET error:", error);
@@ -339,6 +358,19 @@ export async function POST(request: NextRequest) {
       select: { id: true, name: true, price: true, stock: true, isAvailable: true },
     });
     const byId = new Map(products.map((product) => [product.id, product]));
+
+    // Server-side enforcement: a shop whose subscription has expired (or is
+    // in its notice period) cannot accept new orders.
+    const shopAvailability = await getShopAvailability(shop.id);
+    if (!shopAvailability || !shopAvailability.trading) {
+      for (const productId of productIds) {
+        void recordShopActivityEvent({ eventType: "checkout_attempt", productId, customerId: session.id, source: "direct_link" });
+      }
+      return NextResponse.json(
+        { error: "This shop is temporarily unavailable. Orders cannot be created for a shop whose subscription has expired.", code: "SHOP_UNAVAILABLE" },
+        { status: 409 }
+      );
+    }
 
     let quote: ReturnType<typeof verifyQuote> = null;
     if (deliveryMethod === "yango") {
@@ -398,7 +430,7 @@ export async function POST(request: NextRequest) {
     const dropoff = quote ? mockDropoff(pickup, quote.distanceKm, deliveryAddress) : undefined;
     const escrowReference = `esc_${crypto.randomUUID().replace(/-/g, "").slice(-10)}`;
     const config = await prisma.platformConfig.findUnique({ where: { key: "default" }, select: { commissionRate: true } });
-    const commissionRate = config ? Number(config.commissionRate) : 0.05;
+    const commissionRate = config ? Number(config.commissionRate) : 0;
     const commissionAmount = Math.round(subtotal * commissionRate * 100) / 100;
 
     const order = await prisma.$transaction(async (tx) => {
@@ -493,7 +525,7 @@ export async function POST(request: NextRequest) {
     ]).catch((error) => console.error("Order placed notifications failed:", error));
 
     invalidateCache("analytics:");
-    return NextResponse.json({ order: serializeOrder(order, "customer") }, { status: 201 });
+    return NextResponse.json({ order: await serializeOrder(order, "customer") }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "checkout_inventory_conflict") {
       return NextResponse.json({ error: "Stock changed during checkout. Refresh your cart and try again." }, { status: 409 });
@@ -895,7 +927,7 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({
-      order: serializeOrder(existing, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer"),
+      order: await serializeOrder(existing, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer"),
       courier,
       bookingError,
       refunded,

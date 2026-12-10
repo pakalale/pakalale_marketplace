@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
 import { getSessionUser } from "@/lib/session";
+import { getShopAvailability, getShopsAvailability, redactContactInfoFromText } from "@/lib/shopAvailability";
+import { recordShopActivityEvent } from "@/lib/shopActivity";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUS_TO_API = { Pending: "pending", Verified: "verified", Rejected: "rejected", Suspended: "suspended" } as const;
@@ -129,18 +131,30 @@ export async function GET(request: NextRequest) {
       if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
       const canSeeVerification = Boolean(session && (session.role === "admin" || session.id === shop.ownerId));
       const canSeeOwnerAccountEmail = Boolean(session && (session.role === "admin" || session.id === shop.ownerId));
+      // Privacy: for shops that are not trading (suspended/notice/rejected),
+      // contact info and physical location must not be disclosed to
+      // customers. The owner and admins still see everything.
+      const availability = await getShopAvailability(shop.id);
+      // A signed-in customer opening the profile of a non-trading shop
+      // records a shop profile view (fire and forget).
+      if (session && availability && !availability.trading) {
+        void recordShopActivityEvent({ eventType: "shop_profile_view", shopId: shop.id, customerId: session.id, source: "other" });
+      }
+      const canSeeSensitive = Boolean(session && (session.role === "admin" || session.id === shop.ownerId));
+      const showContact = canSeeSensitive || Boolean(availability?.canViewContact);
+      const showLocation = canSeeSensitive || Boolean(availability?.canViewLocation);
       const result = {
         shop: {
           id: shop.id,
           name: shop.name,
-          description: shop.description,
+          description: availability && !availability.trading ? redactContactInfoFromText(shop.description) : shop.description,
           ownerId: ownerDto(shop.owner, canSeeOwnerAccountEmail),
           locationId: shop.location?.slug || shop.locationId,
-          physicalAddress: shop.physicalAddress,
+          physicalAddress: showLocation ? shop.physicalAddress : null,
           businessRegistrationNumber: canSeeVerification ? shop.businessRegistrationNumber : undefined,
-          coordinates: shop.latitude === null || shop.longitude === null ? undefined : { lat: shop.latitude, lng: shop.longitude },
+          coordinates: showLocation && shop.latitude !== null && shop.longitude !== null ? { lat: shop.latitude, lng: shop.longitude } : undefined,
           status: STATUS_TO_API[shop.status],
-          contact: { phone: shop.contactPhone, email: shop.contactEmail, whatsapp: shop.contactWhatsapp || undefined },
+          contact: showContact ? { phone: shop.contactPhone, email: shop.contactEmail, whatsapp: shop.contactWhatsapp || undefined } : { phone: "", email: "", whatsapp: undefined },
           hours: shop.hours,
           coverImage: shop.coverImageUrl,
           profileImage: shop.profileImageUrl,
@@ -213,7 +227,11 @@ export async function GET(request: NextRequest) {
         });
 
     const usedMedia = new Set<string>();
+    // Availability-aware redaction: a suspended shop's contact details
+    // must not be exposed to customers in list results.
+    const availabilityMap = await getShopsAvailability(shops.map((shop) => shop.id));
     const shopsWithScore = shops.map((shop) => {
+      const availability = availabilityMap.get(shop.id);
       const previewProducts = [];
       for (const product of shop.products) {
         if (previewProducts.length >= 4) break;
@@ -232,7 +250,9 @@ export async function GET(request: NextRequest) {
         ownerId: ownerDto(shop.owner, Boolean(session && (session.role === "admin" || session.id === shop.ownerId))),
         locationId: shop.location?.slug || shop.locationId,
         status: STATUS_TO_API[shop.status],
-        contact: { phone: shop.contactPhone, email: shop.contactEmail, whatsapp: shop.contactWhatsapp || undefined },
+        contact: (Boolean(session && (session.role === "admin" || session.id === shop.ownerId)) || Boolean(availability?.canViewContact))
+          ? { phone: shop.contactPhone, email: shop.contactEmail, whatsapp: shop.contactWhatsapp || undefined }
+          : { phone: "", email: undefined, whatsapp: undefined },
         coverImage: shop.coverImageUrl,
         profileImage: shop.profileImageUrl,
         images: shop.imagesUrl,

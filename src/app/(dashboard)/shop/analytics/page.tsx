@@ -289,7 +289,7 @@ export default function AnalyticsPage() {
                 <CardContent className="p-3 sm:p-4">
                   <div className="flex items-center gap-2">
                     <Package className="h-4 w-4 text-brand" />
-                    <h2 className="text-sm font-semibold">Best sellers</h2>
+                    <h2 className="text-sm font-semibold">Best shops</h2>
                   </div>
                   <p className="text-[10px] text-muted-foreground">Units sold</p>
 
@@ -347,7 +347,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div>
                       <p className="text-xl font-bold">{customers?.repeat || 0}</p>
-                      <p className="text-[10px] text-muted-foreground">Repeat buyers</p>
+                      <p className="text-[10px] text-muted-foreground">Repeat customers</p>
                     </div>
                     <div>
                       <p className="text-xl font-bold">{formatKwacha(customers?.avgSpend || 0)}</p>

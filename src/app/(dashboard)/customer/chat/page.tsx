@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { PhoneCall } from "lucide-react";
+import { ChevronLeft, PhoneCall } from "lucide-react";
 import MessageBubble from "@/components/MessageBubble";
 import MessageInput from "@/components/MessageInput";
 import ChatListSimple from "@/components/ChatListSimple";
@@ -45,21 +45,38 @@ export default function ChatPage() {
 
   // Fetch chat list to auto-select from URL
   const { data: chatsData } = useChats(user?.id || null);
-  const chats = chatsData?.chats || [];
+  const chats = useMemo(() => chatsData?.chats || [], [chatsData]);
 
-  // Auto-select chat from URL param
+  // Only the ?chatId= we landed on opens a chat. Back/forward navigation is
+  // handled by popstate; re-reading the param would reopen the chat on back.
+  const initialChatIdRef = useRef(chatIdFromUrl);
+
   useEffect(() => {
-    if (chatIdFromUrl && chats.length > 0 && !activeChat) {
-      const found = chats.find((c) => c.id === chatIdFromUrl);
-      if (found) {
-        setActiveChat(found);
-        setShowChatList(false);
-        hasScrolledOnOpen.current = false;
-        isUserScrolledUp.current = false;
-        setPendingMessages([]);
-      }
-    }
-  }, [chatIdFromUrl, chats, activeChat]);
+    const id = initialChatIdRef.current;
+    if (!id || activeChat || chats.length === 0) return;
+    const found = chats.find((c) => c.id === id);
+    if (!found) return;
+    initialChatIdRef.current = null;
+    setActiveChat(found);
+    setShowChatList(false);
+    hasScrolledOnOpen.current = false;
+    isUserScrolledUp.current = false;
+    setPendingMessages([]);
+  }, [chats, activeChat]);
+
+  // A deep link has no chat-list entry beneath it, so native back would leave
+  // the page entirely. Seed one: back goes to the list, then to the app page
+  // the user came from.
+  useEffect(() => {
+    if (!chatIdFromUrl || window.history.state?.chatId === chatIdFromUrl) return;
+    // Keep Next's router state on the list entry so App Router navigation still works.
+    window.history.replaceState(window.history.state, "", "/customer/chat");
+    window.history.pushState(
+      { chatId: chatIdFromUrl },
+      "",
+      `/customer/chat?chatId=${chatIdFromUrl}`
+    );
+  }, [chatIdFromUrl]);
 
   const {
     data: messagesData,
@@ -128,22 +145,34 @@ export default function ChatPage() {
     );
   }, []);
 
-  // Listen for native back button
+  const handleBack = useCallback(() => {
+    // enterChat pushes a { chatId } entry, so back lands on the chat list.
+    if (window.history.state?.chatId) window.history.back();
+    else goToChatList();
+  }, [goToChatList]);
+
+  // Native back/forward: the URL decides which view to show. A chat URL keeps
+  // the conversation open, a bare /customer/chat shows the list.
   useEffect(() => {
     const handlePopState = () => {
-      // If we're in a chat and user presses back, go to chatlist
-      if (activeChat) {
+      const id = new URLSearchParams(window.location.search).get("chatId");
+      const found = id ? chats.find((c) => c.id === id) : undefined;
+      setReplyTo(null);
+      setPendingMessages([]);
+      setTypingUser(null);
+      hasScrolledOnOpen.current = false;
+      isUserScrolledUp.current = false;
+      if (found) {
+        setActiveChat(found);
+        setShowChatList(false);
+      } else {
         setActiveChat(null);
-        setReplyTo(null);
-        setPendingMessages([]);
-        setTypingUser(null);
         setShowChatList(true);
-        hasScrolledOnOpen.current = false;
       }
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [activeChat]);
+  }, [chats]);
 
   // Socket.IO: receive messages from OTHER users only
   const handleNewMessage = useCallback(
@@ -440,8 +469,8 @@ export default function ChatPage() {
     enterChat(chat);
   };
 
-  // Show chat skeleton when navigating directly to a chat via URL
-  if (chatIdFromUrl && !activeChat && chats.length === 0) {
+  // Show chat skeleton while a direct ?chatId= link is still resolving
+  if (chatIdFromUrl && !activeChat && !chatsData) {
     return (
       <div className="h-[100dvh] bg-background flex flex-col">
         <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-lg border-b border-border shrink-0">
@@ -505,7 +534,15 @@ export default function ChatPage() {
     <div className="h-[100dvh] bg-background flex flex-col">
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-lg border-b border-border shrink-0">
         <div className="flex items-center justify-between px-4 h-14">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Back to chats"
+              className="-ml-2 h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-full text-foreground hover:bg-muted transition-colors lg:hidden"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
             <div className="relative shrink-0">
               <a
                 href={profileHref ?? undefined}

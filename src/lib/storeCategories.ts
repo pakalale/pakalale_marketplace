@@ -1,5 +1,5 @@
 /**
- * Storefront departments. Sellers pick fine-grained categories, so each tile
+ * Storefront departments. Customers and shops pick fine-grained categories, so each tile
  * maps to the set of real product categories it covers.
  */
 export const STORE_CATEGORIES = [

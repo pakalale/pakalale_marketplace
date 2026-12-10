@@ -53,6 +53,29 @@ export function formatTimeShort(timestamp: string | Date): string {
 }
 
 /**
+ * Messenger-style timestamp for the chat list.
+ * "3:45 PM", "Yesterday", "Mon", "Jan 5", "Jan 5, 2025"
+ */
+export function formatChatListTime(timestamp: string | Date): string {
+  const date = typeof timestamp === "string" ? new Date(timestamp) : timestamp;
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+
+  if (diffDays <= 0) {
+    return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return date.toLocaleDateString("en-US", { weekday: "short" });
+
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+/**
  * Day label used as a divider between chat messages, WhatsApp style.
  * "Today", "Yesterday", "Mon, Nov 3" or "Mon, Nov 3, 2025".
  */

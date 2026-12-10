@@ -18,6 +18,7 @@ import {
   Menu,
   Bell,
   AlertTriangle,
+  Activity,
   CheckCircle2,
   RefreshCw,
   X,
@@ -45,6 +46,7 @@ const navItems: NavItem[] = [
   { id: "users", label: "Users", icon: Users, href: "/admin/users", permission: "users:read" },
   { id: "locations", label: "Locations", icon: MapPin, href: "/admin/locations", permission: "locations:read" },
   { id: "revenue", label: "Revenue", icon: TrendingUp, href: "/admin/revenue", permission: "revenue:read" },
+  { id: "opportunities", label: "Missed Opportunities", icon: Activity, href: "/admin/opportunities", permission: "dashboard:read" },
   { id: "logs", label: "Activity Logs", icon: ScrollText, href: "/admin/logs", permission: "logs:read" },
   { id: "notifications", label: "Notifications", icon: Bell, href: "/admin/notifications", permission: "notifications:read" },
 ];

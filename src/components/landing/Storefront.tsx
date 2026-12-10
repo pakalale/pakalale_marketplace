@@ -157,7 +157,7 @@ export default function Storefront() {
     hasMedia: true,
   });
 
-  // "Best sellers" ranks by views: orders are too new to rank on.
+  // "Best shops" ranks by views: orders are too new to rank on.
   const { data: bestSellerData, loading: bestSellersLoading } = useProducts({
     sort: "views",
     order: "desc",
@@ -249,8 +249,8 @@ export default function Storefront() {
       </section>
 
       {(bestSellersLoading || bestSellerCards.length > 0) && (
-        <section aria-label="Best sellers">
-          <SectionHeading title="Best Sellers" href="/?sort=popular#products" action="View All Best Sellers" />
+        <section aria-label="Best shops">
+          <SectionHeading title="Best Shops" href="/?sort=popular#products" action="View All Best Shops" />
           {bestSellersLoading && bestSellerCards.length === 0 ? (
             <ProductSkeletons count={4} />
           ) : (

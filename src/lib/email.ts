@@ -26,7 +26,13 @@ export function emailVerificationEnabled() {
 
 export function appUrl(request: NextRequest) {
   const configured = process.env.APP_URL || process.env.NEXTAUTH_URL;
-  return (configured || request.nextUrl.origin).replace(/\/$/, "");
+  if (!configured) return request.nextUrl.origin;
+  try {
+    // Callers append paths themselves, so only the origin is a valid base.
+    return new URL(configured).origin;
+  } catch {
+    return configured.replace(/\/$/, "");
+  }
 }
 
 function escapeHtml(value: string) {

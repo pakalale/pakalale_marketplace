@@ -94,7 +94,7 @@ export default function ShopFeedPage() {
                 </Link>
               </div>
 
-              {/* The number a seller opens the app for. */}
+              {/* The number a shop opens the app for. */}
               <div className="rounded-xl border border-brand/15 bg-gradient-to-br from-brand/10 via-brand/5 to-amber-golden/10 p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Sales today
@@ -135,7 +135,7 @@ export default function ShopFeedPage() {
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Top sellers
+                      Top shops
                     </p>
                     <Link href="/shop/overview" className="text-[10px] font-medium text-brand hover:underline">
                       See all

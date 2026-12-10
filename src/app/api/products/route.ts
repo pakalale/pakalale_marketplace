@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getShopsAvailability } from "@/lib/shopAvailability";
+import { redactContactInfoFromText } from "@/lib/shopAvailability";
+import { recordShopActivityEvent } from "@/lib/shopActivity";
 import { getSessionUser } from "@/lib/session";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -146,11 +149,21 @@ export async function GET(request: NextRequest) {
       ? await prisma.product.findMany({ where: { id: { in: ids } }, include: PRODUCT_INCLUDE })
       : [];
     const productsById = new Map(products.map((product) => [product.id, product]));
+    const availabilityMap = await getShopsAvailability([...new Set(products.map((product) => product.shop.id).filter((id): id is string => !!id))]);
 
     return NextResponse.json({
       products: ids.flatMap((id) => {
         const product = productsById.get(id);
-        return product ? [serializeProduct(product)] : [];
+        if (!product) return [];
+        const availability = availabilityMap.get(product.shop.id);
+        const unavailable = availability ? !availability.trading : false;
+        const serialized = serializeProduct(product);
+        if (unavailable) {
+          // The product appears in a customer-facing listing for a
+          // non-trading shop: record a product impression (fire and forget).
+          void recordShopActivityEvent({ eventType: "product_impression", productId: product.id, source: "other" });
+        }
+        return [{ ...serialized, unavailable, ...(unavailable ? { description: redactContactInfoFromText(product.description) } : {}) }];
       }),
       total,
       page,

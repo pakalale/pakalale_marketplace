@@ -119,7 +119,8 @@ export default function FeedPost({
   const isLiked = currentUserId ? (post.likedBy || []).includes(currentUserId) : false;
   const [promotionEnded, setPromotionEnded] = useState(false);
   const [endingPromotion, setEndingPromotion] = useState(false);
-  const hasPromotionPricing = !promotionEnded && (post.isPromotion || post.postType === "promotion");
+  const unavailable = Boolean(post.unavailable || post.product?.unavailable);
+  const hasPromotionPricing = !unavailable && !promotionEnded && (post.isPromotion || post.postType === "promotion");
   const ownsPost = Boolean(currentUserId && (post.author?.id === currentUserId || post.authorId === currentUserId));
   const canModifyPost = ownsPost || currentUserRole === "admin";
   const isEdited =
@@ -226,6 +227,22 @@ export default function FeedPost({
     toastAddedToCart(post.product.name);
   };
 
+  const handleNotifyAvailable = async () => {
+    if (!post.product?.shopId || !post.product?.id) return;
+    try {
+      const res = await fetch("/api/shop-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopId: post.product.shopId, productId: post.product.id, notify: true }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Request failed");
+      toast.success("Availability notification request registered");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to register availability request");
+    }
+  };
+
   const longContent = post.content.length > 420;
   const visibleContent = longContent && !expandedText ? `${post.content.slice(0, 420)}...` : post.content;
 
@@ -282,7 +299,7 @@ export default function FeedPost({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {(post.isPromotion || post.postType === "product_arrival" || post.postType === "shop_announcement") && (
+            {(post.isPromotion || post.postType === "product_arrival" || post.postType === "shop_announcement") && !unavailable && (
               <div className="flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full">
                 <span className="text-sm">{post.postType === "product_arrival" ? "✦" : post.postType === "shop_announcement" ? "★" : "🔥"}</span>
                 <span className="text-[10px] font-semibold text-emerald-500">
@@ -321,6 +338,12 @@ export default function FeedPost({
         </div>
       </div>
 
+      {unavailable && post.unavailableMessage && (
+        <div className="mx-3 sm:mx-4 mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-700">
+          {post.unavailableMessage}
+        </div>
+      )}
+
       {/* Content */}
       <div className="p-3 sm:p-4">
         <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{visibleContent}</p>
@@ -351,6 +374,9 @@ export default function FeedPost({
               </div>
               <div className="flex-1 min-w-0">
                 <h4 className="font-medium text-sm truncate">{post.product.name}</h4>
+                {post.product.unavailable && (
+                  <Badge variant="secondary" className="text-[10px] bg-amber-500/10 text-amber-600">Unavailable</Badge>
+                )}
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-lg font-bold text-brand">K{post.product.price.toLocaleString()}</span>
                   {hasPromotionPricing && post.product.originalPrice && (
@@ -372,6 +398,16 @@ export default function FeedPost({
                     {endingPromotion && <Loader2 className="h-3 w-3 animate-spin" />}
                     End promotion
                   </button>
+                )}
+                {post.product.unavailable && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-1 h-7 text-[10px]"
+                    onClick={handleNotifyAvailable}
+                  >
+                    Notify Me When Available
+                  </Button>
                 )}
               </div>
               {saveableProduct && currentUserRole !== "shop_owner" && (
@@ -482,7 +518,7 @@ export default function FeedPost({
             <Share className="h-3.5 w-3.5 mr-0.5" />
             Share
           </Button>
-          {post.product && post.author?.role === "shop_owner" && post.author?.id !== currentUserId && currentUserRole !== "shop_owner" && (
+                        {post.product && post.author?.role === "shop_owner" && post.author?.id !== currentUserId && currentUserRole !== "shop_owner" && !unavailable && (
             <Button
               size="sm"
               aria-label={`Add ${post.product.name} to cart`}

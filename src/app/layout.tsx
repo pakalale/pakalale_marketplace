@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import { Toaster } from "react-hot-toast";
 import SuppressExtensionErrors from "@/components/SuppressExtensionErrors";
 import ContextMenuBlocker from "@/components/ContextMenuBlocker";
+import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeInitScript } from "@/lib/theme";
 
@@ -17,13 +18,18 @@ export const metadata: Metadata = {
   title: "Pakalale — Your Local Trading Platform",
   description:
     "Connect with local shops across Lusaka's major trading areas. Find products, compare prices, and support your community.",
-  icons: { icon: "/logo.png", apple: "/logo.png" },
+  // Icons and the link-preview image come from the files next to this one
+  // (favicon.ico, apple-icon.png, opengraph-image.png).
+  applicationName: "Pakalale",
+  appleWebApp: { capable: true, title: "Pakalale", statusBarStyle: "default" },
+  openGraph: { type: "website", siteName: "Pakalale Market" },
 };
 
-export const viewport = {
+export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  themeColor: "#002583",
 };
 
 export default function RootLayout({
@@ -46,6 +52,7 @@ export default function RootLayout({
         <ThemeProvider>
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
+          <ServiceWorkerRegister />
           {children}
           <Toaster
             position="top-right"

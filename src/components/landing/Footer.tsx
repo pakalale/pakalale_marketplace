@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import InstallAppButton from "@/components/pwa/InstallAppButton";
 import Container from "./Container";
 
 const FOOTER_COLUMNS = [
@@ -94,6 +95,7 @@ export default function Footer() {
         <div className="sm:col-span-2 lg:col-span-1 lg:pr-4">
           <Image src="/logo.png" alt="Pakalale Market" className="h-11 w-auto object-contain shrink-0 sm:h-12" width={1536} height={1024} />
           <p className="mt-1 text-sm text-foreground/80 lg:pl-[52px]">Shop Smart. Live Better.</p>
+          <InstallAppButton className="mt-3 lg:ml-[52px]" />
         </div>
 
         {FOOTER_COLUMNS.map((column) => (

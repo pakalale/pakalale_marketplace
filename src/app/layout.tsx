@@ -5,8 +5,10 @@ import "leaflet/dist/leaflet.css";
 import { Toaster } from "react-hot-toast";
 import SuppressExtensionErrors from "@/components/SuppressExtensionErrors";
 import ContextMenuBlocker from "@/components/ContextMenuBlocker";
+import InstallPrompt from "@/components/pwa/InstallPrompt";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { installCaptureScript } from "@/lib/installPrompt";
 import { themeInitScript } from "@/lib/theme";
 
 const inter = Inter({
@@ -47,6 +49,7 @@ export default function RootLayout({
       <head>
         {/* Applies the saved theme before first paint (light is the default). */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
       </head>
       <body className="min-h-full bg-background text-foreground antialiased">
         <ThemeProvider>
@@ -54,6 +57,7 @@ export default function RootLayout({
           <ContextMenuBlocker />
           <ServiceWorkerRegister />
           {children}
+          <InstallPrompt />
           <Toaster
             position="top-right"
             toastOptions={{

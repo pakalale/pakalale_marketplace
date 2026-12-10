@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import InstallAppButton from "@/components/pwa/InstallAppButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -498,6 +499,8 @@ export default function ShopSettingsPage() {
                     <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${notificationsEnabled ? "translate-x-5" : ""}`} />
                   </button>
                 </div>
+
+                <InstallAppButton className="w-full" />
 
                 <Separator />
 

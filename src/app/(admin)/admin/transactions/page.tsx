@@ -49,12 +49,15 @@ interface TransactionRow {
   failureParty?: "shop" | "customer" | "admin" | "payment" | "unknown";
   failurePartyName?: string;
   failureReason?: string;
+  cancellationReason: string;
+  cancelledAt?: string | null;
   orderStatus: string;
   escrowStatus: string;
   deliveryMethod: string;
   deliveryAddress: string;
   adminNotes: string;
   createdAt: string;
+  transactionAt: string;
 }
 
 type TransactionParty = NonNullable<TransactionRow["pendingParty"] | TransactionRow["failureParty"]>;
@@ -344,8 +347,18 @@ export default function AdminTransactionsPage() {
                     Customer: {tx.buyerName} · Shop: {tx.shopName}
                   </p>
                   <p className="text-[10px] text-muted-foreground truncate">
-                    {tx.itemSummary || "Order items"} · {formatTimeAgo(tx.createdAt)}
+                    {tx.itemSummary || "Order items"} · {formatTimeAgo(tx.transactionAt)}
                   </p>
+                  {tx.orderStatus === "cancelled" && (
+                    <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[10px]">
+                      <p className="font-semibold text-destructive">
+                        Cancelled {tx.cancelledAt ? formatTimeAgo(tx.cancelledAt) : formatTimeAgo(tx.transactionAt)}
+                      </p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        Reason: {tx.cancellationReason || "No cancellation reason was recorded."}
+                      </p>
+                    </div>
+                  )}
                   {tx.status === "pending" && (
                     <div className="rounded-md border border-orange-500/20 bg-orange-500/5 p-2 text-[10px] space-y-1">
                       <OrderLifecycle status={tx.orderStatus} deliveryMethod={tx.deliveryMethod} className="scale-90 origin-left" />
@@ -363,7 +376,7 @@ export default function AdminTransactionsPage() {
                       </p>
                     </div>
                   )}
-                  {tx.status === "failed" && (
+                  {tx.status === "failed" && tx.orderStatus !== "cancelled" && (
                     <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[10px]">
                       <p className="font-semibold text-destructive">
                         Failure responsibility: {partyLabel(tx.failureParty)}
@@ -440,6 +453,22 @@ export default function AdminTransactionsPage() {
               </div>
             </div>
 
+            <div className="text-[10px] text-muted-foreground">
+              <p>Created: {new Date(selected.createdAt).toLocaleString()}</p>
+              <p>Transaction date: {new Date(selected.transactionAt).toLocaleString()}</p>
+            </div>
+
+            {selected.orderStatus === "cancelled" && (
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs">
+                <p className="font-semibold text-destructive">
+                  Cancelled {selected.cancelledAt ? new Date(selected.cancelledAt).toLocaleString() : new Date(selected.transactionAt).toLocaleString()}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Reason: {selected.cancellationReason || "No cancellation reason was recorded."}
+                </p>
+              </div>
+            )}
+
             {selected.status === "pending" && (
               <div className="rounded-lg border border-orange-500/20 bg-orange-500/5 p-3 text-xs space-y-2">
                 <p className="font-semibold text-orange-700 dark:text-orange-400">Pending stage</p>
@@ -460,7 +489,7 @@ export default function AdminTransactionsPage() {
               </div>
             )}
 
-            {selected.status === "failed" && (
+            {selected.status === "failed" && selected.orderStatus !== "cancelled" && (
               <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs">
                 <p className="font-semibold text-destructive">
                   Failure responsibility: {partyLabel(selected.failureParty)}

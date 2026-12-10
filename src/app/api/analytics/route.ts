@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
     if (session.role !== "admin" && shop.ownerId !== session.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const cacheKey = `analytics:v6:${shop.id}`;
+    const cacheKey = `analytics:v7:${shop.id}`;
     const { getCached, setCache } = await import("@/lib/cache");
     const cached = getCached(cacheKey);
     if (cached) return NextResponse.json(cached);
@@ -75,10 +75,23 @@ export async function GET(request: NextRequest) {
     const avgOrderValue = completed.length ? Math.round(totalRevenue / completed.length) : 0;
     const conversionRate = totalViews > 0 ? Number(((completed.length / totalViews) * 100).toFixed(1)) : 0;
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const lusakaCalendar = new Intl.DateTimeFormat("en-ZM", {
+      timeZone: "Africa/Lusaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const lusakaDateParts = lusakaCalendar.formatToParts(now);
+    const lusakaDate = Object.fromEntries(lusakaDateParts.map(({ type, value }) => [type, value]));
+    const todayKey = `${lusakaDate.year}-${lusakaDate.month}-${lusakaDate.day}`;
+    const calendarDayInLusaka = (date: Date) => {
+      const parts = lusakaCalendar.formatToParts(date);
+      const dayParts = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+      return `${dayParts.year}-${dayParts.month}-${dayParts.day}`;
+    };
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
     const sales = completed.map((order) => ({ order, soldAt: order.saleRecordedAt || order.createdAt }));
-    const todaySales = sales.filter(({ soldAt }) => soldAt >= startOfToday);
+    const todaySales = sales.filter(({ soldAt }) => calendarDayInLusaka(soldAt) === todayKey);
     const weekSales = sales.filter(({ soldAt }) => soldAt >= weekAgo);
     const firstOfSixMonths = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const salesTrend = Array.from({ length: 6 }, (_, index) => {

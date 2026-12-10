@@ -198,8 +198,8 @@ export default function ChatListSimple({
               const isOwnLastMessage = chat.lastMessage?.senderId === userId;
               const lastMessageRead =
                 isOwnLastMessage &&
-                (chat.lastMessage.isRead ||
-                  (!!other?.id && !!chat.lastMessage.readBy?.includes(other.id)));
+                (chat.lastMessage?.isRead === true ||
+                  (!!other?.id && !!chat.lastMessage?.readBy?.includes(other.id)));
               const lastMessagePreview = formatLastMessage(
                 chat.lastMessage?.content,
                 chat.lastMessage?.type

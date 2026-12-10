@@ -3,30 +3,20 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  MapPin, Store, Calendar, Loader2, ShoppingBag,
-  MessageCircle, Heart, Package, Image as ImageIcon,
-  MoreHorizontal, Pencil, Trash2
+  MapPin, Store, Calendar, Loader2,
+  MessageCircle, Package, Star
 } from "lucide-react";
-import toast from "react-hot-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import ImageViewerModal from "@/components/ImageViewerModal";
 import ImageWithFallback from "@/components/ImageWithFallback";
-import MediaCollage from "@/components/MediaCollage";
-import EditPostDialog from "@/components/post/EditPostDialog";
+import FeedPost from "@/components/FeedPost";
 import { useAuthStore } from "@/store/authStore";
-import { createChat, deleteFeedPost } from "@/hooks/useApi";
+import { createChat, useInfiniteFeed } from "@/hooks/useApi";
 import { formatTimeAgo } from "@/lib/formatTime";
 import { DEFAULT_SHOP_COVER } from "@/lib/placeholders";
 
@@ -56,18 +46,15 @@ interface UserShop {
   status: string;
 }
 
-interface UserPost {
+interface ShopReview {
   id: string;
-  content: string;
-  images?: string[];
-  likes: number;
-  likedBy?: string[];
-  comments: Array<{ authorId?: string; authorName?: string; content: string; createdAt: string }>;
-  commentsCount: number;
-  shares: number;
-  isPromotion: boolean;
-  postType: string;
-  product?: { name: string; price: number; originalPrice?: number; discount?: number; shopId: string };
+  customerId: string;
+  customerName: string;
+  customerAvatar?: string;
+  productId?: string | null;
+  productName?: string;
+  rating: number;
+  comment: string | null;
   createdAt: string;
 }
 
@@ -77,59 +64,112 @@ export default function ProfilePage() {
   const { user: currentUser } = useAuthStore();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [shop, setShop] = useState<UserShop | null>(null);
-  const [posts, setPosts] = useState<UserPost[]>([]);
+  const { posts, loading: postsLoading, loadingMore, hasMore, error: postsError, loadMore, toggleLike, updatePost, removePost } =
+    useInfiniteFeed({ authorId: userId, userId: currentUser?.id, mode: "chronological" });
+  const [reviewData, setReviewData] = useState<{
+    shopId: string;
+    reviews: ShopReview[];
+    total: number | null;
+    avgRating: number | null;
+  } | null>(null);
+  const [reviewErrorShopId, setReviewErrorShopId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerImages, setViewerImages] = useState<string[]>([]);
   const [viewerIndex, setViewerIndex] = useState(0);
-  const [editingPost, setEditingPost] = useState<UserPost | null>(null);
-
-  const canManagePosts = Boolean(currentUser?.id && (currentUser.id === userId || currentUser.role === "admin"));
-
-  const handleDeleteProfilePost = async (postId: string) => {
-    if (!window.confirm("Delete this post? This action cannot be undone.")) return;
-    try {
-      await deleteFeedPost(postId);
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-      toast.success("Post deleted");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't delete post");
-    }
-  };
 
   useEffect(() => {
     if (!userId) return;
-    setLoading(true);
+    let active = true;
     Promise.all([
       fetch(`/api/user/profile?userId=${userId}`).then((r) => r.json()),
       fetch(`/api/shops?ownerId=${userId}`).then((r) => r.json()),
-      // Newest first, and never served from a stale cache: a post published
-      // from the shop feed must be on the profile straight away.
-      fetch(`/api/feed?authorId=${userId}&mode=chronological&limit=20`, { cache: "no-store" }).then((r) => r.json()),
-    ]).then(([profileData, shopsData, postsData]) => {
+    ]).then(([profileData, shopsData]) => {
+      if (!active) return;
       setProfile(profileData.user || null);
-      if (shopsData.shops?.length) setShop(shopsData.shops[0]);
-      setPosts(postsData.posts || []);
-    }).catch(() => {}).finally(() => setLoading(false));
+      setShop(shopsData.shops?.[0] || null);
+    }).catch(() => {}).finally(() => {
+      if (!active) return;
+      setLoadedUserId(userId);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
-  const handleContact = async () => {
-    if (!currentUser?.id || !userId) return;
+  useEffect(() => {
+    if (!shop?.id) return;
+    let active = true;
+    const shopId = shop.id;
+    fetch(`/api/reviews?shopId=${shopId}&limit=20`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load shop reviews");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        setReviewData({
+          shopId,
+          reviews: Array.isArray(data.reviews) ? data.reviews : [],
+          total: typeof data.total === "number" ? data.total : null,
+          avgRating: typeof data.avgRating === "number" ? data.avgRating : null,
+        });
+        setReviewErrorShopId(null);
+      })
+      .catch(() => {
+        if (active) setReviewErrorShopId(shopId);
+      });
+    return () => {
+      active = false;
+    };
+  }, [shop?.id]);
+
+  const currentReviewData = reviewData?.shopId === shop?.id ? reviewData : null;
+  const reviews = currentReviewData?.reviews || [];
+  const reviewCount = currentReviewData?.total ?? null;
+  const averageRating = currentReviewData?.avgRating ?? null;
+  const reviewsLoading = Boolean(shop?.id && !currentReviewData && reviewErrorShopId !== shop.id);
+  const reviewsError = Boolean(shop?.id && reviewErrorShopId === shop.id);
+  const profileLoading = loading || loadedUserId !== userId;
+
+  const handleContact = async (shopOwnerId: string = userId || "") => {
+    if (!currentUser?.id || !shopOwnerId) return;
     try {
       const chatsRes = await fetch(`/api/chat?userId=${currentUser.id}`);
       const chatsData = await chatsRes.json();
       const existing = (chatsData.chats || []).find(
-        (c: { participants: { id: string }[] }) => c.participants.some((p: { id: string }) => p.id === userId)
+        (c: { participants: { id: string }[] }) => c.participants.some((p: { id: string }) => p.id === shopOwnerId)
       );
       if (existing) {
         router.push(`/customer/chat?chatId=${existing.id}`);
       } else {
-        const res = await createChat({ type: "general", participants: [currentUser.id, userId] });
+        const res = await createChat({ type: "general", participants: [currentUser.id, shopOwnerId] });
         router.push(res?.chat?.id ? `/customer/chat?chatId=${res.chat.id}` : "/customer/chat");
       }
     } catch (e) {
       console.error("Failed to start chat:", e);
     }
+  };
+
+  const handleLike = (postId: string) => {
+    if (!currentUser?.id) {
+      router.push("/login");
+      return;
+    }
+    toggleLike(postId, currentUser.id);
+  };
+
+  const handleShare = (postId: string) => {
+    const url = `${window.location.origin}/post/${postId}`;
+    if (navigator.share) navigator.share({ title: "Pakalale Post", url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "feed_share", targetId: postId, userId: currentUser?.id }),
+    }).catch(() => {});
   };
 
   const openViewer = (images: string[], index: number) => {
@@ -139,7 +179,7 @@ export default function ProfilePage() {
   };
 
   // Skeleton while loading
-  if (loading) {
+  if (profileLoading) {
     return (
       <div className="min-h-screen bg-background">
         <div className="h-14" />
@@ -240,11 +280,11 @@ export default function ProfilePage() {
               {isShopOwner && shop && (
                 <>
                   <div className="flex-1">
-                    <p className="text-lg font-bold">{shop.rating || "—"}</p>
+                    <p className="text-lg font-bold">{averageRating ?? shop.rating ?? "—"}</p>
                     <p className="text-[10px] text-muted-foreground">Rating</p>
                   </div>
                   <div className="flex-1">
-                    <p className="text-lg font-bold">{shop.totalReviews}</p>
+                    <p className="text-lg font-bold">{reviewCount ?? shop.totalReviews}</p>
                     <p className="text-[10px] text-muted-foreground">Reviews</p>
                   </div>
                 </>
@@ -253,7 +293,7 @@ export default function ProfilePage() {
 
             {!isCurrentUser && (
               <div className="flex gap-2">
-                <Button onClick={handleContact} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" size="sm">
+                <Button onClick={() => handleContact()} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" size="sm">
                   <MessageCircle className="h-4 w-4 mr-1.5" /> Message
                 </Button>
                 {isShopOwner && shop && (
@@ -288,7 +328,8 @@ export default function ProfilePage() {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
                     <div className="flex items-center gap-0.5">
-                      <Store className="h-2.5 w-2.5" /><span>{shop.totalReviews} reviews</span>
+                      <Star className="h-2.5 w-2.5 fill-yellow-400 text-yellow-400" />
+                      <span>{averageRating ?? shop.rating ?? "—"} · {reviewCount ?? shop.totalReviews} reviews</span>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1.5">
@@ -302,13 +343,78 @@ export default function ProfilePage() {
           </Card>
         )}
 
-        {/* Posts — same layout as feed */}
+        {isShopOwner && shop && (
+          <Card className="bg-card border-border">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Star className="h-4 w-4 text-brand" />
+                  Customer reviews
+                </h3>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                  {averageRating ?? shop.rating ?? "—"} · {reviewCount ?? shop.totalReviews}
+                </span>
+              </div>
+              {reviewsLoading ? (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="h-5 w-5 animate-spin text-brand" />
+                </div>
+              ) : reviewsError ? (
+                <p className="text-xs text-muted-foreground">Shop reviews could not be loaded.</p>
+              ) : reviews.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No customer reviews yet.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {reviews.map((review) => (
+                    <li key={review.id} className="border-t border-border pt-3 first:border-t-0 first:pt-0">
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-7 w-7">
+                          <AvatarImage src={review.customerAvatar} alt={review.customerName} />
+                          <AvatarFallback className="bg-primary/10 text-[10px] text-brand">
+                            {review.customerName?.[0] || "C"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate text-xs font-medium">{review.customerName}</span>
+                        <time className="ml-auto shrink-0 text-[10px] text-muted-foreground" dateTime={review.createdAt}>
+                          {formatTimeAgo(review.createdAt)}
+                        </time>
+                      </div>
+                      <div className="mt-1 flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            aria-hidden="true"
+                            className={`h-3 w-3 ${star <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/50"}`}
+                          />
+                        ))}
+                      </div>
+                      {review.productName && (
+                        <p className="mt-1 text-[11px] font-medium text-muted-foreground">{review.productName}</p>
+                      )}
+                      {review.comment && (
+                        <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">{review.comment}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         <div>
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-1.5">
             <Package className="h-4 w-4 text-brand" />
             Posts ({posts.length})
           </h3>
-          {posts.length === 0 ? (
+          {postsLoading && posts.length === 0 ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-brand" />
+            </div>
+          ) : postsError && posts.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">Posts could not be loaded.</div>
+          ) : posts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-8 w-8 mx-auto mb-2 opacity-50" />
               <p className="text-sm">No posts yet</p>
@@ -316,81 +422,32 @@ export default function ProfilePage() {
           ) : (
             <div className="space-y-4">
               {posts.map((post) => (
-                <Card key={post.id} className="bg-card border-border overflow-hidden">
-                  {/* Post content */}
-                  <div className="p-3 sm:p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words flex-1">{post.content}</p>
-                      {canManagePosts && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            aria-label="Post options"
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-36">
-                            <DropdownMenuItem onClick={() => setEditingPost(post)}>
-                              <Pencil className="mr-2 h-3.5 w-3.5" />
-                              Edit post
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onClick={() => handleDeleteProfilePost(post.id)}>
-                              <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete post
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </div>
-
-                    {post.product && (
-                      <div className="mt-3 bg-muted/50 rounded-lg p-3 border border-border">
-                        <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 bg-muted rounded-lg flex items-center justify-center shrink-0">
-                            <ShoppingBag className="h-6 w-6 text-muted-foreground" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-sm truncate">{post.product.name}</h4>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-lg font-bold text-brand">K{post.product.price.toLocaleString()}</span>
-                              {post.product.originalPrice && (
-                                <span className="text-xs text-muted-foreground line-through">K{post.product.originalPrice.toLocaleString()}</span>
-                              )}
-                              {post.product.discount && post.product.discount > 0 && (
-                                <Badge variant="secondary" className="text-[10px] bg-rose-500/10 text-rose-400">-{post.product.discount}%</Badge>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Images */}
-                    {post.images && post.images.length > 0 && (
-                      <MediaCollage
-                        items={post.images}
-                        alt="Profile post"
-                        className="mt-3"
-                        maxHeightVh={60}
-                        onSelect={(index) => openViewer(post.images!, index)}
-                      />
-                    )}
-                  </div>
-
-                  {/* Stats */}
-                  <div className="px-4 py-1.5 border-t border-border">
-                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                      {post.likes > 0 && (
-                        <span className="flex items-center gap-1"><Heart className="h-3 w-3 text-blue-400" /> {post.likes}</span>
-                      )}
-                      {post.commentsCount > 0 && <span>{post.commentsCount} comments</span>}
-                      {post.shares > 0 && <span>{post.shares} shares</span>}
-                      <span className="ml-auto">{formatTimeAgo(post.createdAt)}</span>
-                    </div>
-                  </div>
-                </Card>
+                <FeedPost
+                  key={post.id}
+                  post={post}
+                  onLike={handleLike}
+                  onShare={handleShare}
+                  onContactShop={handleContact}
+                  onUpdate={updatePost}
+                  onDelete={removePost}
+                  currentUserId={currentUser?.id}
+                  currentUserRole={currentUser?.role as "customer" | "shop_owner" | "admin" | undefined}
+                />
               ))}
+              {postsError && (
+                <p className="text-center text-xs text-muted-foreground">Could not load additional posts.</p>
+              )}
+              {hasMore && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={loadingMore}
+                  onClick={loadMore}
+                >
+                  {loadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {loadingMore ? "Loading posts..." : "Load more posts"}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -404,18 +461,6 @@ export default function ProfilePage() {
         initialIndex={viewerIndex}
         alt="Post image"
       />
-      {editingPost && (
-        <EditPostDialog
-          open={Boolean(editingPost)}
-          onOpenChange={(open) => { if (!open) setEditingPost(null); }}
-          post={editingPost}
-          onSaved={(updated) =>
-            setPosts((prev) =>
-              prev.map((p) => (p.id === editingPost.id ? { ...p, ...updated } : p))
-            )
-          }
-        />
-      )}
     </div>
   );
 }

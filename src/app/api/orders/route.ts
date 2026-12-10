@@ -165,7 +165,7 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     bookedAt: order.delivery.bookedAt,
     dispatchedAt: order.delivery.dispatchedAt,
     deliveredAt: order.delivery.deliveredAt,
-    cancelledAt: order.delivery.cancelledAt,
+    cancelledAt: order.cancelledAt || order.delivery.cancelledAt,
     lastSyncedAt: order.delivery.lastSyncedAt,
     mock: order.delivery.isMock,
     error: order.delivery.errorMessage,
@@ -197,6 +197,7 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     notes: order.notes,
     adminNotes: order.adminNotes,
     cancellationReason: order.cancellationReason,
+    cancelledAt: order.cancelledAt || order.delivery?.cancelledAt || undefined,
     saleRecordedAt: order.saleRecordedAt,
     reservationExpiresAt: order.reservationExpiresAt,
     customerLocation: order.customerLocationLat === null || order.customerLocationLng === null
@@ -664,7 +665,10 @@ export async function PUT(request: NextRequest) {
     let refunded = false;
     const now = new Date();
     await prisma.$transaction(async (tx) => {
-      const changed = await tx.order.updateMany({ where: { id: existing.id, status: existing.status }, data: updateData });
+      const changed = await tx.order.updateMany({
+        where: { id: existing.id, status: existing.status },
+        data: next === "cancelled" ? { ...updateData, cancelledAt: now } : updateData,
+      });
       if (changed.count !== 1) throw new Error("order_transition_conflict");
       if (next === "delivery_in_progress" && existing.delivery) {
         await tx.orderDelivery.update({ where: { orderId: existing.id }, data: { dispatchedAt: now, stage: "picked_up" } });

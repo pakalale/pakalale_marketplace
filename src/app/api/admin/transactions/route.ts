@@ -51,7 +51,15 @@ export async function GET(request: NextRequest) {
 
     const [orders, periodOrders] = await Promise.all([
       prisma.order.findMany({
-        where: Object.keys(createdAt).length ? { createdAt } : {},
+        where: Object.keys(createdAt).length
+          ? {
+              OR: [
+                { status: "Cancelled", cancelledAt: createdAt },
+                { status: "Cancelled", cancelledAt: null, createdAt },
+                { status: { not: "Cancelled" }, createdAt },
+              ],
+            }
+          : {},
         orderBy: { createdAt: "desc" },
         include: {
           customer: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
@@ -62,8 +70,14 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.order.findMany({
-        where: { createdAt: { gte: periodStart, lte: now } },
-        select: { createdAt: true, total: true },
+        where: {
+          OR: [
+            { status: "Cancelled", cancelledAt: { gte: periodStart, lte: now } },
+            { status: "Cancelled", cancelledAt: null, createdAt: { gte: periodStart, lte: now } },
+            { status: { not: "Cancelled" }, createdAt: { gte: periodStart, lte: now } },
+          ],
+        },
+        select: { status: true, createdAt: true, cancelledAt: true, total: true },
       }),
     ]);
     const periodTotals = {
@@ -73,15 +87,16 @@ export async function GET(request: NextRequest) {
     };
     for (const order of periodOrders) {
       const amount = Number(order.total);
-      if (order.createdAt >= todayStart) {
+      const transactionAt = order.status === "Cancelled" ? order.cancelledAt || order.createdAt : order.createdAt;
+      if (transactionAt >= todayStart) {
         periodTotals.today.count += 1;
         periodTotals.today.amount += amount;
       }
-      if (order.createdAt >= weekStart) {
+      if (transactionAt >= weekStart) {
         periodTotals.last7Days.count += 1;
         periodTotals.last7Days.amount += amount;
       }
-      if (order.createdAt >= monthStart) {
+      if (transactionAt >= monthStart) {
         periodTotals.thisMonth.count += 1;
         periodTotals.thisMonth.amount += amount;
       }
@@ -135,10 +150,12 @@ export async function GET(request: NextRequest) {
       const failurePartyName = failureParty === "payment" ? "Payment provider" : undefined;
       const failureReason = c.txStatus !== "failed"
         ? undefined
-        : order.adminNotes ||
+        : order.cancellationReason ||
+          order.adminNotes ||
           (order.paymentStatus === "Failed"
             ? "Payment was marked failed, but no provider failure detail was recorded."
             : "This order was cancelled before a reason was recorded.");
+      const transactionAt = order.status === "Cancelled" ? order.cancelledAt || order.createdAt : order.createdAt;
 
       return {
         id: order.id,
@@ -166,6 +183,8 @@ export async function GET(request: NextRequest) {
         failureParty,
         failurePartyName,
         failureReason,
+        cancellationReason: order.cancellationReason || "",
+        cancelledAt: order.cancelledAt,
         orderStatus: STATUS_TO_API[order.status],
         escrowStatus: order.escrow?.status.toLowerCase() || "none",
         heldAt: order.escrow?.heldAt,
@@ -175,6 +194,7 @@ export async function GET(request: NextRequest) {
         deliveryAddress: order.deliveryAddress || "",
         adminNotes: order.adminNotes || "",
         createdAt: order.createdAt,
+        transactionAt,
         updatedAt: order.updatedAt,
       };
     });
@@ -183,7 +203,7 @@ export async function GET(request: NextRequest) {
       if (paymentFilter !== "all" && transaction.paymentMethod !== paymentFilter) return false;
       if (search && !`${transaction.id} ${transaction.reference} ${transaction.buyerName} ${transaction.buyerEmail} ${transaction.shopName} ${transaction.itemSummary}`.toLowerCase().includes(search)) return false;
       return true;
-    });
+    }).sort((a, b) => new Date(b.transactionAt).getTime() - new Date(a.transactionAt).getTime());
     if (format === "csv") {
       return csvNextResponse(
         `pakalale-transactions-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -203,9 +223,12 @@ export async function GET(request: NextRequest) {
           "Pending Reason",
           "Failure Side",
           "Failure Reason",
+          "Cancellation Reason",
+          "Cancelled At",
           "Order Status",
           "Escrow Status",
-          "Date",
+          "Created At",
+          "Transaction Date",
         ],
         filtered.map((tx) => [
           tx.reference,
@@ -225,9 +248,12 @@ export async function GET(request: NextRequest) {
           tx.pendingReason || "",
           tx.failureParty || "",
           tx.failureReason || "",
+          tx.cancellationReason,
+          tx.cancelledAt ? new Date(tx.cancelledAt).toISOString() : "",
           tx.orderStatus,
           tx.escrowStatus,
           new Date(tx.createdAt).toISOString(),
+          new Date(tx.transactionAt).toISOString(),
         ])
       );
     }
@@ -269,11 +295,24 @@ export async function PUT(request: NextRequest) {
     if (!order) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
 
     if (action === "refund") {
+      const cancelledAt = order.cancelledAt || new Date();
+      const cancellationReason = typeof note === "string" && note.trim()
+        ? note.trim().slice(0, 500)
+        : order.cancellationReason || "Refunded by an administrator";
       await prisma.$transaction(async (tx) => {
-        await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "Refunded", status: "Cancelled", ...(typeof note === "string" ? { adminNotes: note } : {}) } });
-        if (order.escrow) await tx.orderEscrow.updateMany({ where: { orderId, status: "Held" }, data: { status: "Refunded", refundedAt: new Date() } });
-        else await tx.orderEscrow.create({ data: { orderId, status: "Refunded", amount: order.total, goodsAmount: order.subtotal, deliveryFee: order.deliveryFee, refundedAt: new Date() } });
-        const restocked = await tx.order.updateMany({ where: { id: order.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: new Date() } });
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: "Refunded",
+            status: "Cancelled",
+            cancelledAt,
+            cancellationReason,
+            ...(typeof note === "string" ? { adminNotes: note } : {}),
+          },
+        });
+        if (order.escrow) await tx.orderEscrow.updateMany({ where: { orderId, status: "Held" }, data: { status: "Refunded", refundedAt: cancelledAt } });
+        else await tx.orderEscrow.create({ data: { orderId, status: "Refunded", amount: order.total, goodsAmount: order.subtotal, deliveryFee: order.deliveryFee, refundedAt: cancelledAt } });
+        const restocked = await tx.order.updateMany({ where: { id: order.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: cancelledAt } });
         if (restocked.count) for (const item of order.items) await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
       });
 

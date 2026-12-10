@@ -498,6 +498,7 @@ model Order {
   reservationExpiresAt        DateTime?          @map("reservation_expires_at")
   inventoryRestockedAt        DateTime?          @map("inventory_restocked_at")
   cancellationReason          String?            @map("cancellation_reason") @db.VarChar(500)
+  cancelledAt                 DateTime?          @map("cancelled_at")
 
   // Delivery agent details are stored as columns for transactional updates.
   deliveryAgentName           String?            @map("delivery_agent_name")
@@ -527,6 +528,7 @@ model Order {
   @@index([status])
   @@index([createdAt(sort: Desc)])
   @@index([saleRecordedAt(sort: Desc)])
+  @@index([cancelledAt(sort: Desc)])
   @@index([locationSlug, createdAt(sort: Desc)])
   @@index([status, reservationExpiresAt])
   @@map("orders")

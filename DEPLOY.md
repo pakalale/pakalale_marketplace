@@ -82,6 +82,7 @@ Without that, private channels are not enforced.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Transactional email |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Uploads |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. Keep the same key pair: changing it disconnects every device |
 | `YANGO_DELIVERY_TOKEN`, `YANGO_DELIVERY_API_URL`, `YANGO_COUNTRY_CODE`, `DELIVERY_QUOTE_SECRET` | Delivery integration |
 
 `DIRECT_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_JWT_SECRET` are server-side

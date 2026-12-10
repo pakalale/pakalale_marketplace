@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { disablePush } from "@/lib/pushClient";
 import type { User } from "@/types";
 
 interface AuthState {
@@ -28,12 +29,16 @@ export const useAuthStore = create<AuthState>()(
         if (typeof window !== "undefined" && user.role === "shop_owner") {
           sessionStorage.removeItem(`shopWelcomeShown:${user.id}`);
         }
+        // Someone else was using this device: their notifications must stop here.
+        const previousUser = get().user;
+        if (previousUser && previousUser.id !== user.id) void disablePush();
         set({ user, isAuthenticated: true, isLoading: false, hasCheckedSession: true });
       },
 
       logout: () => {
         // The session cookie is httpOnly, so only the server can clear it.
         fetch("/api/auth/logout", { method: "POST", keepalive: true }).catch(() => {});
+        void disablePush();
         set({ user: null, isAuthenticated: false, isLoading: false, hasCheckedSession: true });
       },
 
@@ -61,12 +66,14 @@ export const useAuthStore = create<AuthState>()(
           // signs out logins saved before session cookies existed, once.
           const sessionRes = await fetch("/api/auth/me");
           if (sessionRes.status === 401) {
+            void disablePush();
             set({ user: null, isAuthenticated: false, isLoading: false, hasCheckedSession: true });
             return false;
           }
           if (sessionRes.ok) {
             const { user: sessionUser } = await sessionRes.json();
             if (sessionUser?.id !== state.user.id) {
+              void disablePush();
               set({ user: null, isAuthenticated: false, isLoading: false, hasCheckedSession: true });
               return false;
             }

@@ -15,13 +15,13 @@ import {
   Camera,
   Tag,
   X,
-  Bell,
   CalendarCheck,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
+import PushSettings from "@/components/pwa/PushSettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,14 +91,6 @@ export default function ShopSettingsPage() {
     Array<{ id: string; name: string; slug: string }>
   >([]);
   const [showSpecialtyPicker, setShowSpecialtyPicker] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-
-  // Check notification permission on mount
-  useEffect(() => {
-    if (typeof Notification !== "undefined") {
-      setNotificationsEnabled(Notification.permission === "granted");
-    }
-  }, []);
 
   // Fetch locations
   useEffect(() => {
@@ -471,34 +463,7 @@ export default function ShopSettingsPage() {
                 <Separator />
 
                 {/* Notifications */}
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-2">
-                    <Bell className="h-4 w-4 text-brand" />
-                    <div>
-                      <span className="text-sm font-medium">Push Notifications</span>
-                      <p className="text-[10px] text-muted-foreground">Get notified about new orders and messages</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      if (typeof Notification === "undefined") {
-                        alert("Notifications are not supported in this browser");
-                        return;
-                      }
-                      if (Notification.permission === "granted") {
-                        setNotificationsEnabled(!notificationsEnabled);
-                      } else if (Notification.permission !== "denied") {
-                        const permission = await Notification.requestPermission();
-                        setNotificationsEnabled(permission === "granted");
-                      } else {
-                        alert("Notifications are blocked. Please enable them in your browser settings.");
-                      }
-                    }}
-                    className={`relative w-11 h-6 rounded-full transition-colors ${notificationsEnabled ? "bg-primary" : "bg-muted"}`}
-                  >
-                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${notificationsEnabled ? "translate-x-5" : ""}`} />
-                  </button>
-                </div>
+                <PushSettings description="New orders, messages and shop updates" />
 
                 <InstallAppButton className="w-full" />
 

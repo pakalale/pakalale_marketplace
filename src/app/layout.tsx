@@ -6,6 +6,7 @@ import { Toaster } from "react-hot-toast";
 import SuppressExtensionErrors from "@/components/SuppressExtensionErrors";
 import ContextMenuBlocker from "@/components/ContextMenuBlocker";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
+import PushPrompt from "@/components/pwa/PushPrompt";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { installCaptureScript } from "@/lib/installPrompt";
@@ -58,6 +59,7 @@ export default function RootLayout({
           <ServiceWorkerRegister />
           {children}
           <InstallPrompt />
+          <PushPrompt />
           <Toaster
             position="top-right"
             toastOptions={{

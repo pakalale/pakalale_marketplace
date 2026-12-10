@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/authStore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
+import PushSettings from "@/components/pwa/PushSettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +38,6 @@ export default function SettingsPage() {
   });
   const [interestedCategories, setInterestedCategories] = useState<string[]>(user?.interestedCategories || []);
   const [showCategories, setShowCategories] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(() => typeof Notification !== "undefined" && Notification.permission === "granted");
   const [locationSharing, setLocationSharing] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(user?.location || "");
   const [locationLoading, setLocationLoading] = useState(false);
@@ -262,37 +262,7 @@ export default function SettingsPage() {
           <TabsContent value="notifications">
             <Card className="bg-card border-border">
               <CardContent className="p-4 space-y-3">
-                <div className="flex items-center justify-between py-2">
-                  <div>
-                    <span className="text-sm font-medium">Push Notifications</span>
-                    <p className="text-[10px] text-muted-foreground">Get notified about messages, orders, and updates</p>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      if (typeof Notification === "undefined") {
-                        alert("Notifications are not supported in this browser");
-                        return;
-                      }
-                      if (Notification.permission === "granted") {
-                        setNotificationsEnabled(!notificationsEnabled);
-                      } else if (Notification.permission !== "denied") {
-                        const permission = await Notification.requestPermission();
-                        setNotificationsEnabled(permission === "granted");
-                      } else {
-                        alert("Notifications are blocked. Please enable them in your browser settings.");
-                      }
-                    }}
-                    className={`relative w-11 h-6 rounded-full transition-colors ${notificationsEnabled ? "bg-primary" : "bg-muted"}`}
-                  >
-                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${notificationsEnabled ? "translate-x-5" : ""}`} />
-                  </button>
-                </div>
-                {["New Messages", "Order Status", "Promotions"].map((item) => (
-                  <div key={item} className="flex items-center justify-between py-2 pl-4 border-l-2 border-border">
-                    <span className="text-sm">{item}</span>
-                    <input type="checkbox" defaultChecked disabled={!notificationsEnabled} className="accent-primary rounded" />
-                  </div>
-                ))}
+                <PushSettings description="Messages, orders and updates" />
                 <InstallAppButton className="w-full" />
               </CardContent>
             </Card>

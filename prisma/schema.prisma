@@ -351,6 +351,7 @@ model User {
   productViews       ProductView[]
   shopViewsVisited   ShopView[]        @relation("ShopViewVisitor")
   notifications      Notification[]
+  pushSubscriptions  PushSubscription[]
   feedEvents         FeedEvent[]
   adminLogs          AdminLog[]
   updatedPlatformConfigs PlatformConfig[]
@@ -1000,6 +1001,23 @@ model Notification {
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, isRead])
   @@map("notifications")
+}
+
+/// One browser or installed app that receives push notifications.
+/// A person can have several; a device belongs to whoever is signed in on it.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?  @map("user_agent") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("push_subscriptions")
 }
 
 model AuthToken {

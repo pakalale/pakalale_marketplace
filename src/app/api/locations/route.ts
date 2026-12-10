@@ -192,14 +192,16 @@ export async function GET(request: NextRequest) {
       include: LOCATION_INCLUDE,
     });
     const result = {
-      locations: locations
-        .filter((location) =>
-          location.parent?.locationType === "Cluster" &&
-          location.parent.parent?.locationType === "Province" &&
-          location.parent.status !== "Inactive" &&
-          location.parent.parent.status !== "Inactive"
-        )
-        .map(async (location) => serializeLocation(await filterTradingShops(location))),
+      locations: await Promise.all(
+        locations
+          .filter((location) =>
+            location.parent?.locationType === "Cluster" &&
+            location.parent.parent?.locationType === "Province" &&
+            location.parent.status !== "Inactive" &&
+            location.parent.parent.status !== "Inactive"
+          )
+          .map(async (location) => serializeLocation(await filterTradingShops(location)))
+      ),
     };
     setCache(cacheKey, result, 30_000);
     return NextResponse.json(result);

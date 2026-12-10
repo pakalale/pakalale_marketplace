@@ -1,6 +1,7 @@
 import { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
+import { queuePush } from "@/lib/push";
 import { broadcastToUser } from "@/lib/realtime/server";
 
 const NOTIFICATION_TYPE_FROM_API: Record<
@@ -15,6 +16,32 @@ const NOTIFICATION_TYPE_FROM_API: Record<
   order: NotificationType.Order,
   system: NotificationType.System,
 };
+
+interface NotificationContent {
+  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system";
+  title: string;
+  message: string;
+  actionUrl?: string;
+  relatedId?: string;
+  /**
+   * Text for the phone's lock screen when `message` is too private for it, or
+   * false to keep this notification inside the app.
+   */
+  pushMessage?: string | false;
+}
+
+function pushToDevices(userIds: string[], data: NotificationContent) {
+  // Likes can arrive in dozens; alerting on each would make people turn everything off.
+  if (data.type === "like" || data.pushMessage === false) return;
+  queuePush(userIds, {
+    title: data.title,
+    body: data.pushMessage ?? data.message,
+    url: data.actionUrl,
+    // Each order keeps one notification that shows its latest status.
+    tag: data.type === "order" && data.relatedId ? `order:${data.relatedId}` : undefined,
+    urgent: data.type === "order",
+  });
+}
 
 /** Push the fresh unread count to the user's connected clients. */
 async function emitUnreadCount(userId: string) {
@@ -32,14 +59,7 @@ async function emitUnreadCount(userId: string) {
  * Create a notification for a user.
  * Call this from any API route to send notifications.
  */
-export async function createNotification(data: {
-  userId: string;
-  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system";
-  title: string;
-  message: string;
-  actionUrl?: string;
-  relatedId?: string;
-}) {
+export async function createNotification(data: NotificationContent & { userId: string }) {
   try {
     const notif = await prisma.notification.create({
       data: {
@@ -52,6 +72,7 @@ export async function createNotification(data: {
       },
     });
     invalidateCache(`notif:${data.userId}`);
+    pushToDevices([data.userId], data);
     await emitUnreadCount(data.userId);
     return notif;
   } catch (e) {
@@ -64,16 +85,7 @@ export async function createNotification(data: {
  * Bulk create notifications for multiple users.
  * Useful for notifying all shop owners in an area.
  */
-export async function createBulkNotifications(
-  userIds: string[],
-  data: {
-    type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system";
-    title: string;
-    message: string;
-    actionUrl?: string;
-    relatedId?: string;
-  }
-) {
+export async function createBulkNotifications(userIds: string[], data: NotificationContent) {
   try {
     await prisma.notification.createMany({
       data: userIds.map((userId) => ({
@@ -86,6 +98,7 @@ export async function createBulkNotifications(
       })),
     });
     userIds.forEach((uid) => invalidateCache(`notif:${uid}`));
+    pushToDevices(userIds, data);
     await Promise.all(userIds.map((uid) => emitUnreadCount(uid)));
   } catch (e) {
     console.error("Failed to create bulk notifications:", e);

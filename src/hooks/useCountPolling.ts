@@ -3,23 +3,28 @@
 import { useEffect, useRef } from "react";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
 
 const POLL_INTERVAL = 30_000; // 30 seconds
 
-/** Polls for chat unread count and notification count. */
+/** Polls for unread notifications, chats, and active orders. */
 export function useCountPolling(userId?: string) {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
+  const setActiveOrderCount = useOrderStore((s) => s.setActiveOrderCount);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchCounts = async () => {
     if (!userId) return;
     try {
-      const [notifRes, chatRes] = await Promise.all([
+      const [notifRes, chatRes, ordersRes] = await Promise.all([
         fetch(`/api/notifications?userId=${userId}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
         fetch(`/api/chat?userId=${userId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        fetch("/api/orders?countOnly=true", { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ]);
@@ -27,8 +32,12 @@ export function useCountPolling(userId?: string) {
       if (notifRes?.unreadCount !== undefined) {
         setUnreadCount(notifRes.unreadCount);
       }
+
       if (chatRes?.totalUnread !== undefined) {
         setChatUnread(chatRes.totalUnread);
+      }
+      if (ordersRes?.count !== undefined) {
+        setActiveOrderCount(ordersRes.count);
       }
     } catch {
       // Silently fail — will retry on next interval
@@ -50,11 +59,16 @@ export function useCountPolling(userId?: string) {
         fetchCounts();
       }
     };
+    const handleOrderStatusChanged = () => {
+      fetchCounts();
+    };
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("order-status-changed", handleOrderStatusChanged);
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("order-status-changed", handleOrderStatusChanged);
     };
-  }, [userId, setUnreadCount, setChatUnread]);
+  }, [userId, setUnreadCount, setChatUnread, setActiveOrderCount]);
 }

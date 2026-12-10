@@ -7,9 +7,9 @@ import { Home, Package, ShoppingBag, Store, MessageSquare } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
 import { cn } from "@/lib/utils";
-import { normalizeOrderStatus } from "@/lib/orderStatus";
 
 const POLL_INTERVAL = 30_000;
 
@@ -27,7 +27,8 @@ export default function ShopBottomNav() {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const chatUnread = useChatStore((s) => s.totalUnread);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
-  const [orderCount, setOrderCount] = useState(0);
+  const orderCount = useOrderStore((s) => s.activeOrderCount);
+  const setActiveOrderCount = useOrderStore((s) => s.setActiveOrderCount);
   const navVisible = useNavScrollVisibility();
 
   // Poll for all counts
@@ -39,14 +40,18 @@ export default function ShopBottomNav() {
         const [notifRes, chatRes, ordersRes] = await Promise.all([
           fetch(`/api/notifications?userId=${user.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch(`/api/chat?userId=${user.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch(`/api/orders?shopId=${user.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          user.role === "shop_owner"
+            ? fetch(`/api/orders?shopId=${user.id}&countOnly=true`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+            : Promise.resolve(null),
         ]);
         if (notifRes?.unreadCount !== undefined) setUnreadCount(notifRes.unreadCount);
         if (chatRes?.totalUnread !== undefined) {
           setChatUnread(chatRes.totalUnread);
         }
-        if (ordersRes?.orders) {
-          setOrderCount(ordersRes.orders.filter((o: { status: string }) => !["delivered", "completed", "cancelled"].includes(normalizeOrderStatus(o.status))).length);
+        if (ordersRes?.count !== undefined) {
+          setActiveOrderCount(ordersRes.count);
+        } else if (user.role !== "shop_owner") {
+          setActiveOrderCount(0);
         }
       } catch { /* ignore */ }
     };
@@ -68,7 +73,7 @@ export default function ShopBottomNav() {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("order-status-changed", handleOrderStatusChanged);
     };
-  }, [user?.id, setUnreadCount, setChatUnread]);
+  }, [user?.id, user?.role, setUnreadCount, setChatUnread, setActiveOrderCount]);
 
   const getActiveId = () => {
     if (pathname === "/shop/feed") return "home";

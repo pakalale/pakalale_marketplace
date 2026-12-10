@@ -7,6 +7,7 @@ import { Settings, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
 import { shopNavItems } from "@/components/ShopBottomNav";
 
@@ -14,6 +15,7 @@ export default function ShopNav() {
   const pathname = usePathname();
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const chatUnreadCount = useChatStore((s) => s.totalUnread);
+  const orderCount = useOrderStore((s) => s.activeOrderCount);
   const navVisible = useNavScrollVisibility();
 
   // Settings and Notifications in top bar. The main sections show here on
@@ -51,6 +53,11 @@ export default function ShopNav() {
               {item.id === "chat" && chatUnreadCount > 0 && (
                 <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[9px] font-bold text-white">
                   {chatUnreadCount > 9 ? "9+" : chatUnreadCount}
+                </span>
+              )}
+              {item.id === "orders" && orderCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[9px] font-bold text-white">
+                  {orderCount > 9 ? "9+" : orderCount}
                 </span>
               )}
             </Link>

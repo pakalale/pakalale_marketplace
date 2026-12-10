@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, MessageSquare, Filter, Inbox, Check, CheckCheck, Trash2 } from "lucide-react";
+import { Search, MessageSquare, Filter, Inbox, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,38 +13,6 @@ import { useOnlineStore } from "@/store/onlineStore";
 import { useTypingStore } from "@/store/typingStore";
 import { cn } from "@/lib/utils";
 import { formatTimeShort } from "@/lib/formatTime";
-
-function messageStatusReadIcon(message: any, onlineUserIds: Set<string>) {
-  // Two green ticks = seen (time viewed)
-  return (
-    <div className="flex items-end gap-1.5 justify-end">
-      <CheckCheck className="h-3 w-3 text-green-500" />
-      <CheckCheck className="h-3 w-3 text-green-500" />
-      <span className="text-[8px] text-green-500/90">seen</span>
-    </div>
-  );
-}
-
-function messageStatusDeliveredIcon(message: any, onlineUserIds: Set<string>) {
-  const senderId = message.senderId ?? "";
-  // User is online but not opened - two black ticks = delivered
-  if (onlineUserIds.has(senderId)) {
-    return (
-      <div className="flex items-end gap-1.5 justify-end">
-        <Check className="h-3 w-3 text-muted-foreground" />
-        <Check className="h-3 w-3 text-muted-foreground" />
-        <span className="text-[8px] text-muted-foreground/80">delivered</span>
-      </div>
-    );
-  }
-  // User offline - one gray tick = delivered (offline)
-  return (
-    <div className="flex items-end gap-1.5 justify-end">
-      <Check className="h-3 w-3 text-muted-foreground" />
-      <span className="text-[8px] text-muted-foreground/80">offline</span>
-    </div>
-  );
-}
 
 function formatLastMessage(content?: string, type?: string): string {
   if (!content) return "No messages yet";
@@ -227,6 +195,15 @@ export default function ChatListSimple({
               const hasUnread = unread > 0;
               const isSwiped = swipedChatId === chat.id;
               const typingUser = typingUsers.get(chat.id);
+              const isOwnLastMessage = chat.lastMessage?.senderId === userId;
+              const lastMessageRead =
+                isOwnLastMessage &&
+                (chat.lastMessage.isRead ||
+                  (!!other?.id && !!chat.lastMessage.readBy?.includes(other.id)));
+              const lastMessagePreview = formatLastMessage(
+                chat.lastMessage?.content,
+                chat.lastMessage?.type
+              );
 
               return (
                 <div key={chat.id} className="relative overflow-hidden border-b border-border">
@@ -298,26 +275,30 @@ export default function ChatListSimple({
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1 min-w-0 flex-1">
-                            {chat.lastMessage?.senderId === userId && chat.lastMessage && (
-                              <span className="shrink-0">
-                                {chat.lastMessage.isRead ? (
-                                  messageStatusReadIcon(chat.lastMessage, onlineUserIds)
-                                ) : (
-                                  messageStatusDeliveredIcon(chat.lastMessage, onlineUserIds)
-                                )}
-                              </span>
-                            )}
+                          <div className="min-w-0 flex-1">
                             {typingUser ? (
                               <p className="text-xs truncate text-emerald-500 font-medium">
                                 typing...
                               </p>
                             ) : (
                               <p className={cn("text-xs truncate", hasUnread ? "text-foreground font-medium" : "text-muted-foreground")}>
-                                {formatLastMessage(chat.lastMessage?.content, chat.lastMessage?.type)}
+                                {isOwnLastMessage ? `You: ${lastMessagePreview}` : lastMessagePreview}
                               </p>
                             )}
                           </div>
+
+                          {lastMessageRead && !typingUser && (
+                            <Avatar
+                              className="h-4 w-4 shrink-0 border border-background"
+                              aria-label={`Read by ${other?.name || "recipient"}`}
+                              title={`Read by ${other?.name || "recipient"}`}
+                            >
+                              <AvatarImage src={other?.avatar} alt="" />
+                              <AvatarFallback className="text-[7px]">
+                                {other?.name?.charAt(0) || "?"}
+                              </AvatarFallback>
+                            </Avatar>
+                          )}
 
                           {hasUnread && (
                             <span className="shrink-0 bg-pink-500 text-white text-[9px] font-bold rounded-full h-4 min-w-[16px] flex items-center justify-center px-1">

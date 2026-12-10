@@ -276,6 +276,15 @@ export async function GET(request: NextRequest) {
       if (customerParam && customerParam !== session.id) return forbidden();
       where.customerId = session.id;
     }
+    if (searchParams.get("countOnly") === "true" && !singleId) {
+      const count = await prisma.order.count({
+        where: {
+          ...where,
+          status: { notIn: ["Completed", "Cancelled"] },
+        },
+      });
+      return NextResponse.json({ count });
+    }
     const statusParam = searchParams.get("status");
     if (statusParam && statusParam !== "all" && isOrderStatus(statusParam)) where.status = STATUS_TO_DB[statusParam];
     if (singleId) where.id = singleId;

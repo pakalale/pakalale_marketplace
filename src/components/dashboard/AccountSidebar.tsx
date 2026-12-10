@@ -23,10 +23,11 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useHydrated } from "@/hooks/useHydrated";
 
-type BadgeKind = "unread" | "cart" | "chat";
+type BadgeKind = "unread" | "cart" | "chat" | "orders";
 
 interface SidebarItem {
   href: string;
@@ -43,7 +44,7 @@ const customerItems: SidebarItem[] = [
   { href: "/customer/locations", label: "Shops", icon: MapPin },
   { href: "/customer/search", label: "Search", icon: Search },
   { href: "/customer/chat", label: "Messages", icon: MessageSquare, badge: "chat" },
-  { href: "/customer/orders", label: "Orders", icon: Package },
+  { href: "/customer/orders", label: "Orders", icon: Package, badge: "orders" },
   { href: "/customer/cart", label: "Cart", icon: ShoppingCart, badge: "cart" },
   { href: "/customer/saved", label: "Saved items", icon: Heart },
 ];
@@ -56,7 +57,7 @@ const customerAccount: SidebarItem[] = [
 const shopItems: SidebarItem[] = [
   { href: "/shop/feed", label: "Home", icon: LayoutDashboard },
   { href: "/shop/products", label: "Products", icon: Package },
-  { href: "/shop/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/shop/orders", label: "Orders", icon: ShoppingBag, badge: "orders" },
   { href: "/shop/overview", label: "My Shop", icon: Store, also: ["/shop/virtual-shop", "/shop/sales", "/shop/analytics", "/shop/smart-products"] },
   { href: "/shop/chat", label: "Messages", icon: MessageSquare, badge: "chat" },
 ];
@@ -73,6 +74,7 @@ export default function AccountSidebar({ variant }: { variant: "shop" | "custome
   const { user, logout } = useAuthStore();
   const unread = useNotificationStore((state) => state.unreadCount);
   const chatUnread = useChatStore((state) => state.totalUnread);
+  const orderCount = useOrderStore((state) => state.activeOrderCount);
   const cartCount = useCartStore((state) => cartItemCount(state.items));
 
   const isShop = variant === "shop";
@@ -92,6 +94,7 @@ export default function AccountSidebar({ variant }: { variant: "shop" | "custome
     if (!mounted || !badge) return 0;
     if (badge === "cart") return cartCount;
     if (badge === "chat") return chatUnread;
+    if (badge === "orders") return orderCount;
     return unread;
   };
 

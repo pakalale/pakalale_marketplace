@@ -6,6 +6,7 @@ import { Home, MessageSquare, MapPin, Bell, Package } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
+import { useOrderStore } from "@/store/orderStore";
 import { useCountPolling } from "@/hooks/useCountPolling";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ export default function BottomNav() {
 	const { user } = useAuthStore();
 	const globalUnreadCount = useNotificationStore((s) => s.unreadCount);
 	const chatUnreadCount = useChatStore((s) => s.totalUnread);
+	const activeOrderCount = useOrderStore((s) => s.activeOrderCount);
 	const navVisible = useNavScrollVisibility();
 
 	// Start polling for notification counts
@@ -57,6 +59,8 @@ export default function BottomNav() {
 							? globalUnreadCount
 							: item.id === "chat"
 							? chatUnreadCount
+							: item.id === "orders"
+							? activeOrderCount
 							: 0;
 					return (
 						<Link

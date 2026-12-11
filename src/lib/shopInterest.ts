@@ -11,7 +11,10 @@ export async function notifyShopInterestCustomers(shopId: string) {
   const interests = await prisma.shopInterest.findMany({
     where: { shopId, status: ShopInterestStatus.Active },
   });
-  const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { name: true } });
+  const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { name: true, ownerId: true, location: { select: { slug: true } } } });
+  if (!shop) return;
+  // A shop is shown on its market's page, or on the owner's profile if it has no market.
+  const shopUrl = shop.location ? `/customer/locations/${shop.location.slug}?shopId=${shopId}` : `/customer/profile/${shop.ownerId}`;
   for (const interest of interests) {
     if (interest.notifiedAt) continue;
     const product = interest.productId
@@ -22,9 +25,9 @@ export async function notifyShopInterestCustomers(shopId: string) {
       type: "system",
       title: "Shop is available again",
       message: interest.productId && product
-        ? `The product "${product.name}" is available again on ${shop?.name || "Pakalale"}.`
-        : `The shop ${shop?.name || "Pakalale"} is available again.`,
-      actionUrl: interest.productId ? `/products?shopId=${shopId}` : `/shops?id=${shopId}`,
+        ? `The product "${product.name}" is available again on ${shop.name}.`
+        : `The shop ${shop.name} is available again.`,
+      actionUrl: shop.location && interest.productId ? `${shopUrl}&productId=${interest.productId}` : shopUrl,
       relatedId: interest.id,
     });
   }

@@ -1,4 +1,6 @@
+import { getMessageReplyPreview } from "@/lib/chat";
 import { prisma } from "@/lib/prisma";
+import { queuePush } from "@/lib/push";
 import { chatTopic, userTopic } from "@/lib/realtime/topics";
 import { broadcast } from "@/lib/realtime/server";
 
@@ -41,6 +43,28 @@ export interface ChatMessageEvent {
   recipientIds: string[];
 }
 
+/** Reach recipients who don't have the app open. */
+async function pushChatMessage(message: ChatMessageEvent) {
+  try {
+    const recipients = await prisma.user.findMany({
+      where: { id: { in: message.recipientIds } },
+      select: { id: true, role: true },
+    });
+    for (const { id, role } of recipients) {
+      queuePush([id], {
+        title: message.senderName || "New message",
+        body: getMessageReplyPreview(message.content, message.type),
+        url: `/${role === "ShopOwner" ? "shop" : "customer"}/chat?chatId=${message.chatId}`,
+        // One notification per conversation, however many messages arrive.
+        tag: `chat:${message.chatId}`,
+        urgent: true,
+      });
+    }
+  } catch (error) {
+    console.error("Failed to queue chat push:", error);
+  }
+}
+
 /** Deliver a newly created message to the conversation and every recipient. */
 export async function emitChatMessage(message: ChatMessageEvent) {
   const payload = {
@@ -57,6 +81,7 @@ export async function emitChatMessage(message: ChatMessageEvent) {
   // The conversation channel keeps an open chat in sync; the per-user channels
   // drive the global badge and toast for recipients elsewhere in the app.
   await Promise.all([
+    pushChatMessage(message),
     broadcast(chatTopic(message.chatId), "new_message", payload),
     ...message.recipientIds.map((recipientId) => broadcast(userTopic(recipientId), "new_message", payload)),
   ]);

@@ -521,6 +521,8 @@ export async function POST(request: NextRequest) {
         type: "order",
         title: `New order ${orderRef}`,
         message: `${customerName} (${body.customerPhone.trim()}) placed a ${orderKind} order worth K${total.toLocaleString()}. ${paymentNote} Confirm it to ${deliveryMethod === "pickup" ? "prepare it for collection" : "book a Yango courier"}.`,
+        // No phone number on the lock screen.
+        pushMessage: `${customerName} placed a ${orderKind} order worth K${total.toLocaleString()}. Tap to confirm it.`,
         actionUrl: "/shop/orders",
         relatedId: order.id,
       }),
@@ -845,6 +847,8 @@ export async function PUT(request: NextRequest) {
             : courier
               ? `${shopName} confirmed your order. ${courier.name} is riding to the shop now -- follow the courier live on your order.`
               : `${shopName} confirmed your order. A Yango courier is being arranged; you will be able to track it from the order.`,
+          // The full pickup text is too long for a phone notification.
+          pushMessage: pickup ? `${shopName} has set your order aside. Tap for directions to the shop.` : undefined,
           actionUrl: "/customer/orders",
           relatedId: existing.id,
         });
@@ -897,6 +901,8 @@ export async function PUT(request: NextRequest) {
             message: pickup
               ? "You marked the goods as handed over and the cash sale is recorded. The customer can still confirm collection and leave a review."
               : "The courier completed this trip. Waiting for the customer to confirm receipt.",
+            // For pickups the shop did this itself a moment ago.
+            pushMessage: pickup ? false : undefined,
             actionUrl: "/shop/orders",
             relatedId: existing.id,
           });

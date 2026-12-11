@@ -1,11 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import { Toaster } from "react-hot-toast";
 import SuppressExtensionErrors from "@/components/SuppressExtensionErrors";
 import ContextMenuBlocker from "@/components/ContextMenuBlocker";
+import InstallPrompt from "@/components/pwa/InstallPrompt";
+import PushPrompt from "@/components/pwa/PushPrompt";
+import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { installCaptureScript } from "@/lib/installPrompt";
 import { themeInitScript } from "@/lib/theme";
 
 const inter = Inter({
@@ -17,13 +21,18 @@ export const metadata: Metadata = {
   title: "Pakalale — Your Local Trading Platform",
   description:
     "Connect with local shops across Lusaka's major trading areas. Find products, compare prices, and support your community.",
-  icons: { icon: "/logo.png", apple: "/logo.png" },
+  // Icons and the link-preview image come from the files next to this one
+  // (favicon.ico, apple-icon.png, opengraph-image.png).
+  applicationName: "Pakalale",
+  appleWebApp: { capable: true, title: "Pakalale", statusBarStyle: "default" },
+  openGraph: { type: "website", siteName: "Pakalale Market" },
 };
 
-export const viewport = {
+export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  themeColor: "#002583",
 };
 
 export default function RootLayout({
@@ -41,12 +50,16 @@ export default function RootLayout({
       <head>
         {/* Applies the saved theme before first paint (light is the default). */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
       </head>
       <body className="min-h-full bg-background text-foreground antialiased">
         <ThemeProvider>
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
+          <ServiceWorkerRegister />
           {children}
+          <InstallPrompt />
+          <PushPrompt />
           <Toaster
             position="top-right"
             toastOptions={{

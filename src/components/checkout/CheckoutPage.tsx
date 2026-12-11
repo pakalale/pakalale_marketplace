@@ -23,6 +23,7 @@ import Container from "@/components/landing/Container";
 import { formatKwacha } from "@/lib/product";
 import { DELIVERY_INTEGRATION_ENABLED } from "@/lib/delivery/config";
 import { useAuthStore } from "@/store/authStore";
+import { usePushStore } from "@/store/pushStore";
 import { cartSubtotal, useCartStore, type CartItem } from "@/store/cartStore";
 
 interface PlacedOrder {
@@ -230,6 +231,7 @@ export default function CheckoutPage() {
     setErrors(failed);
     if (quoteExpired) setQuoteNonce((value) => value + 1);
     setPlacing(false);
+    if (succeeded.length) void usePushStore.getState().suggest("order");
   };
 
   const goToAuth = (path: string) => {

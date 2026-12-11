@@ -8,6 +8,7 @@ import MessageInput from "@/components/MessageInput";
 import ChatListSimple from "@/components/ChatListSimple";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store/authStore";
+import { usePushStore } from "@/store/pushStore";
 import {
   useChats,
   useChatMessages,
@@ -349,6 +350,7 @@ export default function ShopChatPage() {
       );
       setPendingMessages((prev) => prev.filter((m) => m.id !== tempId));
       refetchMessages();
+      void usePushStore.getState().suggest("message");
     } catch (e) {
       console.error("Failed to send message:", e);
       setPendingMessages((prev) =>

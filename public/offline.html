@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#031e64" />
+    <title>You're offline | Pakalale</title>
+    <!-- Everything is inline because nothing else can be downloaded while offline. -->
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #031e64;
+        color: #fff;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      main { max-width: 340px; }
+      img { width: 200px; height: auto; margin-bottom: 32px; }
+      h1 { margin: 0 0 8px; font-size: 24px; }
+      p { margin: 0 0 24px; color: #cbd6ec; line-height: 1.5; }
+      button {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 12px;
+        background: #ffb800;
+        color: #002583;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/logo-dark.webp" width="640" height="452" alt="Pakalale Market" />
+      <h1>You're offline</h1>
+      <p>Check your data or Wi-Fi. This page will reload when you're back online.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // The address bar still holds the page they wanted, so a reload opens it.
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

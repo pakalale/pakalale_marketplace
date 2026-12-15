@@ -185,9 +185,9 @@ export function ShopCard({ shop: s, following, onFollow, className }: ShopCardPr
             <Picture key={i} src={t.src} alt={t.alt} sizes="120px" />
           ))}
         </div>
-      ) : (
+      ) : s.productCount === 0 ? (
         <p className="m-0 text-body-sm text-ink-muted">No products yet</p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -269,7 +269,7 @@ export function CartLine({ line, onQuantity, onRemove, issue }: CartLineProps) {
         </div>
         {line.quantity > 1 && <span className="text-caption text-ink-muted">{formatMoney(line.price)} each</span>}
         {line.stock > 0 && line.stock <= 5 && <StockLabel stock={line.stock} />}
-        {issue}
+        {issue && <span className="text-caption font-medium text-warning" role="status">{issue}</span>}
         <div className="pk-cartline-row">
           <QuantityStepper value={line.quantity} onChange={onQuantity} max={line.stock} label={`Quantity of ${line.name}`} />
           <IconButton icon={Trash2} label={`Remove ${line.name}`} onClick={onRemove} />

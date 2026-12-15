@@ -1,12 +1,13 @@
 "use client";
 
 import { BookOpen, Camera, Car, Dumbbell, House, LayoutGrid, Package, Shapes, ShoppingBag, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
-import { Banner, IconButton, TopBar, TopBarDesktop } from "@/components/pk";
+import { Banner, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
 import { formatEndsAt } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
+import { useSignInPrompt } from "@/store/signInPromptStore";
 
 /** One icon per category, matching the design's tiles where it shows one. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -31,7 +32,20 @@ export function useSignedInCustomer() {
  * Top bars for an inner discovery page: back and title on phones (with the
  * search and cart buttons), the search field and account actions on desktop.
  */
-export function InnerBars({ title, backHref, searchValue, phoneSearch = true }: { title: string; backHref: string; searchValue?: string; phoneSearch?: boolean }) {
+export function InnerBars({
+  title,
+  backHref,
+  searchValue,
+  phoneSearch = true,
+  phoneActions,
+}: {
+  title: string;
+  backHref: string;
+  searchValue?: string;
+  phoneSearch?: boolean;
+  /** Replaces the phone bar's search and cart buttons (Markets shows its map button there). */
+  phoneActions?: ReactNode;
+}) {
   const signedIn = useSignedInCustomer();
   return (
     <>
@@ -39,15 +53,73 @@ export function InnerBars({ title, backHref, searchValue, phoneSearch = true }: 
         title={title}
         backHref={backHref}
         actions={
-          <>
-            {phoneSearch && <IconButton icon={Icons.search} label="Search" href="/search" />}
-            <CartButton signedIn={signedIn} />
-          </>
+          phoneActions ?? (
+            <>
+              {phoneSearch && <IconButton icon={Icons.search} label="Search" href="/search" />}
+              <CartButton signedIn={signedIn} />
+            </>
+          )
         }
       />
-      <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" value={searchValue} />} actions={<DesktopActions signedIn={signedIn} showCart />} />
+      <DesktopBar searchValue={searchValue} />
     </>
   );
+}
+
+/** The desktop top bar alone, for pages whose phone header is their own (market photo, storefront). */
+export function DesktopBar({ searchValue }: { searchValue?: string }) {
+  const signedIn = useSignedInCustomer();
+  return <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" value={searchValue} />} actions={<DesktopActions signedIn={signedIn} showCart />} />;
+}
+
+/** The phone's share sheet where there is one, else copy the link. */
+export async function shareLink(title: string, path: string) {
+  const url = `${window.location.origin}${path}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    showToast("Link copied");
+  } catch {
+    // Closing the share sheet throws too; nothing to tell the person.
+  }
+}
+
+/** Google Maps directions to a pin; opens the Maps app on phones. */
+export function directionsUrl(lat: number, lng: number) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
+/**
+ * Follow and unfollow shops from any list. Guests are asked to sign in first
+ * and the follow happens once they're in. The answer shows at once and is
+ * put back if the server says no.
+ */
+export function useFollowShops() {
+  const signedIn = useSignedInCustomer();
+  const askToSignIn = useSignInPrompt((s) => s.open);
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const isFollowing = useCallback((shop: { id: string; following?: boolean }) => overrides[shop.id] ?? Boolean(shop.following), [overrides]);
+  const toggle = async (shop: { id: string; name: string; following?: boolean }) => {
+    if (!signedIn) {
+      askToSignIn({
+        title: "Sign in to follow shops",
+        description: `${shop.name}'s posts will come first in your feed.`,
+        onSignedIn: () => fetch(`/api/shops/${shop.id}/follow`, { method: "POST" }).then(() => undefined),
+      });
+      return;
+    }
+    const now = !isFollowing(shop);
+    setOverrides((f) => ({ ...f, [shop.id]: now }));
+    const res = await fetch(`/api/shops/${shop.id}/follow`, { method: now ? "POST" : "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setOverrides((f) => ({ ...f, [shop.id]: !now }));
+      showToast("Couldn't update. Try again.");
+    }
+  };
+  return { isFollowing, toggle };
 }
 
 interface LiveBanner {

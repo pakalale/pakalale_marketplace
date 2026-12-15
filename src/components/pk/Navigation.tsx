@@ -30,7 +30,7 @@ export function navItems(role: NavRole): NavItem[] {
     case "customer":
       return [
         { key: "home", label: "Home", href: "/customer", icon: Icons.home },
-        { key: "markets", label: "Markets", href: "/customer/locations", icon: Icons.markets },
+        { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
         { key: "orders", label: "Orders", href: "/customer/orders", icon: Icons.ordersCustomer },
         { key: "messages", label: "Messages", href: "/customer/chat", icon: Icons.messages },
         { key: "account", label: "Account", href: "/customer/settings", icon: Icons.account },

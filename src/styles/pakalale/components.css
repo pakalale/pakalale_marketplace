@@ -202,6 +202,8 @@
 .pk-act:hover { background: var(--fill-hover); color: var(--ink); }
 .pk-act[aria-pressed="true"] { color: var(--ink-brand); }
 .pk-act-end { margin-left: auto; }
+/* 320px phones: four actions don't fit at full padding; the tap height stays 44px. */
+@media (max-width: 359px) { .pk-post-actions { padding-inline: 0; } .pk-act { padding: 0 var(--space-2); gap: 4px; } }
 
 /* composer */
 .pk-composer { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
@@ -219,6 +221,10 @@
 .pk-market .pk-pic { width: 64px; height: 64px; border-radius: var(--radius-xs); flex: none; }
 .pk-market-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pk-market-empty { border-style: dashed; background: transparent; }
+a.pk-market { transition: border-color var(--motion-fast) var(--ease-out); }
+a.pk-market:hover, .pk-market-tile:hover { border-color: var(--line-strong); }
+.pk-market-tile { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color var(--motion-fast) var(--ease-out); }
+.pk-market-tile .pk-pic { width: 100%; aspect-ratio: 16 / 9; }
 
 /* ---------- Order card + tracker ---------- */
 .pk-order { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }

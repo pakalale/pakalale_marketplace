@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, Plus, Store, Trash2 } from "lucide-react";
+import { ChevronRight, Heart, Image as ImageIcon, Plus, Store, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
@@ -161,6 +161,8 @@ export interface ShopCardData {
   reviewCount?: number | null;
   productCount: number;
   thumbs?: { src?: string | null; alt: string }[];
+  /** Replaces the market · rating · products line, e.g. "Electronics · 8 products". */
+  meta?: (string | null | undefined | false)[];
   href: string;
 }
 
@@ -185,14 +187,19 @@ export function ShopCard({ shop: s, following, onFollow, className }: ShopCardPr
             <span className="truncate">{s.name}</span>
             {s.verified && <VerifiedTick />}
           </Link>
-          <span className="pk-meta">
-            {s.marketName && <span>{s.marketName}</span>}
-            {s.reviewCount && s.reviewCount > 0 ? <Rating score={s.rating} count={s.reviewCount} /> : <span>New shop</span>}
-            <span>{plural(s.productCount, "product")}</span>
-          </span>
+          {s.meta ? (
+            <Meta items={s.meta} />
+          ) : (
+            <span className="pk-meta">
+              {s.marketName && <span>{s.marketName}</span>}
+              {s.reviewCount && s.reviewCount > 0 ? <Rating score={s.rating} count={s.reviewCount} /> : <span>New shop</span>}
+              <span>{plural(s.productCount, "product")}</span>
+            </span>
+          )}
         </div>
         {onFollow && (
-          <Button size="sm" variant={following ? "secondary" : "brand"} onClick={onFollow} className="relative z-[1]" aria-pressed={following}>
+          // In a list of shops Follow is an outline button; the storefront's own Follow is the solid one.
+          <Button size="sm" variant="secondary" onClick={onFollow} className="relative z-[1]" aria-pressed={following}>
             {following ? "Following" : "Follow"}
           </Button>
         )}
@@ -203,7 +210,7 @@ export function ShopCard({ shop: s, following, onFollow, className }: ShopCardPr
             <Picture key={i} src={t.src} alt={t.alt} sizes="120px" />
           ))}
         </div>
-      ) : s.productCount === 0 ? (
+      ) : s.productCount === 0 && !s.meta ? (
         <p className="m-0 text-body-sm text-ink-muted">No products yet</p>
       ) : null}
     </div>
@@ -217,32 +224,77 @@ export interface MarketCardData {
   photo?: string | null;
   shopCount: number;
   productCount: number;
-  openNow?: boolean;
+  /** "Open now", "Closes 18:00", "Closed now". */
+  status?: { label: string; tone: "success" | "warning" | "muted" | string } | null;
   href: string;
 }
 
-/** A market in the Markets list. Markets with no shops use the dashed version and sort last. */
-export function MarketCard({ market: m, isShopOwner, className }: { market: MarketCardData; isShopOwner?: boolean; className?: string }) {
+const STATUS_TONE: Record<string, string> = { success: "text-success", warning: "text-warning", muted: "text-ink-muted" };
+
+interface MarketCardProps {
+  market: MarketCardData;
+  /** "tile": a big photo card (desktop Markets grid); "row": the list row with a chevron. */
+  variant?: "row" | "tile";
+  /** For a market with no shops: "Sell here", shown where the chevron would be. */
+  action?: ReactNode;
+  className?: string;
+}
+
+/**
+ * A market in the Markets list. A market with no shops yet is a dashed card
+ * that doesn't open (there's nothing in it to see); it may carry "Sell here".
+ */
+export function MarketCard({ market: m, variant = "row", action, className }: MarketCardProps) {
   const empty = m.shopCount === 0;
-  return (
-    <Link href={m.href} className={cn("pk-market", empty && "pk-market-empty", className)}>
-      {m.photo ? (
-        <Picture src={m.photo} alt="" sizes="64px" />
-      ) : (
-        <div className="pk-pic pk-r1">
-          <MarketStall aria-hidden />
+  const meta = empty ? (
+    <span className="pk-meta">
+      <span>No shops yet</span>
+    </span>
+  ) : (
+    <span className="pk-meta">
+      <span>{plural(m.shopCount, "shop")}</span>
+      <span>{plural(m.productCount, "product")}</span>
+      {m.status && <span className={STATUS_TONE[m.status.tone] ?? "text-ink-muted"}>{m.status.label}</span>}
+    </span>
+  );
+  const picture = m.photo ? (
+    <Picture src={m.photo} alt="" sizes={variant === "tile" ? "(min-width: 1024px) 33vw, 100vw" : "64px"} />
+  ) : (
+    // No photo yet: a market stall for an empty market, a picture placeholder otherwise (as the design).
+    <div className="pk-pic pk-r1">{empty ? <MarketStall aria-hidden /> : <ImageIcon aria-hidden />}</div>
+  );
+
+  if (empty) {
+    return (
+      <div className={cn("pk-market pk-market-empty", className)}>
+        {picture}
+        <div className="pk-market-main">
+          <span className="pk-post-name">{m.name}</span>
+          {meta}
         </div>
-      )}
+        {action}
+      </div>
+    );
+  }
+  if (variant === "tile") {
+    return (
+      <Link href={m.href} className={cn("pk-market-tile", className)}>
+        {picture}
+        <div className="pk-market-main p-4">
+          <span className="pk-post-name">{m.name}</span>
+          {meta}
+        </div>
+      </Link>
+    );
+  }
+  return (
+    <Link href={m.href} className={cn("pk-market", className)}>
+      {picture}
       <div className="pk-market-main">
         <span className="pk-post-name">{m.name}</span>
-        {empty ? (
-          <span className="pk-meta">
-            <span>{isShopOwner ? "No shops yet · Sell here" : "No shops yet"}</span>
-          </span>
-        ) : (
-          <Meta items={[plural(m.shopCount, "shop"), plural(m.productCount, "product"), m.openNow ? "Open now" : null]} />
-        )}
+        {meta}
       </div>
+      <ChevronRight className="pk-ico flex-none text-ink-muted" aria-hidden />
     </Link>
   );
 }

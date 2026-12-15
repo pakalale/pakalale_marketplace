@@ -21,7 +21,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
   const user = useAuthStore((s) => s.user);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const marketsHref = signedIn ? "/customer/locations" : null;
+  const marketsHref = "/markets";
   const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "there" : "there";
 
   const phoneActions = signedIn ? (
@@ -42,8 +42,8 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
           <HomeRail
             signedIn={signedIn}
             marketsHref={marketsHref}
-            marketHref={(slug) => (signedIn ? `/customer/locations/${slug}` : null)}
-            shopHref={(shop) => (signedIn ? `/customer/profile/${shop.ownerId}` : null)}
+            marketHref={(slug) => `/markets/${slug}`}
+            shopHref={(shop) => `/s/${shop.id}`}
           />
         }
       >

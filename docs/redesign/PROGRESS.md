@@ -11,7 +11,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 1 Foundations | redesign-01-foundations | #10 | merged |
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
-| 2c Markets, market page, storefront | redesign-02c-markets | | to do |
+| 2c Markets, market page, storefront | redesign-02c-markets | #13 | in review |
 | 2d Product page, quick view, post | redesign-02d-product | | to do |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
@@ -87,7 +87,24 @@ Shop owners keep the old frame and `/shop/feed` until Phase 5 (Owner home has it
 
 Not carried over: the old customer search page's "request this product" form; "Post Looking for" replaces it and still records the demand signal. Search results no longer show a separate shop-name match list above products; shops have their own tab.
 
-Needs the category seed migration (`20261215150000_seed_categories`) on the shared database before categories show anywhere.
+The category seed migration was applied to the shared database on 15 Dec.
+
+### 2c Markets, market page and storefront
+- [x] Markets (`/markets`), public: search, Nearest first (from your market, or your phone's location when you allow it), Most shops, Open now, map of markets; markets with no shops last, with "Sell here" for visitors
+- [x] Market page (`/markets/<slug>`): photo, area, open now and hours, shops and products, shop rating; Directions and Map; Shops (with Follow, and "Popular here" on desktop), Products, Posts tabs; "No shops here yet" state
+- [x] Storefront (`/s/<shop>`), public: cover and logo, category · market · open until, products and followers; Follow, Message, Call; Products with category chips, Posts, Reviews, About (desktop: About and Reviews beside the products); "Not taking orders" banner
+- [x] Opening hours read the way buyers do: "Open now", "Closes 22:00", "Open until 18:00", "Mon–Fri 08:00–18:00 · Sat 09:00–17:00". Hours a shop never set are not shown (the old storefront showed default times as if they were the shop's)
+- [x] Phone numbers only for signed-in visitors, and never for a shop whose contact is hidden by the availability rules
+- [x] Old links: `/customer/locations` → `/markets`; `/customer/locations/<market>` → `/markets/<market>`; `…?shopId=` (old notifications) → that storefront; a shop owner's `/customer/profile/<id>` → their storefront; market ids → slugs
+- [x] Feed authors that are shops link to their storefront for everyone
+- [x] A market's posts (its Posts tab, and Nearby on Home) include posts by its shops, not only posts tagged with the market
+- [x] Fixed from 2a: post actions no longer push the page sideways on 320px phones
+
+Not carried over: the old market page listed every shop's products inline and filtered them by specialty; the storefront and the market's Products tab replace that. Product links in old notifications (`&productId=`) open the shop; the product page arrives in 2d.
+
+Shop owners and admins can't open the public storefront yet (the discovery pages send them to their dashboard); their own storefront view comes with My shop in Phase 5.
+
+"Sell here" shows only to visitors: there is no way yet for a signed-in customer to open a shop (Phase 6, "Open your shop").
 
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
@@ -122,6 +139,9 @@ Needs the category seed migration (`20261215150000_seed_categories`) on the shar
 
 ## Questions raised in Phase 2b
 13. **Promotion prices at checkout.** Deals show the promotion price, but checkout still charges `products.price`. No shop can create a promotion yet (that's Phase 5), so nobody can hit this today. I'll make checkout honour running promotions in Phase 3. OK?
+
+## Questions raised in Phase 2c
+14. **Shop response time.** The design shows "Replies in about 1 hour" on the storefront, but `shops.avg_response_time` is never worked out (it's 0 for every shop), so I left the line out. I can compute it from chat replies in a later phase (B41). OK?
 
 ## Backend to do
 See `BACKEND_TODO.md`.

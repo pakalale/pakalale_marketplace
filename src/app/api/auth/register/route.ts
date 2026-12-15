@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
               type: "Shop",
               title: "Discover Nearby Shops",
               message: "Browse verified shops in your area. Find the best deals on products you love.",
-              actionUrl: "/customer/locations",
+              actionUrl: "/markets",
             },
           ],
         });

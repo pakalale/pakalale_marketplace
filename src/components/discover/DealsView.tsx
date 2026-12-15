@@ -109,7 +109,7 @@ export function DealsView() {
               <EmptyState
                 icon={Icons.deals}
                 title="No deals right now"
-                action={<Button href={signedIn ? "/customer/locations" : "/search"}>Find shops to follow</Button>}
+                action={<Button href={"/markets"}>Find shops to follow</Button>}
               >
                 When a shop posts a promo, it shows here first. Follow shops to hear about their deals.
               </EmptyState>

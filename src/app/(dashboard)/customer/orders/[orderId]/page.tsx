@@ -1,9 +1,15 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { OrderView } from "@/components/orders/OrderView";
 
-/**
- * One order's page arrives with My orders in Phase 3b; links to it (the
- * "Order placed" page, order notifications) land on the list until then.
- */
-export default function OrderPage() {
-  redirect("/customer/orders");
+export const metadata: Metadata = { title: "Order · Pakalale" };
+
+export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
+  // OrderView reads ?review=1 (Rate on the list) with useSearchParams.
+  return (
+    <Suspense>
+      <OrderView orderId={orderId} />
+    </Suspense>
+  );
 }

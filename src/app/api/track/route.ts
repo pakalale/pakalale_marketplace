@@ -62,10 +62,14 @@ export async function POST(request: NextRequest) {
       }
 
       case "feed_view": {
+        // One view per person per post: it answers "seen by how many people"
+        // (the Looking-for page) without a row for every scroll past.
         if (userId) {
-          await prisma.feedEvent.create({
-            data: { userId, postId: targetId, eventType: FeedEventType.View },
-          });
+          const seen = await prisma.feedEvent.findFirst({ where: { postId: targetId, eventType: FeedEventType.View, userId }, select: { id: true } });
+          if (!seen) {
+            const post = await prisma.feedPost.findUnique({ where: { id: targetId }, select: { id: true } });
+            if (post) await prisma.feedEvent.create({ data: { userId, postId: targetId, eventType: FeedEventType.View } });
+          }
         }
         break;
       }

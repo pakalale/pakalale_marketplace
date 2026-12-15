@@ -16,8 +16,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 3a Cart, checkout, order placed | redesign-03-buying | #15 | merged |
 | 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | merged |
 | 4a Messages and chat | redesign-04a-messages | #17 | merged |
-| 4b Notifications and saved | redesign-04b-notifications | #18 | in review |
-| 4c Looking for | redesign-04c-looking | | to do |
+| 4b Notifications and saved | redesign-04b-notifications | #18 | merged |
+| 4c Looking for | redesign-04c-looking | #19 | in review |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
@@ -219,7 +219,24 @@ Not carried over (Davy to confirm):
 - The quick view on the old Saved page: cards open the product page, as everywhere else.
 - Price-drop alerts don't yet come from a promotion starting; they come from the shop changing the price. Promotions are created in Phase 5, which should call the same alert.
 
+### 4c Looking for
+Migration `20261216090000_looking_for` (Davy said yes on 15 Dec; applied the same day): the demand record links to its feed post (set to null if the post is deleted, so shops' insights keep the request) and keeps the category and the budget; new requests come down after 7 days (B14). Existing rows keep their own dates.
+
+- [x] Write a post: full page on phones (X, "Looking for", Post) and a dialog on desktop, as designed: what you want, category, budget from–to (optional), where you can collect (Any market, or one market; your own market is chosen first), a photo (optional), and "Shops reply with products in chat. Your phone number stays private. The post comes down after 7 days." Opens from the home composer (desktop) and from an empty search ("Post Looking for")
+- [x] The post shows in the feed with the budget added ("Budget K150 to K300."), tagged with the market. Shops at that market are told (with Any market: shops selling that category, else the buyer's own market), at most 200
+- [x] Your post (`/post/<id>` for the buyer who wrote it): "Your post" on phones, "Your Looking for post" with Home on desktop; "3 shop replies" on the card; Replies from shops, cheapest first, each with the shop, when it replied, its note, the product (price, stock) and Message / Add to cart. Desktop rail: Seen by, Shop replies, Comes down, Edit, Close post. On phones Edit and Close are in the … menu
+- [x] Seen by counts people (signed in, other than you) who opened the post or scrolled past it in the feed; each person once
+- [x] Edit reopens the composer filled in; Close asks first, takes it out of the feed and stops replies. Closed or expired posts leave the feed, their page says so, and they can't be edited or replied to
+- [x] Shops (no design; built in the same style): a Looking-for post shows "Have it in your shop? Reply with a product". The sheet lists the shop's products with a search and an optional message. The reply goes to the buyer's chat with that shop (product card, then the note) and onto the buyer's post; the buyer gets a notification. Replying again replaces the reply on the post (Change)
+- [x] Other people see the post and comments as before; replies from shops are only shown to the buyer, and each shop sees its own
+- [x] Fixed on the way: the search box showed two clear buttons (the browser's own as well as ours)
+
+Not carried over (Davy to confirm):
+- Editing a Looking-for post with the general post editor (text and photos only). It now edits with its own form, so the budget and market stay right; the general editor refuses these posts.
+- The old composer's "Your request" text box: the new form has the design's fields.
+
 ## Notes for later phases
+- `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
 - Buyers' chats read `/api/chat/<id>` (`src/lib/chatThreads.ts`); the list and sending still use `/api/chat`. `emitOrderStatusChanged` in `src/lib/orderRealtime.ts` also writes the order step into the chat, so any new place that changes an order's step gets the line by calling it.

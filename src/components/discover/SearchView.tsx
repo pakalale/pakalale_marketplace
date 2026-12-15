@@ -452,7 +452,7 @@ export function SearchView() {
           </>
         )}
       </div>
-      <LookingForSheet open={lookingFor} onOpenChange={setLookingFor} initialText={`Looking for ${q}`} />
+      <LookingForSheet open={lookingFor} onOpenChange={setLookingFor} initialText={q} />
     </>
   );
 }

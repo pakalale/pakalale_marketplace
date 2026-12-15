@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { closeLookingForPost } from "@/lib/lookingFor";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
@@ -140,6 +141,11 @@ async function handleUpdatePost(request: NextRequest, { params }: { params: Prom
     if (existing.authorId !== session.id && session.role !== "admin") {
       return NextResponse.json({ error: "You can only edit your own posts" }, { status: 403 });
     }
+    // A Looking-for post is edited with its request (/api/looking/<id>), so
+    // the budget and market can't drift from what the post says.
+    if (await prisma.demandRecord.count({ where: { feedPostId: postId } })) {
+      return NextResponse.json({ error: "Edit this post from its page", code: "LOOKING_FOR" }, { status: 409 });
+    }
 
     const body = await request.json();
     const content = typeof body.content === "string" ? body.content.trim() : "";
@@ -208,6 +214,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: "You can only delete your own posts" }, { status: 403 });
     }
 
+    await closeLookingForPost(postId);
     await prisma.feedPost.delete({ where: { id: postId } });
     invalidateCache("feed:");
     return NextResponse.json({ deleted: true, id: postId });

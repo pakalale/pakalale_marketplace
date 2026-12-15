@@ -21,7 +21,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | done: follow API and feed order (2a); Saved → Shops tab (4b) |
 | B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | done (4b): kept on the account; alerts when the shop edits price or stock. Promotions starting should call `alertSavers` too (Phase 5) |
 | B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | done (4a): chats pin the order or product they were opened from; order steps become lines; product, order and location cards |
-| B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | tables ready |
+| B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | done (4c): migration `20261216090000_looking_for`, `src/lib/lookingFor.ts`, `/api/looking` |
 | B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | to do |
 | B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | tables ready |
 | B17 | Services (products without a stock count) | 5 | Schema (`kind`), Ask | — | tables ready |

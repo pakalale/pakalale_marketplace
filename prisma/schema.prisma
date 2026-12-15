@@ -754,6 +754,7 @@ model FeedPost {
   sharedBy   FeedPostShare[]
   feedEvents FeedEvent[]
   savedBy    SavedPost[]
+  lookingFor DemandRecord?
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([postType, createdAt(sort: Desc)])
@@ -950,9 +951,17 @@ model DemandRecord {
   longitude   Float?
   status      String         @default("active")
   viewCount   Int            @default(0) @map("view_count")
+  // The Looking-for post in the feed. Kept (set null) when the post is
+  // deleted, so shops' demand insights don't lose the request.
+  feedPostId  String?        @unique @map("feed_post_id") @db.Uuid
+  feedPost    FeedPost?      @relation(fields: [feedPostId], references: [id], onDelete: SetNull)
+  categoryId  String?        @map("category_id") @db.Uuid
+  category    Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  budgetMin   Decimal?       @map("budget_min") @db.Decimal(12, 2)
+  budgetMax   Decimal?       @map("budget_max") @db.Decimal(12, 2)
   // Set when the buyer closes the post before it expires.
   closedAt     DateTime? @map("closed_at")
-  expiresAt   DateTime       @default(dbgenerated("now() + interval '30 days'")) @map("expires_at")
+  expiresAt   DateTime       @default(dbgenerated("now() + interval '7 days'")) @map("expires_at")
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
@@ -1494,6 +1503,7 @@ model Category {
   parentId    String?    @map("parent_id") @db.Uuid
   parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
   children    Category[] @relation("CategoryTree")
+  demandRecords DemandRecord[]
   // Order buyers see, set by dragging in the admin list.
   position    Int        @default(0)
   // Other words people type for it, so search finds it.

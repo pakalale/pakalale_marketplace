@@ -125,6 +125,9 @@ interface HomeFeedProps {
  * the reader scrolls. Logged-out taps on Add, Like, Save and Comment open the
  * sign-in sheet and then finish what was tapped.
  */
+// Looking-for posts already reported as seen during this visit.
+const seenPosts = new Set<string>();
+
 export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, scope }: HomeFeedProps) {
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
@@ -142,6 +145,34 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const [error, setError] = useState(false);
   const [needsLocation, setNeedsLocation] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Looking-for cards someone actually scrolled to count toward "Seen by" on
+  // the buyer's page. Once per post per visit; the server keeps one per person.
+  useEffect(() => {
+    const root = listRef.current;
+    if (!signedIn || !userId || !root || typeof IntersectionObserver === "undefined") return;
+    const ids = new Map<Element, string>();
+    root.querySelectorAll("article").forEach((node, i) => {
+      const p = posts[i];
+      if (p && p.kind === "looking_for" && p.authorId !== userId && !seenPosts.has(p.id)) ids.set(node, p.id);
+    });
+    if (ids.size === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = ids.get(entry.target);
+          if (!entry.isIntersecting || !id || seenPosts.has(id)) continue;
+          seenPosts.add(id);
+          observer.unobserve(entry.target);
+          void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "feed_view", targetId: id }) }).catch(() => {});
+        }
+      },
+      { threshold: 0.5 },
+    );
+    ids.forEach((_, node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [posts, signedIn, userId]);
   // Answers that arrive after the filter changed belong to the old filter.
   const requestId = useRef(0);
 
@@ -285,6 +316,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
           {filter === "promos" ? "When shops lower their prices, the deals show here." : "When shops post what they have today, it shows here."}
         </EmptyState>
       ) : (
+        <div ref={listRef}>
         <FeedList>
           {posts.map((p) => (
             <FeedPost
@@ -302,6 +334,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
             />
           ))}
         </FeedList>
+        </div>
       )}
 
       {loading && (

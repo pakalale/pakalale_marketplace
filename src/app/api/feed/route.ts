@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FeedEventType, PostType, Prisma } from "@prisma/client";
+import { closeLookingForPost } from "@/lib/lookingFor";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { createNotification } from "@/lib/notifications";
@@ -377,6 +378,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "You can only delete your own posts" }, { status: 403 });
     }
 
+    await closeLookingForPost(id);
     await prisma.feedPost.delete({ where: { id } });
     invalidateCache("feed:");
     await emitFeedUpdated({ type: "post_deleted", postId: id });

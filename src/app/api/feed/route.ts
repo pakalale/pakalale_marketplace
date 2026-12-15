@@ -30,10 +30,10 @@ function scorePost(post: { createdAt: Date; likesCount: number; commentsCount: n
 }
 
 async function actorInfo(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { name: true, profileImageUrl: true } } } });
-  if (!user) return { name: "Someone", avatar: undefined };
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true } } } });
+  if (!user) return { name: "Someone", avatar: undefined, shopId: null };
   const name = user.role === "ShopOwner" ? user.shops[0]?.name : `${user.firstName} ${user.lastName}`.trim();
-  return { name: name || "Pakalale user", avatar: user.shops[0]?.profileImageUrl || user.avatarUrl || undefined };
+  return { name: name || "Pakalale user", avatar: user.shops[0]?.profileImageUrl || user.avatarUrl || undefined, shopId: user.role === "ShopOwner" ? (user.shops[0]?.id ?? null) : null };
 }
 
 export async function GET(request: NextRequest) {
@@ -213,7 +213,7 @@ export async function PUT(request: NextRequest) {
       const recipientId = parent?.authorId || post.authorId;
       if (recipientId !== session.id) await createNotification({ userId: recipientId, type: "comment", title: parent ? `${actor.name} replied to your comment` : `${actor.name} commented on your post`, message: content.length > 80 ? `${content.slice(0, 80)}...` : content, actionUrl: `/post/${id}?comment=${created.id}`, relatedId: id });
       const count = await prisma.feedComment.count({ where: { postId: id } });
-      return NextResponse.json({ commentsCount: count, comment: { id: created.id, authorId: session.id, authorName: actor.name, authorAvatar: actor.avatar, content, createdAt: created.createdAt, parentId: parentId || null, likes: [], dislikes: [] } });
+      return NextResponse.json({ commentsCount: count, comment: { id: created.id, authorId: session.id, authorName: actor.name, authorAvatar: actor.avatar, authorShopId: actor.shopId, content, createdAt: created.createdAt, parentId: parentId || null, likes: [], dislikes: [] } });
     }
     if (action === "comment_reaction") {
       if (typeof commentId !== "string" || !UUID_PATTERN.test(commentId) || (reaction !== "like" && reaction !== "dislike")) return NextResponse.json({ error: "Invalid reaction" }, { status: 400 });

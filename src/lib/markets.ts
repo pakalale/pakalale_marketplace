@@ -85,3 +85,15 @@ export function shopCategoryLine(categories: string[]): string | null {
 export function isNewShop(shop: { createdAt: Date; productCount: number }): boolean {
   return shop.productCount === 0 && Date.now() - shop.createdAt.getTime() < 30 * 86_400_000;
 }
+
+const MOBILE_MONEY = new Set(["AirtelMoney", "MtnMomo", "ZamtelKwacha"]);
+
+/** "Cash or mobile money at pickup", from the methods the shop has switched on. */
+export function paymentLine(methods: string[]): string | null {
+  const cash = methods.includes("Cash");
+  const mobile = methods.some((m) => MOBILE_MONEY.has(m));
+  if (cash && mobile) return "Cash or mobile money at pickup";
+  if (cash) return "Cash at pickup";
+  if (mobile) return "Mobile money at pickup";
+  return null;
+}

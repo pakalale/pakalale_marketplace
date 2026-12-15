@@ -26,6 +26,7 @@ export const PRODUCT_CARD_SELECT = {
   rating: true,
   reviews: true,
   slug: true,
+  optionNames: true,
   createdAt: true,
   soldCount: true,
   categoryId: true,
@@ -46,6 +47,10 @@ type PromoRow = { productId: string; promoPrice: Prisma.Decimal; normalPrice: Pr
 
 export interface DiscoverProduct {
   id: string;
+  /** Public address part; null until the product has one (link by id then). */
+  slug: string | null;
+  /** Buyers choose a colour, size… before adding it (quick view). */
+  hasOptions: boolean;
   name: string;
   /** What the buyer pays today: the promo price while a promotion runs. */
   price: number;
@@ -90,6 +95,8 @@ export function toDiscoverProduct(row: CardRow, promo?: PromoRow): DiscoverProdu
   const normal = promo ? Number(promo.normalPrice) : row.originalPrice === null ? null : Number(row.originalPrice);
   return {
     id: row.id,
+    slug: row.slug,
+    hasOptions: row.optionNames.length > 0,
     name: row.name,
     price,
     wasPrice: normal !== null && normal > price ? normal : null,

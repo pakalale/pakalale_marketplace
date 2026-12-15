@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { AppShell, BottomNav, Button, Sidebar, navItems, type SidebarGroup } from "@/components/pk";
 import { SignInSheet } from "@/components/auth/SignInSheet";
+import { QuickView } from "@/components/product/QuickView";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useCountPolling } from "@/hooks/useCountPolling";
 import { useAuthStore } from "@/store/authStore";
@@ -74,6 +76,10 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const orders = useOrderStore((s) => s.activeOrderCount);
   const notifications = useNotificationStore((s) => s.unreadCount);
   useCountPolling(role === "customer" ? user?.id : undefined);
+  // A product or a post pins its own buttons (Add to cart, Write a comment)
+  // where the bottom nav would be, as the design shows.
+  const pathname = usePathname();
+  const focused = /^\/(p|post)\//.test(pathname ?? "");
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);
@@ -98,9 +104,10 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     );
 
   return (
-    <AppShell sidebar={sidebar} bottomNav={<BottomNav items={bottom} />}>
+    <AppShell sidebar={sidebar} bottomNav={focused ? undefined : <BottomNav items={bottom} />}>
       {children}
       <SignInSheet />
+      <QuickView />
     </AppShell>
   );
 }

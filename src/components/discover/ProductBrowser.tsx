@@ -2,9 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import ProductDetailModal from "@/components/ProductDetailModal";
 import { Icons } from "@/components/icons";
 import {
   Banner,
@@ -26,10 +24,9 @@ import {
 import type { ProductData } from "@/hooks/useApi";
 import { plural } from "@/lib/format";
 import type { DiscoverProduct } from "@/lib/discover";
-import { useAuthStore } from "@/store/authStore";
-import { useCartStore } from "@/store/cartStore";
-import { useSignInPrompt } from "@/store/signInPromptStore";
 import { useWishlistStore } from "@/store/wishlistStore";
+import { useAddToCart } from "@/components/product/useAddToCart";
+import { productHref } from "@/lib/productLink";
 import { NO_FILTERS, SORT_LABELS, activeCount, useUrlFilters, writeFilters, type Filters, type SortKey } from "./filters";
 
 export interface BrowseResult {
@@ -73,7 +70,8 @@ function Blank(props: { className?: string }) {
 }
 
 /** The old product modal stands in for the product page until Phase 2d. */
-function toModalData(p: DiscoverProduct): ProductData {
+/** A product as the Saved list keeps it. */
+export function toSavedItem(p: DiscoverProduct): ProductData {
   return {
     id: p.id,
     name: p.name,
@@ -435,8 +433,9 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
 
 /**
  * Product cards with everything they do: the heart saves, Add puts it in the
- * cart (or asks a guest to sign in first), and the card opens the product.
- * Search, category, deals, the market page and the storefront all use it.
+ * cart (or opens the quick view for a product with colours or sizes, or asks a
+ * guest to sign in first), and the card opens the product page. Search,
+ * category, deals, the market page, the storefront and the product page use it.
  */
 export function DiscoverProductGrid({
   products,
@@ -451,88 +450,42 @@ export function DiscoverProductGrid({
   /** Skeleton cards while more load. */
   trailing?: ReactNode;
 }) {
-  const router = useRouter();
-  const signedIn = useAuthStore((s) => s.isAuthenticated && s.user?.role === "customer");
-  const addItem = useCartStore((s) => s.addItem);
   const wishlist = useWishlistStore((s) => s.items);
   const toggleSaved = useWishlistStore((s) => s.toggle);
-  const askToSignIn = useSignInPrompt((s) => s.open);
-  const [open, setOpen] = useState<DiscoverProduct | null>(null);
-
-  const add = (p: DiscoverProduct) => {
-    const line = {
-      productId: p.id,
-      name: p.name,
-      image: p.photo ?? undefined,
-      price: p.price,
-      originalPrice: p.wasPrice ?? undefined,
-      stock: p.isService ? 1 : p.stock,
-      shopId: p.shopId,
-      shopName: p.shopName,
-    };
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to add to cart",
-        description: `You'll come straight back to the ${p.name.toLowerCase()}.`,
-        onSignedIn: () => {
-          addItem(line);
-          showToast(`Added ${p.name} to your cart`);
-        },
-      });
-      return;
-    }
-    addItem(line);
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/customer/cart") } });
-  };
+  const { addOrChoose, canBuy } = useAddToCart();
 
   const save = (p: DiscoverProduct) => {
-    const added = toggleSaved(toModalData(p));
+    const added = toggleSaved(toSavedItem(p));
     showToast(added ? "Saved" : "Removed from Saved");
   };
 
   return (
-    <>
-      <ProductGrid className={className}>
-        {products.map((p, i) => (
-          <ProductCard
-            key={p.id}
-            style={{ ["--i" as string]: i % stagger }}
-            product={{
-              id: p.id,
-              name: p.name,
-              price: p.price,
-              wasPrice: p.wasPrice,
-              stock: p.stock,
-              isService: p.isService,
-              photo: p.photo,
-              rating: p.rating,
-              reviewCount: p.reviewCount,
-              shopName: p.shopName,
-              marketName: p.marketName,
-              endsAt: p.endsAt,
-              href: "#",
-            }}
-            saved={wishlist.some((w) => w.id === p.id)}
-            onSave={() => save(p)}
-            onAdd={() => add(p)}
-            onOpen={() => setOpen(p)}
-          />
-        ))}
-        {trailing}
-      </ProductGrid>
-      {open && (
-        <ProductDetailModal
-          isOpen
-          onClose={() => setOpen(null)}
-          product={toModalData(open)}
-          shopName={open.shopName}
-          primaryActionLabel="Add to cart"
-          onPrimaryAction={() => {
-            add(open);
-            setOpen(null);
+    <ProductGrid className={className}>
+      {products.map((p, i) => (
+        <ProductCard
+          key={p.id}
+          style={{ ["--i" as string]: i % stagger }}
+          product={{
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            wasPrice: p.wasPrice,
+            stock: p.stock,
+            isService: p.isService,
+            photo: p.photo,
+            rating: p.rating,
+            reviewCount: p.reviewCount,
+            shopName: p.shopName,
+            marketName: p.marketName,
+            endsAt: p.endsAt,
+            href: productHref(p),
           }}
+          saved={wishlist.some((w) => w.id === p.id)}
+          onSave={() => save(p)}
+          onAdd={canBuy ? () => addOrChoose(p) : undefined}
         />
-      )}
-    </>
+      ))}
+      {trailing}
+    </ProductGrid>
   );
 }

@@ -1,10 +1,13 @@
 "use client";
 
 import { BookOpen, Camera, Car, Dumbbell, House, LayoutGrid, Package, Shapes, ShoppingBag, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
-import { Banner, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
+import { Banner, Button, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
+import { createChat } from "@/hooks/useApi";
+import { homeForRole } from "@/lib/authRedirect";
 import { formatEndsAt } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
@@ -69,7 +72,29 @@ export function InnerBars({
 /** The desktop top bar alone, for pages whose phone header is their own (market photo, storefront). */
 export function DesktopBar({ searchValue }: { searchValue?: string }) {
   const signedIn = useSignedInCustomer();
-  return <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" value={searchValue} />} actions={<DesktopActions signedIn={signedIn} showCart />} />;
+  const otherRole = useOtherRole();
+  return (
+    <TopBarDesktop
+      search={<SearchLink placeholder="Search products, shops and markets" value={searchValue} />}
+      actions={
+        otherRole ? (
+          <Button href={homeForRole(otherRole)} variant="secondary">
+            Your dashboard
+          </Button>
+        ) : (
+          <DesktopActions signedIn={signedIn} showCart />
+        )
+      }
+    />
+  );
+}
+
+/**
+ * A signed-in shop owner or admin looking at a public post or product page:
+ * they can read it but don't buy, so pages hide Add, Message and the cart.
+ */
+export function useOtherRole() {
+  return useAuthStore((s) => (s.isAuthenticated && s.user && s.user.role !== "customer" ? s.user.role : null));
 }
 
 /** The phone's share sheet where there is one, else copy the link. */
@@ -120,6 +145,35 @@ export function useFollowShops() {
     }
   };
   return { isFollowing, toggle };
+}
+
+/**
+ * Message a shop: carries on the conversation already open with its owner, or
+ * starts one. Guests are asked to sign in first and come back to `returnTo`.
+ */
+export function useMessageShop() {
+  const router = useRouter();
+  const signedIn = useSignedInCustomer();
+  const userId = useAuthStore((s) => s.user?.id);
+  const askToSignIn = useSignInPrompt((s) => s.open);
+  const [messaging, setMessaging] = useState(false);
+  const message = async (shop: { name: string; ownerId: string }, returnTo: string) => {
+    if (!signedIn || !userId) {
+      askToSignIn({ title: "Sign in to message shops", description: `Ask ${shop.name} about a product before you order.`, onSignedIn: () => returnTo });
+      return;
+    }
+    setMessaging(true);
+    try {
+      const chats = await fetch(`/api/chat?userId=${userId}`).then((r) => (r.ok ? r.json() : { chats: [] }));
+      const existing = (chats.chats ?? []).find((c: { participants: { id: string }[] }) => c.participants.some((p) => p.id === shop.ownerId));
+      const chatId = existing?.id ?? (await createChat({ type: "general", participants: [userId, shop.ownerId] }))?.chat?.id;
+      router.push(chatId ? `/customer/chat?chatId=${chatId}` : "/customer/chat");
+    } catch {
+      setMessaging(false);
+      showToast("Couldn't open the chat. Try again.");
+    }
+  };
+  return { messaging, message };
 }
 
 interface LiveBanner {

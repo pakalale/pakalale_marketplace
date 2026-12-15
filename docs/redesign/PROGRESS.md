@@ -11,8 +11,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 1 Foundations | redesign-01-foundations | #10 | merged |
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
-| 2c Markets, market page, storefront | redesign-02c-markets | #13 | in review |
-| 2d Product page, quick view, post | redesign-02d-product | | to do |
+| 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
+| 2d Product page, quick view, post | redesign-02d-product | #14 | in review |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
@@ -67,7 +67,7 @@ Phase 2 has 9 pages, so it ships in four parts (the plan's limit is about 8 page
 - [x] App frame for the storefront and the customer area: sidebar (240, or a 72 rail at 1024–1279), bottom nav per role with counts, one sign-in sheet. Tabs whose page isn't built yet stay hidden: Deals until 2b, public Markets until 2c.
 - [x] Home, logged out (`/`): welcome banner, For you / Promos / Nearby, feed, rail with Near you and Sell on Pakalale
 - [x] Home, signed in (`/customer`): Looking-for composer (desktop), same feed, rail with Near you and Shops to follow
-- [x] Sign-in sheet: opened by Add, Like, Save and Comment when logged out; finishes the tap after sign-in
+- [x] Sign-in sheet: opened by Like, Save and Comment when logged out; finishes the tap after sign-in. (Add opened it too until question 12 was answered; since 2d visitors add freely and sign in at checkout.)
 - [x] Old links: `/feed` → `/`; `/?q=`, `/?category=`… → `/search`, which shows the old product grid until 2b
 - [x] Loading skeletons, empty states per filter, "Choose your market" for Nearby, error with Try again, delete-post dialog
 
@@ -106,6 +106,18 @@ Shop owners and admins can't open the public storefront yet (the discovery pages
 
 "Sell here" shows only to visitors: there is no way yet for a signed-in customer to open a shop (Phase 6, "Open your shop").
 
+### 2d Product page, quick view and post
+- [x] Product page (`/p/<slug>`), public: photos (swipe with dots and 1/4 on phones, thumbnails on desktop), price, stock, rating, colour and size, shop row, "Collect at", "Pay at pickup", "Delivery coming soon" (delivery is switched off at checkout today), about, details (brand, category, listed), reviews, more from the shop. Phones pin Message and "Add to cart · K…" in place of the bottom nav; the name moves into the top bar as you scroll. Share-preview tags (photo, name, price, shop)
+- [x] Quick view ("Choose size"): sheet on phones, dialog with View details on desktop. Opens from Add on any product with options (cards, posts); sold-out choices struck through and said in words ("Size 46 is sold out in brown"); sizes are never picked for the buyer
+- [x] Cart lines carry the chosen version ("Brown · 40"); existing cart pages keep working
+- [x] Post with comments (`/post/<id>`), public now: the post in full, comments oldest first with one level of replies, Like · Reply, "Shop" on shops' comments, edit and delete your own, the post author or an admin can remove comments, a deep link from a notification scrolls to and lights the comment, tap a photo to see them all full screen. Desktop: "In this post" and shops to follow beside it. Guests are asked to sign in to like, save or comment
+- [x] Product cards everywhere open the product page (the old product window is gone from the discovery pages); post product strips link to it
+- [x] Old links: `/customer/locations/<market>?productId=` → that product page; product ids → the name address
+- [x] Shop owners and admins can open posts and products (their notifications link to posts) without ordering buttons
+- [x] Dialogs that are tasks (quick view, filters) have a close button
+
+Not carried over: the comment Dislike button (dislikes stay in the database; question 4). Products have no "Condition" field, so the details table leaves it out.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - Until Phase 3 ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` everywhere (`src/lib/orderStatus.ts`).
@@ -122,26 +134,29 @@ Shop owners and admins can't open the public storefront yet (the discovery pages
 - The other questions are asked phase by phase, as they come up.
 
 ## Questions for Davy
-1. **Status words.** The DB has 9 order statuses, including the Yango/inDrive delivery stages and "arrived". Is this mapping right: `order_placed` → Awaiting shop, `approved` → Confirmed, new "ready" → Ready for pickup, `en_route`/delivery stages → On the way, `completed`/`delivered` → Collected/Delivered, `cancelled` → Cancelled? What does "arrived" (customer at the shop) become?
-2. **Delivery and online payment.** Yango/inDrive delivery and Airtel Money with escrow work today. The design shows both as "Coming soon". Hide them behind a switch (my suggestion, so nothing is lost) or keep them visible?
-3. ~~Post types~~ (Davy asked me to decide, 15 Dec): `product_arrival` → New arrival; `promotion`, `price_drop` → Promo; `customer_request`, `demand_signal` → Looking for; `general`, `shop_announcement`, `customer_review` → Post (`src/lib/feedKind.ts`). **Featured** is the shop's own choice, as the compose screen says ("Push one product to the top of nearby feeds"): free for now, one featured post at a time, at most once every 7 days, lasting 48 hours (`feed_posts.featured_until`). It ranks first in its own market's feeds. If you later want to charge for it, the column already supports that.
-4. **Pages with no design** (`PAGE_MAP.md`, last section): `/shop/visitors`, post likes/shares lists, `/track/[token]`, `/admin/revenue`, `/admin/opportunities`, `/admin/notifications`, post dislikes, voice messages, subscriptions and rental. Keep and restyle them all? Any to retire?
-5. **Admin roles.** Today: super admin, finance admin, verification officer, support admin. Design: Owner, Admin, Support, Moderator. Replace, or map (and where does finance go)?
-6. **Admin sign-in URL.** Admin sign-in lives at the hidden `/chickenpoop`. Keep that URL for the redesigned sign-in?
-7. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
-8. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
-9. ~~Product sizes~~ (Davy asked me to decide, 15 Dec): real variants. The design needs stock per combination ("Size 46 is sold out in brown", "Sold out in this size" in the cart), which free-form `attributes` can't track. New table `product_variants` (options such as Colour and Size, its own stock and optional price) plus `products.option_names`. A product without variants works as today. Cart and checkout learn about variants in Phase 3, and the product form in Phase 5.
-10. ~~Lucide version~~: upgraded to 1.80.0 as the design pins it (Phase 1). Say if you want it reverted.
-11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). Phase 1 keeps to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
 
-## Questions raised in Phase 2a
-12. **Logged-out Add.** The design asks visitors to sign in before adding to the cart, while today's site lets them fill a cart first. I followed the design: Add opens the sign-in sheet and adds the item once they're in. Anything already in a visitor's cart stays there. OK?
+### Answered 15 Dec 2026 (after 2d)
+1. ~~Status words~~ (Davy asked me to decide): `order_placed` → **Awaiting shop**; `approved` → **Confirmed**; new `ready_for_pickup` → **Ready for pickup**; `en_route` and the courier stages → **On the way**; `arrived` (the buyer is at the shop) → **At the shop**, a step between Ready for pickup and Collected so the shop sees who is waiting (brand tone, like Ready); `completed` → **Collected** for pickup orders and **Delivered** for delivery orders (`delivered` → Delivered); `cancelled` → **Cancelled**. Built in Phase 3.
+2. **Delivery and online payment: keep them visible.** Yango delivery and Airtel Money stay in the flows. Where delivery is switched off (`DELIVERY_INTEGRATION_ENABLED`), it shows as "Coming soon", as the design draws it.
+3. ~~Post types~~: decided earlier (see below).
+4. **Pages with no design: keep them all and design them myself** in the style of the provided screens (shop visitors, `/track/[token]`, likes and shares lists, admin revenue, opportunities and notifications, voice messages, subscriptions and rental). Post dislikes: the button stays off (2d) and the data is kept.
+5. **Admin roles: keep the current four** (super admin, finance admin, verification officer, support admin); the redesigned admin screens use them.
+6. **Admin sign-in stays at `/chickenpoop`.**
+7. **SMS: left out for now.** No phone codes or SMS broadcasts; sign-up stays email-first until a provider is chosen.
+8. **Support number and policies:** written in Phase 7, full versions as a baseline for Davy to edit, with a placeholder number (+260 970 000 000) clearly marked.
+9. ~~Product sizes~~: decided earlier (see below).
+10. ~~Lucide version~~: 1.80.0.
+11. **Motion:** a little more life where it helps, never more than needed, still no bouncing.
+12. **Visitors add to the cart without signing in**, and sign in when they place the order. Done in 2d: Add no longer opens the sign-in sheet; the cart asks at checkout.
+13. **Promotion prices at checkout:** fixed in Phase 3. Agreed.
+14. **Shop response time:** worked out from chat replies later (B41). Agreed.
+15. **Product addresses:** migration `20261215170000_product_slugs` applied on 15 Dec; all 11 products have an address.
 
-## Questions raised in Phase 2b
-13. **Promotion prices at checkout.** Deals show the promotion price, but checkout still charges `products.price`. No shop can create a promotion yet (that's Phase 5), so nobody can hit this today. I'll make checkout honour running promotions in Phase 3. OK?
+### Earlier decisions
+3. Post types (Davy asked me to decide, 15 Dec): `product_arrival` → New arrival; `promotion`, `price_drop` → Promo; `customer_request`, `demand_signal` → Looking for; `general`, `shop_announcement`, `customer_review` → Post (`src/lib/feedKind.ts`). **Featured** is the shop's own choice ("Push one product to the top of nearby feeds"): free for now, one featured post at a time, at most once every 7 days, lasting 48 hours (`feed_posts.featured_until`), ranked first in its own market's feeds.
+9. Product sizes (Davy asked me to decide, 15 Dec): real variants in `product_variants` with stock per choice, plus `products.option_names`. Products without variants work as before. Quick view in 2d, cart and checkout in Phase 3, product form in Phase 5.
 
-## Questions raised in Phase 2c
-14. **Shop response time.** The design shows "Replies in about 1 hour" on the storefront, but `shops.avg_response_time` is never worked out (it's 0 for every shop), so I left the line out. I can compute it from chat replies in a later phase (B41). OK?
+There are no open questions right now.
 
 ## Backend to do
 See `BACKEND_TODO.md`.

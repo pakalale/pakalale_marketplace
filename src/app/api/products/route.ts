@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 import { redactContactInfoFromText } from "@/lib/shopAvailability";
 import { recordShopActivityEvent } from "@/lib/shopActivity";
 import { getSessionUser } from "@/lib/session";
+import { productSlug } from "@/lib/productLink";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRODUCT_INCLUDE = {
@@ -199,8 +201,12 @@ export async function POST(request: NextRequest) {
     const images = Array.isArray(body.images) ? body.images.filter((image: unknown): image is string => typeof image === "string" && image.trim().length > 0) : [];
     if (!images.length) return NextResponse.json({ error: "At least one product photo or video is required" }, { status: 400 });
 
+    // The id is chosen here so the public address can carry it from the start.
+    const id = randomUUID();
     const product = await prisma.product.create({
       data: {
+        id,
+        slug: productSlug(body.name.trim(), id),
         shopId: shop.id,
         name: body.name.trim(),
         description: body.description,

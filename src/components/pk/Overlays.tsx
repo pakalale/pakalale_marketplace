@@ -64,18 +64,29 @@ interface DialogProps {
   /** Safe choice first (secondary), then the action repeating the verb ("Cancel order"). */
   actions?: ReactNode;
   wide?: boolean;
+  /** An x in the corner, for dialogs that are a task rather than a question (quick view, filters). */
+  closeButton?: boolean;
   className?: string;
 }
 
 /** For decisions that are hard to undo. Max 400px, 24px padding, large shadow. */
-export function Dialog({ open, onOpenChange, title, description, children, actions, wide, className }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, actions, wide, closeButton, className }: DialogProps) {
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="pk-overlay-scrim" />
         <div className="pk-dialog-viewport">
           <BaseDialog.Popup className={cn("pk-dialog pk-dialog-popup", wide && "pk-dialog-wide", className)}>
-            <BaseDialog.Title className="pk-dialog-title">{title}</BaseDialog.Title>
+            {closeButton ? (
+              <div className="flex items-start justify-between gap-3">
+                <BaseDialog.Title className="pk-dialog-title">{title}</BaseDialog.Title>
+                <BaseDialog.Close className="pk-iconbtn -mr-2 -mt-2" aria-label="Close">
+                  <X className="pk-ico" aria-hidden />
+                </BaseDialog.Close>
+              </div>
+            ) : (
+              <BaseDialog.Title className="pk-dialog-title">{title}</BaseDialog.Title>
+            )}
             {description && <BaseDialog.Description className="pk-dialog-text">{description}</BaseDialog.Description>}
             {children}
             {actions && <div className="pk-dialog-actions">{actions}</div>}
@@ -105,7 +116,7 @@ type SheetOrDialogProps = BottomSheetProps & { actions?: ReactNode; wide?: boole
 export function SheetOrDialog({ footer, actions, wide, ...props }: SheetOrDialogProps) {
   const isWide = useIsWide();
   if (isWide) {
-    return <Dialog {...props} wide={wide} actions={actions ?? footer} />;
+    return <Dialog {...props} wide={wide} actions={actions ?? footer} closeButton />;
   }
   return <BottomSheet {...props} footer={footer ?? actions} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app/AppFrame";
 import { Skeleton } from "@/components/pk";
 import { useGlobalSocket } from "@/hooks/useGlobalSocket";
@@ -10,9 +10,10 @@ import { homeForRole } from "@/lib/authRedirect";
 import { useAuthStore } from "@/store/authStore";
 
 /**
- * Search, categories and Deals: one address for everyone. Logged-out visitors
- * see them in the public frame, customers in theirs. Shop owners and admins
- * have their own areas until those are redesigned.
+ * Search, categories, Deals, markets, shops, products and posts: one address
+ * for everyone. Logged-out visitors see them in the public frame, customers in
+ * theirs. Shop owners and admins have their own areas until those are
+ * redesigned, apart from posts and products, which they read here.
  */
 export default function DiscoverLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -44,8 +45,14 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
     };
   }, [login, logout, mounted]);
 
+  const pathname = usePathname();
   const role = user?.role;
-  const elsewhere = checked && isAuthenticated && role !== undefined && role !== "customer";
+  const otherRole = checked && isAuthenticated && role !== undefined && role !== "customer";
+  // Posts and products are for everyone: shop owners open posts from their
+  // notifications and share product links. They read them without the
+  // customer frame until their own frame is redesigned (Phase 5).
+  const openToAll = /^\/(p|post)\//.test(pathname ?? "");
+  const elsewhere = otherRole && !openToAll;
   useEffect(() => {
     if (elsewhere && role) router.replace(homeForRole(role));
   }, [elsewhere, role, router]);
@@ -63,5 +70,6 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
     );
   }
 
+  if (otherRole) return <div className="min-h-dvh bg-bg">{children}</div>;
   return <AppFrame role={isAuthenticated && role === "customer" ? "customer" : "guest"}>{children}</AppFrame>;
 }

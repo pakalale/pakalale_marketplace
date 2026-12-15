@@ -36,6 +36,8 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get("type") || "customer";
     const locationParam = searchParams.get("locationId");
     const authorParam = searchParams.get("authorId");
+    // One post in the same card shape, for the post page.
+    const idParam = searchParams.get("id");
     const filter = searchParams.get("filter");
     // view=home is the redesigned home feed: everyone's posts, Looking for
     // included, with the extra fields the new cards need.
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest) {
           ? { id: "00000000-0000-0000-0000-000000000000" }
           : {}),
       ...(authorParam && UUID_PATTERN.test(authorParam) ? { authorId: authorParam } : {}),
+      ...(idParam ? { id: UUID_PATTERN.test(idParam) ? idParam : "00000000-0000-0000-0000-000000000000" } : {}),
       ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };
     const [candidates, searches, viewer] = await Promise.all([
@@ -80,7 +83,7 @@ export async function GET(request: NextRequest) {
           author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, locationId: true, status: true, specialties: true, location: { select: { name: true } } } } } },
           likes: session ? { where: { userId: session.id }, select: { userId: true } } : false,
           _count: { select: { likes: true, comments: true } },
-          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true, stock: true, isService: true, isAvailable: true } },
+          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true, stock: true, isService: true, isAvailable: true, slug: true, optionNames: true } },
           location: { select: { slug: true, name: true } },
           savedBy: session && homeView ? { where: { userId: session.id }, select: { id: true } } : false,
         },
@@ -108,6 +111,8 @@ export async function GET(request: NextRequest) {
         stock: post.relatedProduct.stock,
         isService: post.relatedProduct.isService,
         isAvailable: post.relatedProduct.isAvailable,
+        slug: post.relatedProduct.slug,
+        hasOptions: post.relatedProduct.optionNames.length > 0,
       } : post.productSnapshot;
       return {
         id: post.id,

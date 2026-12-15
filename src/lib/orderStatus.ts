@@ -66,6 +66,9 @@ const LEGACY_STATUS_MAP: Record<string, OrderStatus> = {
   // Prisma rows misclassify every order as "order_placed".
   OrderPlaced: "order_placed",
   Approved: "approved",
+  // The redesign adds a "ready for pickup" step (Phase 3). Until the screens
+  // know it, read it as the step it replaces so nothing shows an unknown status.
+  ReadyForPickup: "approved",
   AgentAssigned: "agent_assigned",
   DeliveryInProgress: "delivery_in_progress",
   Delivered: "delivered",

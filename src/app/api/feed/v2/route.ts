@@ -118,7 +118,8 @@ export async function GET(request: NextRequest) {
         },
         locationId: post.location?.slug || post.locationId,
         likes: post._count.likes,
-        likedBy: post.likes.length && session ? [session.id] : [],
+        // Likes are only loaded for a signed-in viewer.
+        likedBy: post.likes?.length && session ? [session.id] : [],
         comments: [],
         commentsCount: post._count.comments,
         shares: post.shares,

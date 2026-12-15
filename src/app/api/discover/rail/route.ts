@@ -47,6 +47,8 @@ export async function GET(request: NextRequest) {
       });
       markets = rows
         .map((row) => ({ name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: hoursStatus(row.hours) }))
+        // A market with no shops yet has nothing to show a buyer.
+        .filter((market) => market.shopCount > 0)
         // The visitor's own market first, then the busiest.
         .sort((a, b) => Number(b.slug === viewer?.location) - Number(a.slug === viewer?.location) || b.shopCount - a.shopCount || a.name.localeCompare(b.name))
         .slice(0, 3);

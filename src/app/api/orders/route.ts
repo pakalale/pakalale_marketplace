@@ -5,19 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 import { getShopAvailability } from "@/lib/shopAvailability";
-import { recordShopActivityEvent } from "@/lib/shopActivity";
 import { getSessionUser } from "@/lib/session";
 import { emitOrderStatusChanged, emitPickupLocationUpdated } from "@/lib/orderRealtime";
 import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/lib/pickupProximity";
 import { cancelDelivery } from "@/lib/delivery";
 import { bookOrderCourier } from "@/lib/delivery/booking";
 import { DELIVERY_INTEGRATION_ENABLED } from "@/lib/delivery/config";
-import {
-  DEFAULT_ORIGIN,
-  addressHash,
-  mockDropoff,
-  verifyQuote,
-} from "@/lib/delivery/pricing";
 import {
   canCancelOrder,
   isOrderStatus,
@@ -59,6 +52,7 @@ const PAYMENT_TO_API = {
   Cash: "cash",
   MtnMomo: "mtn_momo",
   ZamtelKwacha: "zamtel_kwacha",
+  MobileMoney: "mobile_money",
 } as const;
 const ESCROW_TO_API = { Held: "held", Released: "released", Refunded: "refunded", Cash: "cash", None: "none" } as const;
 const ORDER_INCLUDE = {
@@ -88,19 +82,6 @@ const notSignedIn = () => NextResponse.json({ error: "Please sign in" }, { statu
 const forbidden = () => NextResponse.json({ error: "You cannot access this order" }, { status: 403 });
 const transitionError = "That step is not available for this order any more";
 
-function isValidOrderLine(line: unknown): line is { productId: string; quantity: number } {
-  if (typeof line !== "object" || line === null || !("productId" in line) || !("quantity" in line)) {
-    return false;
-  }
-  return (
-    typeof line.productId === "string" &&
-    UUID_PATTERN.test(line.productId) &&
-    typeof line.quantity === "number" &&
-    Number.isInteger(line.quantity) &&
-    line.quantity >= 1
-  );
-}
-
 function validCoords(value: unknown): value is { lat: number; lng: number; accuracy?: number } {
   if (!value || typeof value !== "object") return false;
   const point = value as { lat?: unknown; lng?: unknown; accuracy?: unknown };
@@ -117,10 +98,6 @@ function validCoords(value: unknown): value is { lat: number; lng: number; accur
       point.accuracy >= 0
     ))
   );
-}
-
-function usesUnavailableAirtelDelivery(deliveryMethod: unknown, paymentMethod: unknown) {
-  return deliveryMethod === "yango" || paymentMethod === "airtel_money";
 }
 
 function trackingUrl(token: string | null) {
@@ -201,12 +178,18 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     commissionRate: order.commissionRate === null ? undefined : Number(order.commissionRate),
     locationSlug: order.locationSlug,
     customerPhone: order.customerPhone,
+    customerName: order.customerName,
     deliveryAddress: order.deliveryAddress,
     notes: order.notes,
     adminNotes: order.adminNotes,
     cancellationReason: order.cancellationReason,
     cancelledAt: order.cancelledAt || order.delivery?.cancelledAt || undefined,
     saleRecordedAt: order.saleRecordedAt,
+    confirmBy: order.confirmBy,
+    confirmedAt: order.confirmedAt,
+    readyAt: order.readyAt,
+    // A calendar day (YYYY-MM-DD), not a moment.
+    collectBy: order.collectBy ? order.collectBy.toISOString().slice(0, 10) : null,
     reservationExpiresAt: order.reservationExpiresAt,
     customerLocation: order.customerLocationLat === null || order.customerLocationLng === null
       ? undefined
@@ -231,6 +214,8 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
       price: Number(item.unitPrice),
       unitPrice: Number(item.unitPrice),
       productName: item.productName,
+      variantId: item.variantId,
+      variantLabel: item.variantLabel,
     })),
     deliveryAgent,
     delivery,
@@ -297,6 +282,9 @@ export async function GET(request: NextRequest) {
     const statusParam = searchParams.get("status");
     if (statusParam && statusParam !== "all" && isOrderStatus(statusParam)) where.status = STATUS_TO_DB[statusParam];
     if (singleId) where.id = singleId;
+    // The "Order placed" page reads the orders one checkout made.
+    const someIds = (searchParams.get("ids") ?? "").split(",").filter((id) => UUID_PATTERN.test(id)).slice(0, 20);
+    if (!singleId && someIds.length) where.id = { in: someIds };
 
     const sortParam = searchParams.get("sort") || "createdAt";
     const sortField = (["createdAt", "updatedAt", "total", "status"] as const).includes(sortParam as "createdAt" | "updatedAt" | "total" | "status")
@@ -334,226 +322,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Create order
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getSessionUser(request);
-    if (!session) return notSignedIn();
-    if (session.role !== "customer") return forbidden();
-    const body = await request.json();
-    const deliveryMethod = body.deliveryMethod as "yango" | "pickup";
-    const paymentMethod = body.paymentMethod;
-    const subtotalInput = Number(body.subtotal ?? body.total);
-    const deliveryAddress = typeof body.deliveryAddress === "string" ? body.deliveryAddress.trim().slice(0, 500) : "";
-    const inputLines: unknown[] = Array.isArray(body.items) ? body.items : [];
-    if (usesUnavailableAirtelDelivery(deliveryMethod, paymentMethod) || !DELIVERY_INTEGRATION_ENABLED && deliveryMethod !== "pickup") {
-      return NextResponse.json(
-        { error: "Yango delivery is unavailable until payment verification is configured", code: "PAYMENT_NOT_CONFIGURED" },
-        { status: 409 }
-      );
-    }
-    const validInputLines = inputLines.filter(isValidOrderLine);
-    if (
-      typeof body.shopId !== "string" || !UUID_PATTERN.test(body.shopId) || !inputLines.length || validInputLines.length !== inputLines.length
-      || !["yango", "pickup"].includes(deliveryMethod) || !["airtel_money", "cash"].includes(paymentMethod)
-      || (deliveryMethod === "pickup" ? paymentMethod !== "cash" : paymentMethod !== "airtel_money")
-      || !Number.isFinite(subtotalInput) || !body.customerPhone || typeof body.customerPhone !== "string" || !body.customerPhone.trim() 
-      || (deliveryMethod === "yango" && !deliveryAddress)
-    ) return NextResponse.json({ error: "Invalid order details" }, { status: 400 });
-
-    const quantities = new Map<string, number>();
-    for (const line of validInputLines) {
-      quantities.set(line.productId, (quantities.get(line.productId) || 0) + line.quantity);
-    }
-    const shop = await prisma.shop.findUnique({
-      where: { id: body.shopId },
-      include: { location: { select: { slug: true } } },
-    });
-    if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
-    const productIds = [...quantities.keys()];
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds }, shopId: shop.id },
-      select: { id: true, name: true, price: true, stock: true, isAvailable: true },
-    });
-    const byId = new Map(products.map((product) => [product.id, product]));
-
-    // Server-side enforcement: a shop whose subscription has expired (or is
-    // in its notice period) cannot accept new orders.
-    const shopAvailability = await getShopAvailability(shop.id);
-    if (!shopAvailability || !shopAvailability.trading) {
-      for (const productId of productIds) {
-        void recordShopActivityEvent({ eventType: "checkout_attempt", productId, customerId: session.id, source: "direct_link" });
-      }
-      return NextResponse.json(
-        { error: "This shop is temporarily unavailable. Orders cannot be created for a shop whose subscription has expired.", code: "SHOP_UNAVAILABLE" },
-        { status: 409 }
-      );
-    }
-
-    let quote: ReturnType<typeof verifyQuote> = null;
-    if (deliveryMethod === "yango") {
-      quote = verifyQuote(body.deliveryQuoteId);
-      if (!quote || quote.shopId !== shop.id || quote.provider !== "yango" || quote.addr !== addressHash(deliveryAddress)) {
-        return NextResponse.json({ error: "The delivery price has expired. Refresh it and try again.", code: "DELIVERY_QUOTE_EXPIRED" }, { status: 409 });
-      }
-    }
-
-    const promotionPosts = await prisma.feedPost.findMany({
-      where: { relatedShopId: shop.id, relatedProductId: { in: productIds }, isPromotion: true },
-      orderBy: { createdAt: "desc" },
-      select: { relatedProductId: true, productSnapshot: true },
-    });
-    const promotionPrices = new Map<string, number>();
-    for (const post of promotionPosts) {
-      const snapshot = post.productSnapshot;
-      if (!post.relatedProductId || promotionPrices.has(post.relatedProductId) || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) continue;
-      const price = Number((snapshot as Record<string, unknown>).price);
-      const originalPrice = Number((snapshot as Record<string, unknown>).originalPrice);
-      if (price > 0 && originalPrice > price) promotionPrices.set(post.relatedProductId, price);
-    }
-    const lineItems: Array<{ productId: string; productName: string; quantity: number; unitPrice: number }> = [];
-    const problems: string[] = [];
-    let serverSubtotalCents = 0;
-    for (const [productId, quantity] of quantities) {
-      const product = byId.get(productId);
-      if (!product || !product.isAvailable) {
-        problems.push(`${product?.name || "A product"} is no longer available`);
-        continue;
-      }
-      if (product.stock < quantity) {
-        problems.push(`Only ${product.stock} of ${product.name} left`);
-        continue;
-      }
-      const currentPrice = Number(product.price);
-      const promotionPrice = promotionPrices.get(productId);
-      const unitPrice = promotionPrice && promotionPrice < currentPrice ? promotionPrice : currentPrice;
-      lineItems.push({ productId, productName: product.name, quantity, unitPrice });
-      serverSubtotalCents += Math.round(unitPrice * 100) * quantity;
-    }
-    const current = products.map((product) => ({
-      productId: product.id,
-      price: promotionPrices.get(product.id) && promotionPrices.get(product.id)! < Number(product.price) ? promotionPrices.get(product.id) : Number(product.price),
-      stock: product.stock,
-      isAvailable: product.isAvailable,
-    }));
-    if (problems.length) return NextResponse.json({ error: problems.join(". "), current }, { status: 409 });
-    if (serverSubtotalCents !== Math.round(subtotalInput * 100)) {
-      return NextResponse.json({ error: "Prices have changed. Please review your order and try again.", current }, { status: 409 });
-    }
-
-    const subtotal = serverSubtotalCents / 100;
-    const deliveryFee = quote?.fee ?? 0;
-    const total = subtotal + deliveryFee;
-    const pickup = shop.latitude !== null && shop.longitude !== null ? { lat: shop.latitude, lng: shop.longitude } : DEFAULT_ORIGIN;
-    const dropoff = quote ? mockDropoff(pickup, quote.distanceKm, deliveryAddress) : undefined;
-    const escrowReference = `esc_${crypto.randomUUID().replace(/-/g, "").slice(-10)}`;
-    const config = await prisma.platformConfig.findUnique({ where: { key: "default" }, select: { commissionRate: true } });
-    const commissionRate = config ? Number(config.commissionRate) : 0;
-    const commissionAmount = Math.round(subtotal * commissionRate * 100) / 100;
-
-    const order = await prisma.$transaction(async (tx) => {
-      for (const item of lineItems) {
-        const product = byId.get(item.productId)!;
-        const changed = await tx.product.updateMany({
-          where: { id: item.productId, shopId: shop.id, isAvailable: true, stock: { gte: item.quantity } },
-          data: {
-            stock: { decrement: item.quantity },
-            ...(product.stock === item.quantity ? { isAvailable: false } : {}),
-          },
-        });
-        if (changed.count !== 1) throw new Error("checkout_inventory_conflict");
-      }
-      return tx.order.create({
-        data: {
-          customerId: session.id,
-          shopId: shop.id,
-          status: "OrderPlaced",
-          deliveryMethod: deliveryMethod === "pickup" ? "Pickup" : "Yango",
-          subtotal,
-          deliveryFee,
-          total,
-          paymentMethod: paymentMethod === "cash" ? "Cash" : "AirtelMoney",
-          commissionRate,
-          commissionAmount,
-          locationId: shop.locationId,
-          locationSlug: shop.location?.slug,
-          customerPhone: body.customerPhone.trim().slice(0, 40),
-          deliveryAddress: deliveryAddress || null,
-          notes: typeof body.notes === "string" ? body.notes.slice(0, 1000) : null,
-          items: { create: lineItems },
-          ...(quote ? {
-            delivery: { create: {
-              provider: "Yango",
-              quoteId: body.deliveryQuoteId,
-              stage: "quoted",
-              fee: quote.fee,
-              distanceKm: quote.distanceKm,
-              etaMinutes: quote.etaMinutes,
-              currency: "ZMW",
-              pickupLat: pickup.lat,
-              pickupLng: pickup.lng,
-              dropoffLat: dropoff?.lat,
-              dropoffLng: dropoff?.lng,
-              isMock: !process.env.YANGO_DELIVERY_TOKEN,
-            } },
-          } : {}),
-          escrow: { create: {
-            status: deliveryMethod === "pickup" ? "Cash" : "Held",
-            amount: total,
-            goodsAmount: subtotal,
-            deliveryFee,
-            reference: escrowReference,
-            ...(deliveryMethod === "pickup" ? {} : { heldAt: new Date() }),
-          } },
-        },
-        include: ORDER_INCLUDE,
-      });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-
-    const orderRef = `#${order.id.slice(-6).toUpperCase()}`;
-    emitOrderStatusChanged({
-      orderId: order.id,
-      customerId: session.id,
-      shopOwnerId: shop.ownerId,
-      status: "order_placed",
-      deliveryMethod: deliveryMethod === "pickup" ? "pickup" : "yango",
-      actorId: session.id,
-    });
-    const customer = await prisma.user.findUnique({ where: { id: session.id }, select: { firstName: true, lastName: true } });
-    const customerName = [customer?.firstName, customer?.lastName].filter(Boolean).join(" ") || "Customer";
-    const orderKind = deliveryMethod === "pickup" ? "pickup" : "delivery";
-    const paymentNote = deliveryMethod === "pickup" ? "Payment is cash on collection." : `K${total.toLocaleString()} will be released when you confirm receipt.`;
-    await Promise.all([
-      createNotification({
-        userId: shop.ownerId,
-        type: "order",
-        title: `New order ${orderRef}`,
-        message: `${customerName} (${body.customerPhone.trim()}) placed a ${orderKind} order worth K${total.toLocaleString()}. ${paymentNote} Confirm it to ${deliveryMethod === "pickup" ? "prepare it for collection" : "book a Yango courier"}.`,
-        // No phone number on the lock screen.
-        pushMessage: `${customerName} placed a ${orderKind} order worth K${total.toLocaleString()}. Tap to confirm it.`,
-        actionUrl: "/shop/orders",
-        relatedId: order.id,
-      }),
-      createNotification({
-        userId: session.id,
-        type: "order",
-        title: `Order placed ${orderRef}`,
-        message: `${shop.name} has received your ${orderKind} order worth K${total.toLocaleString()}. ${deliveryMethod === "pickup" ? "Pay cash when you collect it." : "Your payment will be released when you confirm delivery."} You will be notified when the shop confirms.`,
-        actionUrl: "/customer/orders",
-        relatedId: order.id,
-      }),
-    ]).catch((error) => console.error("Order placed notifications failed:", error));
-
-    invalidateCache("analytics:");
-    return NextResponse.json({ order: await serializeOrder(order, "customer") }, { status: 201 });
-  } catch (error) {
-    if (error instanceof Error && error.message === "checkout_inventory_conflict") {
-      return NextResponse.json({ error: "Stock changed during checkout. Refresh your cart and try again." }, { status: 409 });
-    }
-    console.error("Orders POST error:", error);
-    return NextResponse.json({ error: "Failed to create order" }, { status: 500 });
-  }
-}
+// Orders are placed through POST /api/checkout (one order per shop, all or none).
 
 // Transition input type
 interface TransitionInput {
@@ -692,7 +461,11 @@ export async function PUT(request: NextRequest) {
         refunded = refund.count === 1;
         const restock = await tx.order.updateMany({ where: { id: existing.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: now } });
         if (restock.count === 1) {
-          for (const item of existing.items) await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
+          for (const item of existing.items) {
+            await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
+            // The chosen size or colour goes back too (checkout took it from the version).
+            if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
+          }
         }
       }
       if (next === "completed") {

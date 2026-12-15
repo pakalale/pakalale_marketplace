@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/checkout", destination: "/customer/checkout", permanent: false },
+      // One cart for visitors and customers (Phase 3).
+      { source: "/customer/cart", destination: "/cart", permanent: false },
       // Redesign: the public feed is the home page now.
       { source: "/feed", destination: "/", permanent: false },
       // Markets and storefronts are public now. A market link that named a shop

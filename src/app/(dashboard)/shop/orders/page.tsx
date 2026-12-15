@@ -44,6 +44,8 @@ interface OrderLine {
   quantity: number;
   price: number;
   productId: string | { id?: string; name?: string };
+  /** The size or colour the buyer chose ("Brown · 40"). */
+  variantLabel?: string | null;
 }
 
 interface OrderReview {
@@ -65,6 +67,7 @@ interface ShopOrder {
   paymentMethod?: string;
   deliveryMethod?: string;
   customerPhone?: string;
+  customerName?: string | null;
   deliveryAddress?: string;
   notes?: string;
   createdAt: string;
@@ -120,7 +123,8 @@ function customerFields(customer: ShopOrder["customerId"]) {
 }
 
 function itemName(item: OrderLine) {
-  return typeof item.productId === "string" ? "Product" : item.productId.name || "Product";
+  const name = typeof item.productId === "string" ? "Product" : item.productId.name || "Product";
+  return item.variantLabel ? `${name} (${item.variantLabel})` : name;
 }
 
 const deliveryLabel: Record<string, string> = {
@@ -462,6 +466,7 @@ export default function ShopOrdersPage() {
                         )}
                       </div>
                     </div>
+                    {order.customerName && <p className="text-xs text-muted-foreground">Collecting: {order.customerName}</p>}
                     {order.customerPhone && <p className="text-xs text-muted-foreground">Phone: {order.customerPhone}</p>}
                     <ul className="divide-y divide-border border-y border-border">
                       {order.items.map((line, index) => (
@@ -486,7 +491,7 @@ export default function ShopOrdersPage() {
                     </div>
                     <div className="grid gap-2 text-xs sm:grid-cols-2">
                       <p className="flex items-center gap-2 text-muted-foreground"><Truck className="h-4 w-4 text-brand" />{deliveryLabel[order.deliveryMethod || ""] || "Delivery details to be arranged"}</p>
-                      <p className="flex items-center gap-2 text-muted-foreground"><Wallet className="h-4 w-4 text-brand" />{order.paymentMethod === "airtel_money" ? "Airtel Money · escrow" : "Cash on pickup"}</p>
+                      <p className="flex items-center gap-2 text-muted-foreground"><Wallet className="h-4 w-4 text-brand" />{order.paymentMethod === "airtel_money" ? "Airtel Money · escrow" : order.paymentMethod === "mobile_money" ? "Mobile money at pickup" : "Cash on pickup"}</p>
                     </div>
                     {order.deliveryAddress && <p className="text-xs text-muted-foreground">Deliver to: {order.deliveryAddress}</p>}
                     {order.notes && <p className="text-xs text-muted-foreground">Note: {order.notes}</p>}

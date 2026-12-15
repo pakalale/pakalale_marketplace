@@ -25,7 +25,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
   const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "there" : "there";
 
   const phoneActions = signedIn ? (
-    <CartButton signedIn />
+    <CartButton />
   ) : (
     <Link href="/login" className="flex h-11 items-center px-3 text-body-sm font-semibold text-ink-brand">
       Sign in

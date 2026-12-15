@@ -56,7 +56,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
   const mobileNavItems = [
     navItems[0],
     navItems[1],
-    { id: "cart", label: "Cart", icon: ShoppingCart, href: "/customer/cart", count: cartCount },
+    { id: "cart", label: "Cart", icon: ShoppingCart, href: "/cart", count: cartCount },
     { id: "saved", label: "Saved items", icon: Heart, href: "/customer/saved", count: savedCount },
     ...navItems.slice(2),
   ];
@@ -151,7 +151,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
           </button>
           <button
             type="button"
-            onClick={() => router.push("/customer/cart")}
+            onClick={() => router.push("/cart")}
             aria-label={`Cart${mounted && cartCount ? `, ${cartCount} items` : ""}`}
             aria-current={activeTab === "cart" ? "page" : undefined}
             className="relative flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

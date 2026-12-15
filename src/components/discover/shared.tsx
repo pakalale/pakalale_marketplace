@@ -49,7 +49,6 @@ export function InnerBars({
   /** Replaces the phone bar's search and cart buttons (Markets shows its map button there). */
   phoneActions?: ReactNode;
 }) {
-  const signedIn = useSignedInCustomer();
   return (
     <>
       <TopBar
@@ -59,7 +58,7 @@ export function InnerBars({
           phoneActions ?? (
             <>
               {phoneSearch && <IconButton icon={Icons.search} label="Search" href="/search" />}
-              <CartButton signedIn={signedIn} />
+              <CartButton />
             </>
           )
         }

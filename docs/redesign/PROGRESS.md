@@ -12,8 +12,9 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
 | 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
-| 2d Product page, quick view, post | redesign-02d-product | #14 | in review |
-| 3 Buying | redesign-03-buying | | to do |
+| 2d Product page, quick view, post | redesign-02d-product | #14 | merged |
+| 3a Cart, checkout, order placed | redesign-03-buying | #15 | in review |
+| 3b My orders, order details, cancel, report, review | | | to do |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
@@ -118,9 +119,29 @@ Shop owners and admins can't open the public storefront yet (the discovery pages
 
 Not carried over: the comment Dislike button (dislikes stay in the database; question 4). Products have no "Condition" field, so the details table leaves it out.
 
+## Phase 3: Buying
+
+Phase 3 has 26 screens, so it ships in two parts: 3a (cart, checkout, order placed) and 3b (My orders, order details, cancel, report, review).
+
+Migration `20261215190000_order_line_variants` (Davy said yes on 15 Dec; applied the same day): order lines carry the chosen size or colour, orders keep the name of who collects, and "mobile money" is a payment choice. Nothing was removed. An order placed from a preview with mobile money won't open on the live site until the redesign ships (test data only).
+
+### 3a Cart, checkout and order placed
+- [x] One cart for everyone at `/cart` (visitors and customers): a card per shop ("Pickup 1 of 2", subtotal), photo, size and colour, stock, "K950 each", quantity, remove with Undo; summary with items, pickups ("2 shops at Town Center"), Collect at the shop, total; Checkout pinned on phones; delivery coming soon (Yango) on desktop
+- [x] The cart is checked against today's prices and stock when it opens, when lines change and when you come back to the tab (B5). Changes are applied and said on the line ("We changed it from 2 to 1", "The price changed from K1,000"), with "2 items changed since you added them" on top. Sold-out sizes stay in the cart, greyed, with "Choose another size" (the new size replaces the old line); lines that can't be bought say why and are "Not included"
+- [x] Empty cart: Browse markets, and "You looked at these" (products this browser opened lately)
+- [x] Visitors fill the cart and are asked to sign in at Checkout; they come back to checkout (question 12)
+- [x] Checkout (`/customer/checkout`): Collect at the shop ("Free. Both shops are at Town Center.") or Delivery (coming soon); pickup cards with address, today's hours and items; when you'll collect (the next 3 days every shop is open, "Today, by 17:00" while there's time; closed days can't be picked, B4); your name and phone (+260, network shown, "Enter all 9 digits, like 97 123 4567."); Cash or Mobile money at pickup, Pay now online coming soon; note for the shops; summary; "Place 2 orders" pinned on phones, "Place 2 orders · K…" on desktop
+- [x] Placing is one request for all shops, all or none: prices and stock are checked again, stock is taken per size and colour, promotion prices are charged (question 13), each order gets a 1-hour confirm-by time (correction 1) and the collect day. If anything changed, nothing is placed and the buyer goes back to the cart, which explains what changed
+- [x] Order placed (`/customer/checkout/placed`): "Orders sent to 2 shops", each order with "Awaiting shop", what happens next (sent, each shop confirms within about an hour, we tell you it's ready, you collect and pay on the day you chose), See my orders, Keep shopping
+- [x] Cancelling an order puts the size or colour back in stock too; the shop's current orders page shows the size, who is collecting and mobile money
+- [x] Old links: `/customer/cart` → `/cart`; `/checkout` → `/customer/checkout` (unchanged)
+
+Not carried over: the old checkout's Yango delivery step (address and courier price) isn't in the new checkout. Delivery is switched off, so buyers can't reach it today; it has to be rebuilt before delivery is switched on (BACKEND_TODO B43). "Terms" in the checkout's small print is plain text until the Terms page exists (Phase 7). The order page itself comes in 3b; until then links to one order open My orders.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
-- Until Phase 3 ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` everywhere (`src/lib/orderStatus.ts`).
+- Until Phase 3b ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` in the orders API. The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1).
+- The customer area's layout sends anyone with no saved login in the browser to `/login`, even when their session cookie is still good (CLAUDE.md says the cookie restores it; it doesn't). Phase 6 (accounts) should restore it.
 
 ## Decisions (15 Dec 2026)
 - **Hosting: Vercel.** Every pushed branch and pull request gets a Vercel preview, so no Netlify steps are needed. Each phase is reviewed on its pull request's Vercel preview.

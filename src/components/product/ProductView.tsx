@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { OptionPicker, useOptionChoice } from "./OptionPicker";
 import type { ProductDetail } from "./types";
+import { useRecentlyViewed } from "@/store/recentlyViewedStore";
 import { useAddToCart } from "./useAddToCart";
 
 /** Phones: swipe through the photos, with a 1/4 count and dots. */
@@ -274,10 +275,13 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   const max = p.isService ? undefined : Math.max(1, stock);
   const buying = canBuy && !detail.isOwner;
 
-  // Count the view once per page, as the old product window did.
+  // Count the view once per page, as the old product window did, and
+  // remember it for the empty cart's "You looked at these".
+  const remember = useRecentlyViewed((s) => s.viewed);
   useEffect(() => {
     fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "product_view", targetId: p.id, source: "direct" }) }).catch(() => {});
-  }, [p.id]);
+    remember(p.id);
+  }, [p.id, remember]);
 
   // The phone bar shows the name once the page heading has scrolled under it.
   useEffect(() => {

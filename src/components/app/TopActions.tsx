@@ -17,7 +17,8 @@ export function SearchLink({ placeholder, value }: { placeholder: string; value?
   );
 }
 
-export function CartButton({ signedIn }: { signedIn: boolean }) {
+/** The cart icon with its count; one cart page for visitors and customers. */
+export function CartButton() {
   const mounted = useHydrated();
   const cart = useCartStore((s) => cartItemCount(s.items));
   const count = mounted ? cart : 0;
@@ -26,7 +27,7 @@ export function CartButton({ signedIn }: { signedIn: boolean }) {
       icon={Icons.cart}
       label={count ? `Cart, ${count} items` : "Cart"}
       count={count}
-      href={signedIn ? "/customer/cart" : "/cart"}
+      href="/cart"
     />
   );
 }
@@ -39,13 +40,13 @@ export function DesktopActions({ signedIn, showCart = signedIn }: { signedIn: bo
     return (
       <>
         <IconButton icon={Icons.notifications} label="Notifications" dot={mounted && unread > 0} href="/customer/notifications" />
-        {showCart && <CartButton signedIn />}
+        {showCart && <CartButton />}
       </>
     );
   }
   return (
     <>
-      {showCart && <CartButton signedIn={false} />}
+      {showCart && <CartButton />}
       <Link href="/login" className="flex h-10 items-center px-3 text-body-sm font-semibold text-ink-brand">
         Sign in
       </Link>

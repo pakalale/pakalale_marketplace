@@ -20,6 +20,10 @@ import {
   Receipt,
   Activity,
   UserMinus,
+  Eye,
+  EyeOff,
+  Check,
+  Minus,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,7 +32,12 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store/authStore";
-import { ADMIN_ROLE_LABELS, hasAdminPermission } from "@/lib/adminPermissions";
+import {
+  ADMIN_ROLE_LABELS,
+  hasAdminPermission,
+  type AdminPermission,
+  type AdminSubRole,
+} from "@/lib/adminPermissions";
 import { formatTimeAgo } from "@/lib/formatTime";
 
 interface UserData {
@@ -138,7 +147,20 @@ function AdminUsersContent() {
     adminRole: "support_admin",
   });
   const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [revealedPhones, setRevealedPhones] = useState<Record<string, boolean>>({});
+  const [showRoleMatrix, setShowRoleMatrix] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+
+  const maskPhone = (phone: string) => {
+    const clean = phone.trim();
+    if (clean.length <= 6) return clean;
+    return `${clean.slice(0, 4)} *** ${clean.slice(-4)}`;
+  };
+
+  const togglePhoneReveal = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setRevealedPhones((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const buildParams = useCallback(() => {
     const params = new URLSearchParams({ page: String(page), limit: "20" });
@@ -300,6 +322,14 @@ function AdminUsersContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowRoleMatrix((prev) => !prev)}
+          >
+            <Shield className="h-3.5 w-3.5 mr-1.5 text-brand" />
+            {showRoleMatrix ? "Hide Role Matrix" : "Role Permissions"}
+          </Button>
           {isSuperAdmin && (
             <Button size="sm" onClick={() => setAddAdminOpen(true)}>
               <UserPlus className="h-3.5 w-3.5 mr-1.5" />
@@ -343,6 +373,73 @@ function AdminUsersContent() {
             </button>
           ))}
         </div>
+      )}
+
+      {(showRoleMatrix || roleFilter === "admin") && (
+        <Card className="bg-card border-border">
+          <CardContent className="p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold">What each admin role can do</h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Access is enforced server-side on every admin API route
+                </p>
+              </div>
+              {roleFilter !== "admin" && (
+                <button
+                  type="button"
+                  onClick={() => setShowRoleMatrix(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Close
+                </button>
+              )}
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-muted/60 text-muted-foreground">
+                    <th className="px-3 py-2 text-left font-medium">Capability</th>
+                    {(["super_admin", "verification_officer", "finance_admin", "support_admin"] as AdminSubRole[]).map((r) => (
+                      <th key={r} className="px-3 py-2 text-center font-medium whitespace-nowrap">
+                        {ADMIN_ROLE_LABELS[r]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(
+                    [
+                      { label: "Verify / suspend shops", perm: "shops:write" },
+                      { label: "Manage transactions & refunds", perm: "transactions:write" },
+                      { label: "View & export revenue reports", perm: "revenue:read" },
+                      { label: "Suspend / reactivate users", perm: "users:write" },
+                      { label: "Add / remove admins & roles", perm: "users:roles" },
+                      { label: "Launch / edit market locations", perm: "locations:write" },
+                      { label: "View immutable audit logs", perm: "logs:read" },
+                    ] as Array<{ label: string; perm: AdminPermission }>
+                  ).map((row) => (
+                    <tr key={row.perm} className="hover:bg-muted/40">
+                      <td className="px-3 py-2 font-medium">{row.label}</td>
+                      {(["super_admin", "verification_officer", "finance_admin", "support_admin"] as AdminSubRole[]).map((r) => {
+                        const allowed = hasAdminPermission(r, row.perm);
+                        return (
+                          <td key={r} className="px-3 py-2 text-center">
+                            {allowed ? (
+                              <Check className="h-3.5 w-3.5 text-success mx-auto" aria-label="Allowed" />
+                            ) : (
+                              <Minus className="h-3.5 w-3.5 text-muted-foreground/40 mx-auto" aria-label="Not allowed" />
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Search & Filters */}
@@ -476,9 +573,23 @@ function AdminUsersContent() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {isShopOwner ? `Owner: ${u.firstName} ${u.lastName} · ` : ""}
-                        {u.email} {u.phone ? `· ${u.phone}` : ""} · ID: {u.id.slice(-8)}
+                      <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1.5 flex-wrap">
+                        <span>{isShopOwner ? `Owner: ${u.firstName} ${u.lastName} · ` : ""}{u.email}</span>
+                        {u.phone && (
+                          <span className="inline-flex items-center gap-1">
+                            · {revealedPhones[u.id] ? u.phone : maskPhone(u.phone)}
+                            <button
+                              type="button"
+                              onClick={(e) => togglePhoneReveal(e, u.id)}
+                              aria-label={revealedPhones[u.id] ? "Hide full phone number" : "Show full phone number"}
+                              className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium text-brand hover:bg-muted"
+                            >
+                              {revealedPhones[u.id] ? <EyeOff className="h-2.5 w-2.5" /> : <Eye className="h-2.5 w-2.5" />}
+                              {revealedPhones[u.id] ? "Hide" : "Show"}
+                            </button>
+                          </span>
+                        )}
+                        <span>· ID: {u.id.slice(-8)}</span>
                       </p>
                       <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
                         {u.location && <span>{u.location}</span>}
@@ -579,7 +690,22 @@ function AdminUsersContent() {
               </div>
               <div className="p-2 bg-muted/50 rounded-lg">
                 <p className="text-[10px] text-muted-foreground">Phone</p>
-                <p className="font-medium truncate">{selectedUser.phone || "Not set"}</p>
+                {selectedUser.phone ? (
+                  <div className="flex items-center gap-1">
+                    <p className="font-medium truncate">
+                      {revealedPhones[selectedUser.id] ? selectedUser.phone : maskPhone(selectedUser.phone)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => togglePhoneReveal(e, selectedUser.id)}
+                      className="text-[10px] font-semibold text-brand hover:underline shrink-0"
+                    >
+                      {revealedPhones[selectedUser.id] ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="font-medium truncate">Not set</p>
+                )}
               </div>
               <div className="p-2 bg-muted/50 rounded-lg">
                 <p className="text-[10px] text-muted-foreground">Tracked Active Time</p>

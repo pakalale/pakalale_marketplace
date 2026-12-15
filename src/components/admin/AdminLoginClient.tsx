@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, Shield } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, Shield, Sun, Moon } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import BrandLogo from "@/components/BrandLogo";
 import { homeForRole } from "@/lib/authRedirect";
 import type { LoginCredentials } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export default function AdminLoginClient() {
   const [success, setSuccess] = useState("");
   const router = useRouter();
   const { user, isAuthenticated, login, logout } = useAuthStore();
+  const { theme, toggleTheme } = useTheme();
 
   const {
     register,
@@ -112,19 +114,29 @@ export default function AdminLoginClient() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-primary/5">
+    <div className="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-primary/5">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-muted transition-colors"
+      >
+        {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-primary" /> : <Moon className="h-3.5 w-3.5 text-brand" />}
+        {theme === "dark" ? "Light" : "Dark"}
+      </button>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Image src="/logo.png" alt="Pakalale Market" className="h-12 w-auto object-contain shrink-0" width={1536} height={1024} priority />
-          </Link>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-brand">
-            <Shield className="h-3.5 w-3.5" />
-            Admin Portal
+          <div className="mb-4 inline-flex items-center gap-2">
+            <Link href="/" aria-label="Pakalale Market home" className="inline-flex items-center">
+              <BrandLogo className="h-11" priority />
+            </Link>
+            <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">
+              Admin
+            </span>
           </div>
-          <h1 className="text-xl font-bold mt-3">Administrator Sign In</h1>
+          <h1 className="text-xl font-bold mt-2">Sign in to admin</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Restricted access for authorized administrators only
+            For the Pakalale team only. Every action here is recorded.
           </p>
         </div>
 

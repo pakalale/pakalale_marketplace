@@ -19,6 +19,7 @@ export const themeInitScript = `
     var theme = stored === "dark" ? "dark" : "light";
     var root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
+    root.dataset.theme = theme;
     root.style.colorScheme = theme;
   } catch (e) {}
 })();

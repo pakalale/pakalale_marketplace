@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { ScrollText, Search, Loader2, Download } from "lucide-react";
+import { ScrollText, Search, Loader2, Download, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,6 +78,37 @@ export default function AdminLogsPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-2 rounded-xl border border-info/25 bg-info-soft px-3.5 py-2.5 text-xs">
+        <ShieldCheck className="h-4 w-4 text-info shrink-0" />
+        <span>
+          Every administrative action is recorded permanently with the responsible admin and exact timestamp.
+        </span>
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {[
+          { value: "all", label: "Everything" },
+          { value: "shop", label: "Shops & Papers" },
+          { value: "user", label: "Users & Roles" },
+          { value: "order", label: "Transactions" },
+          { value: "location", label: "Locations" },
+          { value: "settings", label: "Settings" },
+        ].map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            onClick={() => { setTargetType(tab.value); setPage(1); }}
+            className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors ${
+              targetType === tab.value
+                ? "bg-primary text-primary-foreground font-semibold"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-col sm:flex-row gap-2.5">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -88,18 +119,6 @@ export default function AdminLogsPage() {
             className="pl-9"
           />
         </div>
-        <select
-          value={targetType}
-          onChange={(e) => { setTargetType(e.target.value); setPage(1); }}
-          className="h-9 rounded-md border border-input bg-background px-3 text-xs"
-        >
-          <option value="all">All Categories</option>
-          <option value="shop">Shops</option>
-          <option value="user">Users &amp; Admins</option>
-          <option value="order">Transactions</option>
-          <option value="location">Locations</option>
-          <option value="settings">Settings</option>
-        </select>
       </div>
 
       {loading ? (

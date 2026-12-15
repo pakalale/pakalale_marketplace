@@ -17,6 +17,8 @@ import {
   MapPin,
   ArrowRight,
   ScrollText,
+  ChevronRight,
+  AlertTriangle,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -214,39 +216,117 @@ export default function AdminDashboard() {
     { role: "admin", label: "Admins" },
   ];
 
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = adminUser?.firstName || "Admin";
+
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">Platform Dashboard</h1>
-          <p className="text-xs text-muted-foreground">
-            Central overview of Pakalale Marketplace performance, operations, and growth
+          <h1 className="text-2xl font-bold tracking-tight">
+            {greeting}, {firstName}
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Here&apos;s what needs the team today across Pakalale Marketplace.
           </p>
         </div>
 
         {/* Quick Actions */}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/shops?status=pending")}>
-            <Clock className="h-3.5 w-3.5 mr-1 text-orange-500" />
+            <Clock className="h-3.5 w-3.5 mr-1 text-warning" />
             Review Shops ({stats.pendingShops})
           </Button>
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/locations")}>
             <MapPin className="h-3.5 w-3.5 mr-1 text-brand" />
-            Lusaka Locations
+            Locations
           </Button>
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/transactions")}>
-            <Receipt className="h-3.5 w-3.5 mr-1 text-emerald-500" />
+            <Receipt className="h-3.5 w-3.5 mr-1 text-success" />
             Transactions
           </Button>
           <Button size="sm" variant="outline" onClick={() => router.push("/admin/users")}>
-            <Users className="h-3.5 w-3.5 mr-1 text-blue-500" />
-            Users
+            <Users className="h-3.5 w-3.5 mr-1 text-info" />
+            Users &amp; Roles
           </Button>
         </div>
       </div>
 
-      {/* KPI Grid */}
+      {/* Attention Queue Strip (inspired by Admin Design) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <Link
+          href="/admin/shops?status=pending"
+          className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Card className="h-full bg-card border-border transition-colors hover:border-primary/40">
+            <CardContent className="p-4 flex items-center gap-3">
+              <span className="h-10 w-10 rounded-xl bg-warning-soft text-warning flex items-center justify-center shrink-0">
+                <Store className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Shops to verify</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold tabular-nums">{stats.pendingShops}</span>
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {stats.verifiedShops} verified
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link
+          href="/admin/transactions?status=pending"
+          className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Card className="h-full bg-card border-border transition-colors hover:border-primary/40">
+            <CardContent className="p-4 flex items-center gap-3">
+              <span className="h-10 w-10 rounded-xl bg-info-soft text-info flex items-center justify-center shrink-0">
+                <Clock className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Pending transactions</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold tabular-nums">{stats.pendingTransactions}</span>
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    awaiting settlement
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link
+          href="/admin/transactions?status=failed"
+          className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Card className="h-full bg-card border-border transition-colors hover:border-primary/40">
+            <CardContent className="p-4 flex items-center gap-3">
+              <span className="h-10 w-10 rounded-xl bg-danger-soft text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Failed / Refunded</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold tabular-nums">
+                    {stats.failedTransactions + stats.refundedTransactions}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {stats.failedTransactions} failed · {stats.refundedTransactions} refunded
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            </CardContent>
+          </Card>
+        </Link>
+
         <button
           type="button"
           onClick={() => document.getElementById("currently-online")?.scrollIntoView({ behavior: "smooth" })}
@@ -254,19 +334,28 @@ export default function AdminDashboard() {
           aria-label={`Jump to currently online users, ${onlineUserCount}`}
         >
           <Card title="Unique signed-in users with an active Socket.IO connection" className="h-full bg-card border-border transition-colors hover:border-primary/40">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Online Now</span>
-                <Users className="h-4 w-4 text-emerald-500" />
+            <CardContent className="p-4 flex items-center gap-3">
+              <span className="h-10 w-10 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
+                <Users className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">Online Now</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold tabular-nums">{onlineUserCount.toLocaleString()}</span>
+                  <span className="text-[11px] text-success flex items-center gap-1 truncate">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                    Live
+                  </span>
+                </div>
               </div>
-              <p className="text-2xl font-bold">{onlineUserCount.toLocaleString()}</p>
-              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Live connected users
-              </p>
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
             </CardContent>
           </Card>
         </button>
+      </div>
+
+      {/* Platform KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {statCards.map((card) => (
           <Link
             key={card.label}
@@ -279,7 +368,7 @@ export default function AdminDashboard() {
                   <span className="text-xs font-medium text-muted-foreground">{card.label}</span>
                   <card.icon className={`h-4 w-4 ${card.color}`} />
                 </div>
-                <p className="text-2xl font-bold">{card.value}</p>
+                <p className="text-2xl font-bold tabular-nums">{card.value}</p>
                 <p className="text-[11px] text-muted-foreground mt-1">{card.sub}</p>
               </CardContent>
             </Card>

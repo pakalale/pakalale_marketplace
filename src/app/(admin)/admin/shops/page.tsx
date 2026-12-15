@@ -22,6 +22,8 @@ import {
   Ban,
   RotateCcw,
   History,
+  ChevronRight,
+  ShieldCheck,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -115,7 +117,7 @@ function AdminShopsContent() {
   const [statusFilter, setStatusFilter] = useState<string>(
     searchParams.get("status") || "pending"
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -123,6 +125,7 @@ function AdminShopsContent() {
   const [actionNote, setActionNote] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [docViewer, setDocViewer] = useState<{ label: string; url: string; rawUrl: string; shopId: string } | null>(null);
+  const [reviewChecklist, setReviewChecklist] = useState<Record<string, boolean>>({});
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
@@ -280,7 +283,7 @@ function AdminShopsContent() {
               <Card
                 key={shop.id}
                 className="bg-card border-border hover:border-primary/30 transition-colors cursor-pointer"
-                onClick={() => { setSelectedShop(shop); setActionNote(""); }}
+                onClick={() => { setSelectedShop(shop); setActionNote(""); setReviewChecklist({}); }}
               >
                 <CardContent className="p-3.5">
                   <div className="flex items-start gap-3">
@@ -368,6 +371,35 @@ function AdminShopsContent() {
             </div>
 
             <div className="p-4 space-y-4">
+              {shops.length > 1 && (
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border text-xs">
+                  <span className="text-muted-foreground">
+                    Queue item{" "}
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {Math.max(1, shops.findIndex((s) => s.id === selectedShop.id) + 1)}
+                    </span>{" "}
+                    of <span className="tabular-nums">{shops.length}</span>
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2.5 text-[11px]"
+                    onClick={() => {
+                      const idx = shops.findIndex((s) => s.id === selectedShop.id);
+                      const nextShop = shops[(idx + 1) % shops.length];
+                      if (nextShop) {
+                        setSelectedShop(nextShop);
+                        setActionNote("");
+                        setReviewChecklist({});
+                      }
+                    }}
+                  >
+                    Skip to next <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                  </Button>
+                </div>
+              )}
+
               {/* Shop Info */}
               <div className="flex items-center gap-3">
                 <Avatar className="h-14 w-14">
@@ -405,6 +437,10 @@ function AdminShopsContent() {
                   <FileText className="h-4 w-4 text-brand" />
                   Submitted Verification Documents
                 </h3>
+                <div className="mb-2 flex items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-[11px] text-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-info" />
+                  <span>Viewing submitted registration and ID documents is recorded in the admin audit log.</span>
+                </div>
                 {selectedShop.verificationDocuments ? (
                   <div className="space-y-2">
                     {selectedShop.verificationDocuments.businessLicense && (
@@ -470,6 +506,35 @@ function AdminShopsContent() {
                 <div className="p-3 bg-destructive/5 border border-destructive/20 rounded-lg">
                   <p className="text-[10px] font-medium text-destructive mb-1">Suspension Reason</p>
                   <p className="text-xs text-destructive">{selectedShop.suspendedReason}</p>
+                </div>
+              )}
+
+              {/* Verification Review Checklist (inspired by Admin Verification Design) */}
+              {canWrite && (selectedShop.status === "pending" || selectedShop.status === "rejected") && (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
+                  <p className="text-xs font-semibold">Check each one before approving</p>
+                  <div className="space-y-1.5">
+                    {[
+                      { id: "owner", label: "Name on National ID matches the shop owner name" },
+                      { id: "docs", label: "Business license, tax certificate & ID photos are clear and readable" },
+                      { id: "location", label: "Physical shop address / market location matches details" },
+                      { id: "contact", label: "Contact phone number and email are valid" },
+                    ].map((item) => (
+                      <label key={item.id} className="flex items-center gap-2 text-[11px] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(reviewChecklist[item.id])}
+                          onChange={(e) =>
+                            setReviewChecklist((prev) => ({ ...prev, [item.id]: e.target.checked }))
+                          }
+                          className="h-3.5 w-3.5 rounded border-border"
+                        />
+                        <span className={reviewChecklist[item.id] ? "text-foreground" : "text-muted-foreground"}>
+                          {item.label}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               )}
 

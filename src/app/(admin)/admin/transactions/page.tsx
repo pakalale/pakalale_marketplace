@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   Receipt,
@@ -12,6 +13,7 @@ import {
   XCircle,
   RotateCcw,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,14 +119,20 @@ interface Summary {
   };
 }
 
-export default function AdminTransactionsPage() {
+function AdminTransactionsContent() {
   const { user } = useAuthStore();
+  const searchParams = useSearchParams();
   const canWrite = hasAdminPermission(user?.adminRole, "transactions:write");
+  const initialStatus = searchParams.get("status");
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const [statusFilter, setStatusFilter] = useState(
+    initialStatus === "successful" || initialStatus === "pending" || initialStatus === "failed" || initialStatus === "refunded"
+      ? initialStatus
+      : "all"
+  );
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -133,6 +141,7 @@ export default function AdminTransactionsPage() {
   const [selected, setSelected] = useState<TransactionRow | null>(null);
   const [note, setNote] = useState("");
   const [acting, setActing] = useState(false);
+  const [overduePendingCount, setOverduePendingCount] = useState(0);
   const [reloadTick, setReloadTick] = useState(0);
 
   const buildParams = useCallback(() => {
@@ -154,7 +163,16 @@ export default function AdminTransactionsPage() {
       })
       .then((data) => {
         if (!active) return;
-        setTransactions(data.transactions || []);
+        const rows: TransactionRow[] = data.transactions || [];
+        const now = Date.now();
+        setTransactions(rows);
+        setOverduePendingCount(
+          rows.filter(
+            (tx) =>
+              tx.status === "pending" &&
+              now - new Date(tx.transactionAt || tx.createdAt).getTime() > 3_600_000
+          ).length
+        );
         setSummary(data.summary || null);
         setTotalPages(data.totalPages || 1);
       })
@@ -261,6 +279,31 @@ export default function AdminTransactionsPage() {
             <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><RotateCcw className="h-3 w-3 text-purple-500" /> Refunded</p><p className="text-lg font-bold text-purple-600">{summary.refundedCount}</p></CardContent></Card>
           </div>
         </>
+      )}
+
+      {overduePendingCount > 0 && statusFilter !== "pending" && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-foreground">
+                {overduePendingCount} pending {overduePendingCount === 1 ? "transaction has" : "transactions have"} waited over 1 hour
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Review stuck or unconfirmed orders to follow up with the shop or buyer.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => { setStatusFilter("pending"); setPage(1); }}
+            className="shrink-0"
+          >
+            View pending
+          </Button>
+        </div>
       )}
 
       {/* Search & Filters */}
@@ -563,5 +606,19 @@ export default function AdminTransactionsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminTransactionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+        </div>
+      }
+    >
+      <AdminTransactionsContent />
+    </Suspense>
   );
 }

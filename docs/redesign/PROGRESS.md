@@ -17,7 +17,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | merged |
 | 4a Messages and chat | redesign-04a-messages | #17 | merged |
 | 4b Notifications and saved | redesign-04b-notifications | #18 | merged |
-| 4c Looking for | redesign-04c-looking | | in review |
+| 4c Looking for | redesign-04c-looking | #19 | in review |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |

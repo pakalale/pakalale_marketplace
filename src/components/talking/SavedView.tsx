@@ -133,7 +133,8 @@ export function SavedView() {
   const posts = (data?.posts ?? []).filter((p) => !removedPosts.includes(p.id));
 
   const setTab = (t: Tab) => router.replace(t === "products" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
-  const count = (n: number | undefined) => (n === undefined || (signedIn && !data) ? "" : ` (${n})`);
+  // Counts once they're known and not zero; the empty design shows plain tab names.
+  const count = (n: number | undefined) => (!n || (signedIn && !data) ? "" : ` (${n})`);
 
   const removePost = async (id: string) => {
     setRemovedPosts((r) => [...r, id]);

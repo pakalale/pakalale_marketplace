@@ -1,5 +1,6 @@
 "use client";
 
+import { useSavedSync } from "@/store/wishlistStore";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -76,12 +77,14 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const orders = useOrderStore((s) => s.activeOrderCount);
   const notifications = useNotificationStore((s) => s.unreadCount);
   useCountPolling(role === "customer" ? user?.id : undefined);
+  // Hearts follow the account: merge this browser's once, then show the account's.
+  useSavedSync();
   // A product or a post pins its own buttons (Add to cart, Write a comment)
   // where the bottom nav would be, as the design shows; so do the cart and
-  // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list.
+  // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list; Notifications and Saved open with a back arrow too.
   const pathname = usePathname();
   const focused =
-    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout");
+    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout");
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

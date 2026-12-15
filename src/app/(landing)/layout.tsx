@@ -103,9 +103,11 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   }
 
   const isHome = pathname === "/";
+  // Redesigned pages bring their own top bars.
+  const ownBars = isHome || pathname === "/saved";
   return (
     <AppFrame role="guest">
-      {!isHome && <GuestBars />}
+      {!ownBars && <GuestBars />}
       {children}
       {!isHome && <Footer />}
     </AppFrame>

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +7,7 @@ import { redactContactInfoFromText } from "@/lib/shopAvailability";
 import { recordShopActivityEvent } from "@/lib/shopActivity";
 import { getSessionUser } from "@/lib/session";
 import { productSlug } from "@/lib/productLink";
+import { alertSavers } from "@/lib/savedProducts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRODUCT_INCLUDE = {
@@ -273,6 +274,8 @@ export async function PUT(request: NextRequest) {
     if (body.attributes !== undefined) data.attributes = serializeInputJson(body.attributes);
 
     const product = await prisma.product.update({ where: { id: existing.id }, data, include: PRODUCT_INCLUDE });
+    // Cheaper or back on the shelf: tell the people who saved it, after the reply.
+    after(() => alertSavers(product, existing, product));
     return NextResponse.json({ product: serializeProduct(product) });
   } catch (error) {
     console.error("Products PUT error:", error);

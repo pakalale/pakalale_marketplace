@@ -3,31 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 import { getCached, setCache } from "@/lib/cache";
-
-const LUSAKA_TZ = "Africa/Lusaka";
-
-/** Minutes since midnight in Lusaka, whatever the server's own time zone. */
-function lusakaMinutes(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: LUSAKA_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return get("hour") * 60 + get("minute");
-}
-
-/**
- * Market hours are free text today ("08:00 - 18:00"). When they read as one
- * opening and closing time, say "Open now" or "Closes 18:00"; otherwise say
- * nothing rather than guess.
- */
-function hoursStatus(hours: string): string | null {
-  const m = hours.match(/(\d{1,2})[:.h](\d{2})\s*[-–to]+\s*(\d{1,2})[:.h](\d{2})/i);
-  if (!m) return null;
-  const open = Number(m[1]) * 60 + Number(m[2]);
-  const close = Number(m[3]) * 60 + Number(m[4]);
-  const now = lusakaMinutes();
-  if (now < open || now >= close) return "Closed now";
-  if (close - now <= 120) return `Closes ${m[3].padStart(2, "0")}:${m[4]}`;
-  return "Open now";
-}
+import { marketHours } from "@/lib/openingHours";
 
 /**
  * The home page's right rail: markets near the visitor, and (signed in) a few
@@ -46,7 +22,7 @@ export async function GET(request: NextRequest) {
         select: { name: true, slug: true, image: true, hours: true, _count: { select: { shops: { where: { status: { in: ["Verified", "Pending"] } } } } } },
       });
       markets = rows
-        .map((row) => ({ name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: hoursStatus(row.hours) }))
+        .map((row) => ({ name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: marketHours(row.hours).status?.label ?? null }))
         // A market with no shops yet has nothing to show a buyer.
         .filter((market) => market.shopCount > 0)
         // The visitor's own market first, then the busiest.

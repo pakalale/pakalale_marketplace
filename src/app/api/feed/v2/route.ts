@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
     // view=home is the redesigned home feed: everyone's posts, Looking for
     // included, with the extra fields the new cards need.
     const homeView = searchParams.get("view") === "home";
+    const newestFirst = searchParams.get("sort") === "new";
     const requestedPage = Number.parseInt(searchParams.get("page") || "1", 10);
     const requestedLimit = Number.parseInt(searchParams.get("limit") || "20", 10);
     const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
@@ -85,6 +86,7 @@ export async function GET(request: NextRequest) {
       ? new Set((await prisma.shopFollow.findMany({ where: { userId: session.id }, select: { shopId: true } })).map((f) => f.shopId))
       : new Set<string>();
     const interests = searches.map((entry) => entry.query);
+    // Ranked for the home feed; a storefront's or market's own list (sort=new) reads newest first.
     const scored = candidates.map((post) => {
       const shop = post.author.shops[0];
       const authorName = post.author.role === "ShopOwner" ? shop?.name : `${post.author.firstName} ${post.author.lastName}`.trim();
@@ -135,7 +137,7 @@ export async function GET(request: NextRequest) {
         updatedAt: post.updatedAt,
         score: scorePost({ ...post, locationSlug: post.location?.slug, followed: Boolean(shop && followedShops.has(shop.id)) }, interests, viewer?.location),
       };
-    }).sort((a, b) => b.score - a.score);
+    }).sort((a, b) => (newestFirst ? b.createdAt.getTime() - a.createdAt.getTime() : b.score - a.score));
     const total = await prisma.feedPost.count({ where });
     const pagePosts = scored.slice((page - 1) * limit, page * limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
     return NextResponse.json({ posts: pagePosts, total, page, totalPages: Math.ceil(total / limit) });

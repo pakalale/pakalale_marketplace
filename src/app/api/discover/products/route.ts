@@ -49,6 +49,8 @@ export async function GET(request: NextRequest) {
     const q = (params.get("q") ?? "").trim().toLowerCase().slice(0, 80);
     const words = searchWords(q);
     const categorySlug = params.get("category");
+    // One shop's products (its storefront).
+    const shopId = params.get("shop");
     const markets = (params.get("markets") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const min = num(params.get("min"));
     const max = num(params.get("max"));
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest) {
     const where: Prisma.ProductWhereInput = {
       isAvailable: true,
       shop: { ...LIVE_SHOP, ...(verified ? { status: "Verified" } : {}) },
+      ...(shopId && /^[0-9a-f-]{36}$/i.test(shopId) ? { shopId } : {}),
       // Deals filter by category after counting deals per category (below), so
       // the chips keep every category with deals while one is picked.
       ...(category && !dealsOnly ? { categoryId: { in: category.ids } } : {}),

@@ -13,8 +13,8 @@ export async function notifyShopInterestCustomers(shopId: string) {
   });
   const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { name: true, ownerId: true, location: { select: { slug: true } } } });
   if (!shop) return;
-  // A shop is shown on its market's page, or on the owner's profile if it has no market.
-  const shopUrl = shop.location ? `/customer/locations/${shop.location.slug}?shopId=${shopId}` : `/customer/profile/${shop.ownerId}`;
+  // Every shop has a public storefront now, with or without a market.
+  const shopUrl = `/s/${shopId}`;
   for (const interest of interests) {
     if (interest.notifiedAt) continue;
     const product = interest.productId
@@ -27,7 +27,7 @@ export async function notifyShopInterestCustomers(shopId: string) {
       message: interest.productId && product
         ? `The product "${product.name}" is available again on ${shop.name}.`
         : `The shop ${shop.name} is available again.`,
-      actionUrl: shop.location && interest.productId ? `${shopUrl}&productId=${interest.productId}` : shopUrl,
+      actionUrl: shopUrl,
       relatedId: interest.id,
     });
   }

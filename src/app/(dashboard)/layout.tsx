@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useGlobalSocket } from "@/hooks/useGlobalSocket";
-import BottomNav from "@/components/BottomNav";
 import AccountSidebar from "@/components/dashboard/AccountSidebar";
+import { AppFrame } from "@/components/app/AppFrame";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
@@ -84,19 +84,18 @@ export default function DashboardLayout({
     );
   }
 
-  // Customers and shop owners share the desktop sidebar; below lg they keep
-  // their existing top bars and bottom tab navigation.
-  const hasSidebar = isCustomer || isShop;
+  // Customers use the redesigned frame (Phase 2). Shop owners keep the old
+  // sidebar until their pages are redesigned in Phase 5.
+  if (isCustomer) {
+    return <AppFrame role="customer">{children}</AppFrame>;
+  }
 
   return (
     <div className="min-h-screen bg-background">
-      {hasSidebar && <AccountSidebar variant={isShop ? "shop" : "customer"} />}
-      <div className={cn("min-h-screen", hasSidebar && "lg:pl-64")}>
-        <main className={isCustomer ? "pb-16 sm:pb-0" : ""}>
-          {children}
-        </main>
+      {isShop && <AccountSidebar variant="shop" />}
+      <div className={cn("min-h-screen", isShop && "lg:pl-64")}>
+        <main>{children}</main>
       </div>
-      {isCustomer && <BottomNav />}
     </div>
   );
 }

@@ -15,8 +15,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 2d Product page, quick view, post | redesign-02d-product | #14 | merged |
 | 3a Cart, checkout, order placed | redesign-03-buying | #15 | merged |
 | 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | merged |
-| 4a Messages and chat | redesign-04a-messages | #17 | in review |
-| 4b Notifications and saved | redesign-04b-notifications | | to do |
+| 4a Messages and chat | redesign-04a-messages | #17 | merged |
+| 4b Notifications and saved | redesign-04b-notifications | | in review |
 | 4c Looking for | redesign-04c-looking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
@@ -196,10 +196,34 @@ Not carried over (Davy to confirm):
 - "Usually replies within 1 hour" waits for the shop response time (B41, question 14).
 - A conversation shows its newest 300 messages.
 
+### 4b Notifications and Saved
+Migration `20261215230000_notification_saved` (Davy said yes on 15 Dec; applied the same day): saved-product alerts get their own notification type. It only adds a value.
+
+- [x] Notifications (`/customer/notifications`): All / Orders / Messages / Saved, grouped Today, This week, Earlier, each with an icon and tint for its kind (ready, confirmed, cancelled, reply, price drop, review, shop), the time (09:15 today, then the weekday) and an unread dot. Opening one marks it read; Mark all read clears them. Settings link at the foot ("push" only: no SMS, question 7)
+- [x] Unread replies from shops show as "SUPPERTECH replied" with the message. They come from the chats, not a second copy, stay unread until the chat is opened, and count on the Messages badge, not this one
+- [x] Empty: "You're all caught up"; a filter with nothing says what shows there
+- [x] Saved (`/customer/saved`, and `/saved` for guests): Products, Shops and Posts tabs with counts (kept in `?tab=`), and desktop shows the shops you follow under the products
+  - Products: the card grid with hearts and +, "We tell you when a saved item drops in price or comes back in stock"; unhearting removes the card
+  - Shops you follow: Following / Follow, "New posts from shops you follow show first in your feed" (B11)
+  - Posts: saved posts with the bookmark to remove them (no design; built like the shop rows) (B38)
+  - Empty: "Nothing saved yet" with Browse deals; empty Shops and Posts tabs say how to fill them
+  - Guests: hearts saved on this phone, with "Sign in to keep them"; Shops and Posts ask them to sign in
+- [x] Saved products are kept on the account now (B12). The heart still answers at once; signed-in buyers' hearts also go to the server. The first sign-in on a phone adds that phone's hearts to the account; after that the account's list is shown, and signing out takes it off the phone
+- [x] When a shop lowers the price of something you saved below what it was when you saved it, or it comes back in stock, you get a notification (at most one a day per product) with a link to the product
+- [x] Notifications and Saved open with a back arrow on phones and hide the bottom bar, as the designs show
+
+Not carried over (Davy to confirm):
+- Notifications marked themselves all read when you opened the page. Now each one is read when you open it, or with Mark all read, as the design shows.
+- Deleting a single notification (the bin on each row).
+- The old page's shortcut cards (Messages, Locations, "Explore products").
+- The quick view on the old Saved page: cards open the product page, as everywhere else.
+- Price-drop alerts don't yet come from a promotion starting; they come from the shop changing the price. Promotions are created in Phase 5, which should call the same alert.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
 - Buyers' chats read `/api/chat/<id>` (`src/lib/chatThreads.ts`); the list and sending still use `/api/chat`. `emitOrderStatusChanged` in `src/lib/orderRealtime.ts` also writes the order step into the chat, so any new place that changes an order's step gets the line by calling it.
+- `alertSavers` in `src/lib/savedProducts.ts` sends the saved-item alerts; the product edit route calls it. Anything else that lowers a price or restocks (promotions in Phase 5, stock top-ups) should call it too.
 - Checkout no longer reports an error when something after the orders are saved fails (a notification, realtime). Before, the buyer was told to try again and could place the same orders twice.
 - An admin who also owns a shop types the buyer's pickup code at their own shop like any owner; only an admin settling another shop's order skips it.
 - The customer area's layout sends anyone with no saved login in the browser to `/login`, even when their session cookie is still good (CLAUDE.md says the cookie restores it; it doesn't). Phase 6 (accounts) should restore it.

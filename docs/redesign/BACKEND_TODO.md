@@ -18,8 +18,8 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | done (2d): page, API, meta tags, slug on new products; existing products filled by migration `20261215170000_product_slugs` (applied 15 Dec) |
 | B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | shown on Deals and home (2b); checkout charges promo prices from the promotions table (3a); shops create them in 5, admins in 8 |
 | B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | seeded and used by search, tiles and category pages (2b); admin management in 8 |
-| B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | follow API and feed order done (2a); Saved tab in Phase 4 |
-| B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | tables ready |
+| B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | done: follow API and feed order (2a); Saved → Shops tab (4b) |
+| B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | done (4b): kept on the account; alerts when the shop edits price or stock. Promotions starting should call `alertSavers` too (Phase 5) |
 | B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | done (4a): chats pin the order or product they were opened from; order steps become lines; product, order and location cards |
 | B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | tables ready |
 | B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | to do |
@@ -45,7 +45,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | done (2b): also skips half-typed words |
 | B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |
-| B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | save API done (2a); Posts tab in Phase 4 |
+| B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | done: save API (2a); Saved → Posts tab (4b) |
 | B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); product page and quick view choice, cart line with variant done (2d); checkout takes and cancelling restores stock per variant (3a, migration `20261215190000_order_line_variants`); product form 5 |
 | B40 | Featured posts: a shop features one product post; it rides at the top of nearby feeds for 48 hours; one at a time, once every 7 days, free for now | 2, 5 | Schema, API | Medium | column and feed ranking ready (2a); compose and limits in Phase 5 |
 | B41 | Shop response time ("Replies in about 1 hour") from how fast shops answer chats | 2, 5 | API (job or on read) | Low | to do |

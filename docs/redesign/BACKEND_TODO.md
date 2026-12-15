@@ -13,11 +13,11 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | tables ready |
 | B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | tables ready |
 | B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | to do |
-| B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | feed done (2a); cards and search with 2b |
+| B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | done (feed 2a; cards and search 2b) |
 | B7 | Report a problem (buyer → order/shop), admin reports queue and decisions | 3, 8 | Schema, API | Medium | tables ready |
 | B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | tables ready |
-| B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | tables ready |
-| B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | tables ready |
+| B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | shown on Deals and home (2b); checkout honours promo prices in 3; shops create them in 5, admins in 8 |
+| B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | seeded and used by search, tiles and category pages (2b); admin management in 8 |
 | B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | follow API and feed order done (2a); Saved tab in Phase 4 |
 | B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | tables ready |
 | B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | tables ready |
@@ -42,7 +42,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B32 | Disputes | 8 | Schema, API, Ask | — | tables ready (reports with kind = dispute) |
 | B33 | Broadcasts (push now, SMS later) | 8 | API, Ext (SMS) | — | tables ready |
 | B34 | Verification papers kept private, deleted 90 days after a decision; reasons for rejection | 5, 8 | Cloudinary private delivery, job | Medium | to do |
-| B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | to do |
+| B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | done (2b): also skips half-typed words |
 | B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |
 | B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | save API done (2a); Posts tab in Phase 4 |

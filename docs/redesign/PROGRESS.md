@@ -10,7 +10,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 1a Database tables | redesign-01-schema | #9 | merged |
 | 1 Foundations | redesign-01-foundations | #10 | merged |
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
-| 2b Search, category, deals | redesign-02b-search | | to do |
+| 2b Search, category, deals | redesign-02b-search | #12 | in review |
 | 2c Markets, market page, storefront | redesign-02c-markets | | to do |
 | 2d Product page, quick view, post | redesign-02d-product | | to do |
 | 3 Buying | redesign-03-buying | | to do |
@@ -75,6 +75,20 @@ Not carried over from the old customer dashboard: the "Complete your profile" ca
 
 Shop owners keep the old frame and `/shop/feed` until Phase 5 (Owner home has its own design).
 
+### 2b Search, category and deals
+- [x] One search page for everyone (`/search`): recent searches (account history when signed in, this browser otherwise, each removable), Popular this week, category tiles; results in Products / Shops / Markets tabs, Follow on shop results
+- [x] Filters in the URL so a filtered page can be shared and Back works: desktop panel (market with counts, price, in stock, verified shops, on sale), phone chips plus a filter sheet that says "Show N products", sort menu
+- [x] Category page (`/c/<slug>`): subcategory chips, breadcrumb, "N products · N shops", 404 for unknown categories
+- [x] Deals (`/deals`): live admin banner, "N deals end today", chips for Ending soon, categories that have deals and Near me (your market, when it has deals); "Ending soon" sorts by end time; end times read "Ends today / tomorrow / Fri / 12 Dec"
+- [x] Live admin banner also at the top of the home feed (correction 3)
+- [x] Empty search offers "Post Looking for" and shorter searches; Deals with no deals shows only its empty state
+- [x] Old links: `/customer/search` → `/search`; the old home's department links (`/?category=Electronics`…) → their category page; other `/?category=` names search for the name
+- [x] Product cards open the current product window until the product page arrives in 2d
+
+Not carried over: the old customer search page's "request this product" form; "Post Looking for" replaces it and still records the demand signal. Search results no longer show a separate shop-name match list above products; shops have their own tab.
+
+Needs the category seed migration (`20261215150000_seed_categories`) on the shared database before categories show anywhere.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - Until Phase 3 ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` everywhere (`src/lib/orderStatus.ts`).
@@ -105,6 +119,9 @@ Shop owners keep the old frame and `/shop/feed` until Phase 5 (Owner home has it
 
 ## Questions raised in Phase 2a
 12. **Logged-out Add.** The design asks visitors to sign in before adding to the cart, while today's site lets them fill a cart first. I followed the design: Add opens the sign-in sheet and adds the item once they're in. Anything already in a visitor's cart stays there. OK?
+
+## Questions raised in Phase 2b
+13. **Promotion prices at checkout.** Deals show the promotion price, but checkout still charges `products.price`. No shop can create a promotion yet (that's Phase 5), so nobody can hit this today. I'll make checkout honour running promotions in Phase 3. OK?
 
 ## Backend to do
 See `BACKEND_TODO.md`.

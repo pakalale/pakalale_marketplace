@@ -17,7 +17,6 @@ function accountPageFor(role: string | undefined, pathname: string) {
   if (role === "shop_owner") return "/shop/feed";
   if (pathname === "/cart") return "/customer/cart";
   if (pathname === "/saved") return "/customer/saved";
-  if (pathname === "/search") return "/customer/search";
   return "/customer";
 }
 

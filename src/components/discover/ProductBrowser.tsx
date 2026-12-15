@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -57,6 +58,8 @@ interface ProductBrowserProps {
   filterChips?: boolean;
   /** Shown when nothing matches and no filter is on. */
   empty: ReactNode;
+  /** Hide the summary, sort and filter chips while there is nothing at all to browse. */
+  bareWhenEmpty?: boolean;
   onResult?: (result: BrowseResult) => void;
 }
 
@@ -122,7 +125,8 @@ function PriceFields({ draft, setDraft, onCommit }: { draft: Filters; setDraft: 
       <div className="flex items-center gap-2">
         <TextField
           label="Lowest price"
-          className="flex-1 [&_label]:sr-only"
+          className="min-w-0 flex-1 [&_input]:w-full [&_input]:min-w-0 [&_label]:sr-only"
+          fieldClassName="min-w-0"
           prefix="K"
           inputMode="decimal"
           placeholder="Min"
@@ -134,7 +138,8 @@ function PriceFields({ draft, setDraft, onCommit }: { draft: Filters; setDraft: 
         <span className="text-body-sm text-ink-muted">to</span>
         <TextField
           label="Highest price"
-          className="flex-1 [&_label]:sr-only"
+          className="min-w-0 flex-1 [&_input]:w-full [&_input]:min-w-0 [&_label]:sr-only"
+          fieldClassName="min-w-0"
           prefix="K"
           inputMode="decimal"
           placeholder="Max"
@@ -211,7 +216,7 @@ function FilterPanel({ filters, setFilters, markets }: { filters: Filters; setFi
   );
 }
 
-export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, empty, onResult }: ProductBrowserProps) {
+export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, empty, bareWhenEmpty = false, onResult }: ProductBrowserProps) {
   const router = useRouter();
   const { filters, setFilters } = useUrlFilters();
   const signedIn = useAuthStore((s) => s.isAuthenticated && s.user?.role === "customer");
@@ -364,12 +369,13 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
   const count = activeCount(filters);
   const summaryText = result ? summary(result) : null;
   const filtered = count > 0;
+  const bare = bareWhenEmpty && !filtered && !loading && !error && result?.total === 0;
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      {head?.({ summary: summaryText, sort: sortMenu("desktop") })}
+      {head?.({ summary: summaryText, sort: bare ? null : sortMenu("desktop") })}
       {chips}
-      {filterChips && (
+      {filterChips && !bare && (
         <ChipRow label="Filters" className="px-4 lg:hidden">
           <Chip variant="outline" icon={Icons.filters} onClick={openSheet} aria-label={count ? `Filters, ${count} on` : "Filters"}>
             Filters
@@ -387,7 +393,7 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
         </ChipRow>
       )}
 
-      <div className="flex items-center justify-between px-4 lg:hidden">
+      <div className={cn("flex items-center justify-between px-4 lg:hidden", bare && "hidden")}>
         <p className="m-0 text-caption text-ink-muted" aria-live="polite">
           {summaryText ?? " "}
         </p>

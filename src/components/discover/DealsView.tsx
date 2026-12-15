@@ -48,30 +48,40 @@ export function DealsView() {
   };
 
   const allOn = !category && !endingSoon;
+  // No deals anywhere: the design shows only the empty state, without chips.
+  const noDeals = allOn && filters.markets.length === 0 && result?.total === 0;
   const chips = (
     <div className="flex flex-col gap-3">
       <AdminBanner className="mx-4 lg:mx-0" />
-      {result && result.endingToday > 0 && (
-        <EndingTodayBanner count={result.endingToday} onShow={() => go({ endingSoon: true })} />
+      {result && result.endingToday > 0 && <EndingTodayBanner count={result.endingToday} onShow={() => go({ endingSoon: true })} />}
+      {!noDeals && (
+        <ChipRow label="Deal groups" className="px-4 lg:px-0">
+          <Chip selected={allOn} onClick={() => go({})}>
+            All deals
+          </Chip>
+          <Chip selected={endingSoon} onClick={() => go({ endingSoon: !endingSoon, category })}>
+            Ending soon
+          </Chip>
+          {categories.map((c) => (
+            <Chip key={c.slug} selected={category === c.slug} onClick={() => go({ category: category === c.slug ? "" : c.slug, endingSoon })}>
+              {c.name}
+            </Chip>
+          ))}
+          {nearMe && (
+            <Chip
+              selected={nearMeOn}
+              onClick={() =>
+                setFilters({
+                  ...filters,
+                  markets: nearMeOn ? [] : [nearMe.slug],
+                })
+              }
+            >
+              Near me
+            </Chip>
+          )}
+        </ChipRow>
       )}
-      <ChipRow label="Deal groups" className="px-4 lg:px-0">
-        <Chip selected={allOn} onClick={() => go({})}>
-          All deals
-        </Chip>
-        <Chip selected={endingSoon} onClick={() => go({ endingSoon: !endingSoon, category })}>
-          Ending soon
-        </Chip>
-        {categories.map((c) => (
-          <Chip key={c.slug} selected={category === c.slug} onClick={() => go({ category: category === c.slug ? "" : c.slug, endingSoon })}>
-            {c.name}
-          </Chip>
-        ))}
-        {nearMe && (
-          <Chip selected={nearMeOn} onClick={() => setFilters({ ...filters, markets: nearMeOn ? [] : [nearMe.slug] })}>
-            Near me
-          </Chip>
-        )}
-      </ChipRow>
     </div>
   );
 
@@ -83,24 +93,35 @@ export function DealsView() {
           base={{ category: category || undefined, deals: true, endingSoon }}
           sorts={["ending", "newest", "price_asc", "price_desc"]}
           filterChips={false}
+          bareWhenEmpty
           summary={(r) => `${plural(r.total, "deal")} in ${plural(r.marketCount, "market")}`}
           head={({ summary, sort }) => (
             <PageHead
               title="Deals"
-              summary={summary && result && result.endingToday > 0 ? `${summary} · ${result.endingToday} end today` : summary}
+              summary={noDeals ? null : summary && result && result.endingToday > 0 ? `${summary} · ${result.endingToday} end today` : summary}
               action={sort}
             />
           )}
           chips={chips}
           onResult={onResult}
           empty={
-            <EmptyState
-              icon={Icons.deals}
-              title="No deals right now"
-              action={<Button href={signedIn ? "/customer/locations" : "/search"}>Find shops to follow</Button>}
-            >
-              When shops near you run a promotion, it shows up here.
-            </EmptyState>
+            allOn ? (
+              <EmptyState
+                icon={Icons.deals}
+                title="No deals right now"
+                action={<Button href={signedIn ? "/customer/locations" : "/search"}>Find shops to follow</Button>}
+              >
+                When a shop posts a promo, it shows here first. Follow shops to hear about their deals.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={Icons.deals}
+                title={endingSoon ? "Nothing ends soon" : "No deals here right now"}
+                action={<Button onClick={() => go({})}>See all deals</Button>}
+              >
+                Other deals are still running.
+              </EmptyState>
+            )
           }
         />
       </div>
@@ -110,7 +131,16 @@ export function DealsView() {
 
 function EndingTodayBanner({ count, onShow }: { count: number; onShow: () => void }) {
   return (
-    <Banner tone="warning" title={`${plural(count, "deal ends", "deals end")} today`} className="mx-4 lg:mx-0" actions={<Button variant="ghost" size="sm" onClick={onShow}>Show them</Button>}>
+    <Banner
+      tone="warning"
+      title={`${plural(count, "deal ends", "deals end")} today`}
+      className="mx-4 lg:mx-0"
+      actions={
+        <Button variant="ghost" size="sm" onClick={onShow}>
+          Show them
+        </Button>
+      }
+    >
       {null}
     </Banner>
   );

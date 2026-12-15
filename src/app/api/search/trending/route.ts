@@ -30,11 +30,15 @@ export async function GET(request: NextRequest) {
         AND TRIM("query") !~* '^(.)\\1+$'
       GROUP BY LOWER(TRIM("query"))
       ORDER BY count DESC, "lastSearched" DESC
-      LIMIT ${limit}
+      LIMIT ${limit * 2}
     `;
+    // A half-typed word ("came" while typing "cameras") is dropped when the
+    // full word is trending too.
+    const words = trending.map((t) => t.query);
+    const whole = trending.filter((t) => !words.some((w) => w !== t.query && w.startsWith(t.query))).slice(0, limit);
 
     const result = {
-      trending: trending.map((t) => ({
+      trending: whole.map((t) => ({
         query: t.query,
         count: Number(t.count),
         lastSearched: t.lastSearched,

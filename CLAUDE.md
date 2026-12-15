@@ -1,5 +1,9 @@
 @AGENTS.md
 
+## UI redesign in progress
+
+UI redesign in progress. Follow `design/REDESIGN_PLAN.md` and `docs/redesign/PROGRESS.md` (its "Working rules added by Davy" extend the plan: backend work is in scope, and commits carry no co-author trailer). Phase branches come off `redesign`, never `main`.
+
 # Pakalale Marketplace
 
 Local-market trading platform: a public storefront (products, cart, wishlist, checkout), a community feed, buyer–seller chat with "deals", and dashboards for customers, shop owners and admins. Next.js 16 App Router + React 19, Supabase PostgreSQL via Prisma 7, Supabase Realtime for live chat/presence, Cloudinary for media, Tailwind v4 + shadcn (`base-nova` style on `@base-ui/react`).

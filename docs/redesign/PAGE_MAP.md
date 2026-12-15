@@ -1,0 +1,254 @@
+# Page map
+
+One row per design screen from `design/screens/screens.json` (170 screens in 7 groups). "Route and file today" is where that screen's job is done in the app now; "new" means nothing exists yet. Paths under `src/app` drop the route-group folder, so `customer/page.tsx` means `src/app/(dashboard)/customer/page.tsx`.
+
+## Summary
+
+| Group | Screens | Have a page today | New page or state | Needs backend that doesn't exist |
+|---|---|---|---|---|
+| 1 Discovery | 28 | 21 | 7 (Deals, product page, sign-in sheet) | product slugs, deals with end times, admin banner, categories table, follows |
+| 2 Buying | 26 | 15 | 11 (order details route, placed, report) | ready status, pickup code, collect-by date, 1-hour limit, stock/price re-check, reports |
+| 3 Talking | 18 | 14 | 4 (followed shops, Looking-for views) | chat ↔ product/order link, order events in chat, saved items in DB, follows, 7-day Looking-for |
+| 4 Shop owner | 30 | 26 | 4 (My shop hub, handover, walk-in sale) | 1-hour countdown, handover code, walk-in sales, promo end date, services |
+| 5 Accounts | 28 | 18 | 10 (reset, SMS code, shop steps, privacy, delete) | phone sign-in and SMS, password reset, delete with 30 days, shop payment numbers, special hours |
+| 6 Info | 16 | 1 | 15 (all info, legal, 404, error, maintenance) | maintenance switch, content pages, error codes |
+| 7 Admin | 24 | 15 | 9 (2-step, reports, moderation, disputes, categories, deals, broadcasts, content, team) | admin 2FA, roles, reports, disputes, categories, deals/banners, SMS broadcasts, content pages |
+
+Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes partial matches (a modal, a section inside another page).
+
+### 1-discovery Discovery (28 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Home-out-phone` | Home · logged out | phone | `/` · `(landing)/page.tsx` → `landing/Storefront` | Today a product-grid storefront with hero and trust badges. Becomes the shared feed with the welcome banner (correction 7). `/feed` holds today's public feed. |
+| `Home-in-phone` | Home · signed in | phone | `/customer` · `customer/page.tsx`; shop owners `/shop/feed` | Today a dashboard (profile checklist, trending shops). Becomes the same feed as logged out. Followed shops first needs follows (backend). |
+| `Signin-sheet-phone` | Sign-in sheet (logged out, after tapping Add) | phone | new (closest: `landing/GuestAccountPrompt`) | Sheet opened by Add/like/save when logged out; must return to the same place. |
+| `Home-out-desktop` | Home · logged out | desktop | `/` | Sidebar 240 + feed 600 + rail 320. |
+| `Home-in-desktop` | Home · signed in | desktop | `/customer` | Same layout as logged out. |
+| `Search-start-phone` | Search · start | phone | `/customer/search` · `components/SearchOverlay`, `landing/StoreSearch` | Recent and trending searches exist (`search/history`, `search/trending`). Trending must filter junk (spec 11). |
+| `Search-results-phone` | Search · results | phone | `/customer/search` (`api/search/v2`) | Search is under `/customer` today, so logged-out visitors can't use it; needs a public route. |
+| `Filter-sheet-phone` | Search · filters sheet | phone | `/` filters inside `Storefront` (URL params) | Facets come from hard-coded `lib/storeCategories.ts`, not one admin list. |
+| `Search-empty-phone` | Search · no results | phone | `/customer/search` empty state | Offer a Looking-for post from no results. |
+| `Search-results-desktop` | Search · results | desktop | `/customer/search` |  |
+| `Category-phone` | Category | phone | `/?category=` in `Storefront` | No category route today. Needs a category list in the DB (backend). |
+| `Category-desktop` | Category | desktop | `/?category=` |  |
+| `Deals-phone` | Deals | phone | new | No deals model. Products have `originalPrice`/`discount`; promo posts have no end date. Live admin banner on top (correction 3). |
+| `Deals-empty-phone` | Deals · none running | phone | new |  |
+| `Deals-desktop` | Deals | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |
+| `Markets-phone` | Markets | phone | `/customer/locations` | Rename Locations → Markets. Public route needed for logged-out visitors. |
+| `Markets-desktop` | Markets | desktop | `/admin/locations` |  |
+| `Market-phone` | Market page | phone | `/customer/locations/[locationId]` | Show display names, never slugs. |
+| `Market-desktop` | Market page | desktop | `/customer/locations/[locationId]` |  |
+| `Storefront-phone` | Shop storefront | phone | `/customer/profile/[userId]`, `/shop/profile/[userId]`; owner view `/shop/virtual-shop` | Shop page is keyed by owner user id today. A public `/s/<shop>` style route would need a redirect from the old ones. |
+| `Storefront-desktop` | Shop storefront | desktop | same | Follow button needs follows (backend). |
+| `Product-phone` | Product page | phone | new (today `components/ProductDetailModal`) | Product page with its own URL `/p/<slug>` (spec 11). Products have no slug column (backend). |
+| `Product-more-phone` | Product page · scrolled | phone | new | Reviews come from `api/reviews`. |
+| `Quickview-phone` | Quick view sheet (choose size) | phone | `ProductDetailModal` / `ProductPreview` | Choose size: products have free-form `attributes`/`color`, no variants model (question). |
+| `Product-desktop` | Product page | desktop | new |  |
+| `Quickview-desktop` | Quick view dialog (choose size) | desktop | `ProductDetailModal` |  |
+| `Post-phone` | Post with comments | phone | `/post/[postId]` · `post/PostDetailView`, `post/CommentThread` | Likes/dislikes exist; design has thumbs-up like only. |
+| `Post-desktop` | Post with comments | desktop | `/post/[postId]` |  |
+
+### 2-buying Buying (26 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Cart-phone` | Cart · 2 shops | phone | `/cart` (landing) and `/customer/cart`; `landing/CartSheet` | Cart is a Zustand store. Split by shop already matches one-order-per-shop. |
+| `Cart-issue-phone` | Cart · stock changed | phone | new state | Re-check stock and price when the cart opens (backend endpoint). |
+| `Cart-empty-phone` | Cart · empty | phone | `/cart` empty |  |
+| `Cart-desktop` | Cart · 2 shops | desktop | `/cart` |  |
+| `Cart-empty-desktop` | Cart · empty | desktop | `/cart` |  |
+| `Checkout-phone` | Checkout · pickup and contact | phone | `/customer/checkout` · `checkout/CheckoutPage` | Pickup and contact. Collect-by date is new (backend). |
+| `Checkout-pay-phone` | Checkout · payment (scrolled) | phone | `/customer/checkout` | Cash or mobile money at pickup; online "Coming soon". Airtel Money/escrow flow exists today (question). |
+| `Checkout-error-phone` | Checkout · phone number missing | phone | `/customer/checkout` | Phone number missing error. |
+| `Checkout-desktop` | Checkout | desktop | `/customer/checkout` |  |
+| `Placed-phone` | Order placed | phone | new (today redirects after placing) |  |
+| `Placed-desktop` | Order placed | desktop | new |  |
+| `Orders-phone` | My orders · active | phone | `/customer/orders` (filter active) |  |
+| `Orders-past-phone` | My orders · past | phone | `/customer/orders` (filter completed/cancelled) |  |
+| `Orders-empty-phone` | My orders · none yet | phone | `/customer/orders` empty |  |
+| `Orders-desktop` | My orders | desktop | `/customer/orders` |  |
+| `Order-ready-phone` | Order details · ready for pickup | phone | new route `/customer/orders/[orderId]` (today expanded inside the list, `orders/PickupJourney`, `OrderLifecycle`) | Pickup code (backend). There is no "ready" status today. |
+| `Order-awaiting-phone` | Order details · awaiting shop | phone | new route | 1-hour reply countdown (backend). |
+| `Order-completed-phone` | Order details · collected | phone | new route | Review entry point (reviews exist). |
+| `Order-cancelled-phone` | Order details · cancelled by shop | phone | new route | Wording must not mention escrow/couriers (spec 11). |
+| `Order-desktop` | Order details · ready for pickup | desktop | new route |  |
+| `Cancel-sheet-phone` | Cancel order sheet | phone | cancel action in `/customer/orders` | Reason optional; `cancellationReason` exists. |
+| `Report-phone` | Report a problem | phone | new | No reports model (backend). |
+| `Report-sent-phone` | Report sent (toast on order) | phone | new |  |
+| `Review-sheet-phone` | Review sheet | phone | review prompt in `/customer/orders` (`api/reviews`) |  |
+| `Cancel-desktop` | Cancel order dialog | desktop | cancel action in `/customer/orders` |  |
+| `Report-desktop` | Report a problem | desktop | new |  |
+
+### 3-talking Talking (18 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Messages-phone` | Messages | phone | `/customer/chat`, `/shop/chat` (`ChatListSimple`) | Rename Chat → Messages. |
+| `Messages-empty-phone` | Messages · none yet | phone | `/customer/chat` empty |  |
+| `Messages-desktop` | Messages | desktop | `/customer/chat` |  |
+| `Chat-product-phone` | Chat · about a product | phone | `/customer/chat?chatId=` | Chat has no product/order link (backend). Safety line and quick replies are front end. |
+| `Chat-order-phone` | Chat · about an order | phone | `/customer/chat?chatId=` | Pinned order and grey order-event lines need backend. |
+| `Chat-attach-phone` | Chat · attach sheet | phone | `MessageInput` (image, file, voice exist) |  |
+| `Chat-order-desktop` | Chat · about an order | desktop | `/customer/chat` |  |
+| `Notifications-phone` | Notifications | phone | `/customer/notifications`, `/shop/notifications` | Group by Today / This week. |
+| `Notifications-empty-phone` | Notifications · all caught up | phone | `/customer/notifications` empty |  |
+| `Notifications-desktop` | Notifications | desktop | `/customer/notifications` |  |
+| `Saved-phone` | Saved · products | phone | `/saved` (landing) and `/customer/saved` | Saved products are localStorage only today; price-drop and sold-out warnings need them in the DB (backend). |
+| `Saved-shops-phone` | Saved · shops you follow | phone | new | Follows (backend). |
+| `Saved-empty-phone` | Saved · nothing yet | phone | `/saved` empty |  |
+| `Saved-desktop` | Saved | desktop | `/saved` |  |
+| `Looking-compose-phone` | Looking for · write a post | phone | partly: `api/demand` used from search (`DemandRecord`) | Looking-for posts exist as demand records (30-day expiry today; design says 7). |
+| `Looking-post-phone` | Looking for · your post and replies | phone | new view (`DemandResponse` holds shop replies with a product) |  |
+| `Looking-compose-desktop` | Looking for · write a post (dialog) | desktop | new dialog |  |
+| `Looking-post-desktop` | Looking for · your post and replies | desktop | new |  |
+
+### 4-shop-owner Shop owner tools (30 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Owner-home-phone` | Shop home | phone | `/shop/feed` (and `/shop/overview`) | Needs-you-now block, today's numbers, composer, last post with results. |
+| `Owner-home-desktop` | Shop home | desktop | `/shop/feed` |  |
+| `Compose-type-phone` | Post · choose a type | phone | composer in `/shop/feed` | 4 post types map onto today's 8 DB types (question). |
+| `Compose-promo-phone` | Post · promotion | phone | composer in `/shop/feed` | Promo end date is new (backend). |
+| `Compose-preview-phone` | Post · preview | phone | new step |  |
+| `Compose-desktop` | Post · promotion (dialog) | desktop | composer in `/shop/feed` |  |
+| `Products-phone` | Products | phone | `/shop/products` |  |
+| `Products-empty-phone` | Products · none yet | phone | `/shop/products` empty |  |
+| `Products-desktop` | Products | desktop | `/shop/products` | Table component. |
+| `Product-add-photos-phone` | Add product · 1 photos | phone | `modals/AddProductModal` | Single modal today → 3 steps. Services (no stock) are new (question). |
+| `Product-add-details-phone` | Add product · 2 details | phone | `modals/AddProductModal` | Category from the one admin list (backend). |
+| `Product-add-stock-phone` | Add product · 3 stock | phone | `modals/AddProductModal` |  |
+| `Product-edit-desktop` | Edit product | desktop | `modals/EditProductModal` |  |
+| `Sorders-phone` | Shop orders · new | phone | `/shop/orders` | 1-hour countdown (correction 1, backend auto-cancel). |
+| `Sorder-new-phone` | Shop order · new | phone | `/shop/orders` (expanded row) |  |
+| `Sorder-decline-phone` | Shop order · decline sheet | phone | decline/cancel in `/shop/orders` | Reason sent to buyer as a message. |
+| `Sorder-handover-phone` | Shop order · hand over with code | phone | new | Pickup code + payment method at handover (backend). |
+| `Sorders-desktop` | Shop orders | desktop | `/shop/orders` |  |
+| `Myshop-phone` | My shop | phone | new hub (today `/shop/overview` + `ShopNav` links) | Overview, Storefront, Analytics, Sales book, Smart products, Settings. |
+| `Analytics-phone` | Analytics | phone | `/shop/analytics` | Top shops → Top products. |
+| `Analytics-desktop` | Analytics | desktop | `/shop/analytics` |  |
+| `Salesbook-phone` | Sales book | phone | `/shop/sales` | K0 capital → "Add cost prices to see profit". |
+| `Salesbook-add-phone` | Sales book · record a sale | phone | new | Walk-in sales lowering stock, 10-minute undo (backend). |
+| `Smart-phone` | Smart products | phone | `/shop/smart-products` |  |
+| `Salesbook-desktop` | Sales book | desktop | `/shop/sales` | CSV export exists (`lib/csvExport.ts`). |
+| `Setup-phone` | Setup checklist | phone | `ShopCompletionCard` | Hours-done check is wrong today (spec 11). |
+| `Verify-upload-phone` | Verification · upload | phone | `VerificationSection` + `api/shops/documents` | NRC front/back, shop sign, owner in shop: check which documents are collected today. |
+| `Verify-pending-phone` | Verification · being checked | phone | `VerificationSection` |  |
+| `Verify-rejected-phone` | Verification · needs a new photo | phone | `VerificationSection` (`rejectedReason`) |  |
+| `Verify-desktop` | Setup and verification | desktop | `/shop/settings` |  |
+
+### 5-accounts Accounts and settings (28 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Signin-phone` | Sign in | phone | `/login` | Sign in with phone or email: phone login is new (backend, ask first). |
+| `Signin-error-phone` | Sign in · wrong password | phone | `/login` error | Lockout after 5 tries is new (backend). |
+| `Forgot-phone` | Forgot password | phone | `/forgot-password` (static, not wired to any API) | Password reset backend is missing although `AuthTokenPurpose.PasswordReset` exists. |
+| `Reset-phone` | Reset password · code and new password | phone | new | Code + new password. |
+| `Signin-desktop` | Sign in | desktop | `/login` |  |
+| `Signup-choose-phone` | Sign up · buy or sell | phone | `/signup` | Buy or sell first. |
+| `Signup-buyer-phone` | Sign up · buyer details | phone | `/signup` | Email-first today; design is phone-first. |
+| `Signup-code-phone` | Sign up · phone code | phone | new | SMS 6-digit code needs an SMS provider (backend + decision). |
+| `Signup-desktop` | Sign up · buyer | desktop | `/signup` |  |
+| `Shopup-about-phone` | Open a shop · 1 your shop | phone | shop fields inside `/signup` |  |
+| `Shopup-location-phone` | Open a shop · 2 location | phone | new (map pin; Leaflet exists) |  |
+| `Shopup-payments-phone` | Open a shop · 3 payments | phone | new | Mobile money numbers per shop (backend). |
+| `Shopup-done-phone` | Open a shop · done | phone | new |  |
+| `Shopup-desktop` | Open a shop · location | desktop | new |  |
+| `Account-phone` | Account | phone | new hub (today `/customer/settings`, `dashboard/AccountSidebar`) |  |
+| `Profile-edit-phone` | Edit profile | phone | `/customer/settings` |  |
+| `Alerts-phone` | Notification settings | phone | `pwa/PushSettings` inside settings | Per-kind push/SMS/email switches are new (backend). |
+| `Privacy-phone` | Privacy and security | phone | new | Change password, devices, download data (backend). |
+| `Appearance-phone` | Appearance | phone | `theme/ThemeToggle` (light/dark only) | Add System default; "Save data" is new. |
+| `Delete-sheet-phone` | Delete account sheet | phone | new | Delete with 30 days to undo (backend, ask first). |
+| `Settings-desktop` | Settings · notifications | desktop | `/customer/settings` |  |
+| `Shopsettings-phone` | Shop settings | phone | `/shop/settings` | Load saved location into the form (spec 11 High). |
+| `Location-phone` | Shop settings · location | phone | `/shop/settings` |  |
+| `Hours-phone` | Shop settings · opening hours | phone | `/shop/settings` (`lib/shopHours.ts`) | Special days/holidays are new (backend). |
+| `Payments-phone` | Shop settings · payments | phone | new | Payment numbers per shop (backend). |
+| `Shopsettings-desktop` | Shop settings · profile | desktop | `/shop/settings` |  |
+| `Public-profile-phone` | Public profile | phone | `/customer/profile/[userId]` |  |
+| `Public-profile-desktop` | Public profile | desktop | `/customer/profile/[userId]` |  |
+
+### 6-info Info and system pages (16 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Sell-phone` | Sell on Pakalale | phone | new | Sellers' page (correction 7). |
+| `Sell-desktop` | Sell on Pakalale | desktop | new |  |
+| `How-phone` | How it works (buyers) | phone | new |  |
+| `How-desktop` | How it works (buyers) | desktop | new |  |
+| `Help-phone` | Help centre | phone | new | Article content needed (question). |
+| `Help-article-phone` | Help article | phone | new |  |
+| `Contact-phone` | Contact Pakalale Help | phone | new (closest: `components/ContactModal`) | [SUPPORT NUMBER] stays until Davy gives it (correction 5). |
+| `Help-desktop` | Help centre · article | desktop | new |  |
+| `Legal-phone` | Legal pages · returns | phone | new | Returns template also for Terms and Privacy; real text needed (correction 8). |
+| `Legal-desktop` | Legal pages · returns | desktop | new |  |
+| `Notfound-phone` | Page not found (404) | phone | new `app/not-found.tsx` |  |
+| `Error-phone` | Something went wrong | phone | new `app/error.tsx` | Short error code to quote. |
+| `Offline-phone` | Offline (cached feed) | phone | `public/offline.html` + `public/sw.js` | Cached feed needs SW caching of feed/orders. |
+| `Maintenance-phone` | Maintenance | phone | new | Maintenance switch (backend). |
+| `Notfound-desktop` | Page not found (404) | desktop | new |  |
+| `Maintenance-desktop` | Maintenance | desktop | new |  |
+
+### 7-admin Admin (24 screens)
+
+| Screen | What it shows | Size | Route and file today | Notes |
+|---|---|---|---|---|
+| `Admin-signin-desktop` | Admin sign-in | desktop | `/chickenpoop` · `admin/AdminLoginClient` (`api/auth/admin-login`) | Hidden URL kept? (question). |
+| `Admin-code-desktop` | Admin sign-in · 2-step code | desktop | new | Authenticator 2-step code (backend, ask first). |
+| `Admin-home-desktop` | Admin dashboard | desktop | `/admin` · `admin/AdminShell`, `AdminCharts` | "No reply after 30 minutes" queue (corrections 1, 2). |
+| `Admin-home-phone` | Admin dashboard | phone | `/admin` |  |
+| `Verify-queue-desktop` | Verification queue | desktop | `/admin/shops` ("Shop Verification") |  |
+| `Verify-review-desktop` | Verification · review a shop | desktop | `/admin/shops` detail | "Opened papers" audit entry is new. |
+| `Verify-review-phone` | Verification · review a shop | phone | `/admin/shops` |  |
+| `Shops-desktop` | Shops | desktop | `/admin/shops` |  |
+| `Shop-admin-desktop` | Shop · admin view | desktop | `/admin/shops` detail | Suspend exists (`suspendedReason`). |
+| `Users-desktop` | Users · with person panel | desktop | `/admin/users` | Masked phone numbers with logged reveal. |
+| `Reports-desktop` | Reports queue | desktop | new | Reports (backend). |
+| `Reports-phone` | Report · decide | phone | new |  |
+| `Moderation-desktop` | Moderation (auto-flagged) | desktop | new | Auto-flagging (backend). |
+| `Orders-admin-desktop` | Orders (all shops) | desktop | `/admin/transactions` | Rename to Orders. |
+| `Dispute-desktop` | Dispute · decide a case | desktop | new | Disputes (backend). |
+| `Markets-desktop` | Markets manager | desktop | `/admin/locations` |  |
+| `Categories-desktop` | Categories manager (the one list) | desktop | new | Category table (backend). |
+| `Deals-desktop` | Deals and banners | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |
+| `Broadcast-desktop` | Broadcasts (push and SMS) | desktop | new (`/admin/notifications` is an alert inbox, not broadcasts) | Push exists; SMS needs a provider. |
+| `Analytics-admin-desktop` | Platform analytics | desktop | `/admin/revenue`, `/admin/opportunities` |  |
+| `Content-desktop` | Content pages editor | desktop | new | Content pages stored in the DB (backend). |
+| `Team-desktop` | Team and roles | desktop | partly: `AdminSubRole` + `lib/adminPermissions.ts` | Design roles Owner/Admin/Support/Moderator vs today super/finance/verification/support (question). |
+| `Audit-desktop` | Audit log | desktop | `/admin/logs` (`AdminLog`) | Must be append-only. |
+| `Settings-admin-desktop` | Platform settings | desktop | partly: `api/admin/rental-config` (`PlatformConfig`), no page |  |
+
+## Pages in the app with no design
+
+These stay working and keep their routes until Davy decides. None will be removed without asking.
+
+| Route | What it is | Suggestion |
+|---|---|---|
+| `/feed` (landing) | Public community feed | Becomes the home feed; redirect `/feed` → `/`. |
+| `/customer/cart`, `/customer/saved` | Signed-in copies of `/cart` and `/saved` | Keep one route each; redirect the other. |
+| `/shop/overview` | Shop dashboard numbers | Becomes "Overview" under My shop. |
+| `/shop/virtual-shop` | Owner's own storefront view | Becomes "Storefront" under My shop. |
+| `/shop/visitors` | Who looked at the shop | No design. Keep, restyle with shared components, link from Analytics? |
+| `/post/[postId]/likes`, `/post/[postId]/shares` | People who liked or shared | No design. Restyle as ListRow lists. |
+| `/track/[token]` | Public delivery tracking link for Yango/inDrive drivers | Design says delivery is "Coming soon". Keep working, restyle minimally? |
+| `/verify-email`, `/google-done` | Email link landing, Google popup hand-off | Keep; restyle in the auth layout. |
+| `/admin/revenue`, `/admin/opportunities` | Monetisation: commissions, subscriptions, missed opportunities | Design's Platform analytics has no revenue/subscription view. Keep as extra admin pages? |
+| `/admin/notifications` | Admin alert inbox | Design has Broadcasts instead. Keep both? |
+| Delivery (Yango, inDrive) in checkout and orders (`DeliveryMap`, `DeliveryTracker`, `api/delivery/*`) | Live delivery booking | Design: delivery "Coming soon". Hide behind a flag or keep? |
+| Airtel Money payment and escrow (`lib/escrow.ts`) | Online payment | Design: pay at pickup only, online "Coming soon". |
+| Post dislikes, voice messages, shop subscriptions/rental, newsletter | Features without a design | Keep and restyle, or drop? |
+
+## Design pages that need backend work
+
+Full list with what each needs: `BACKEND_TODO.md`. In short:
+
+- **Buying:** a "ready for pickup" status and the status-word mapping; pickup code; collect-by date; 1-hour auto-cancel; stock and price re-check endpoint; reports.
+- **Discovery:** product slug and `/p/<slug>` route; deals with start/end times and live admin banners; one categories table; follows.
+- **Talking:** chat linked to a product or order, order events as system messages; saved items stored server-side with alerts; Looking-for 7-day expiry and closing.
+- **Shop owner:** handover (code + payment method, writes the sales book); walk-in sales with undo; promo end date; services without stock; per-shop payment numbers; special opening days.
+- **Accounts:** phone-first sign-up and SMS codes (needs an SMS provider); working password reset; lockout; delete account with 30 days to undo; devices list; per-kind notification settings.
+- **Info and system:** maintenance switch; content pages; error codes.
+- **Admin:** 2-step code; new roles; masked phone reveal logged; reports, moderation, disputes; categories, deals and banners, broadcasts (SMS), content editor; platform settings page.

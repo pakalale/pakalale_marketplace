@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import Logo from "@/components/brand/Logo";
 
 export default function AdminLoginClient() {
   const [showPassword, setShowPassword] = useState(false);
@@ -116,7 +116,7 @@ export default function AdminLoginClient() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Image src="/logo.png" alt="Pakalale Market" className="h-12 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+            <Logo height={48} priority />
           </Link>
           <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-brand">
             <Shield className="h-3.5 w-3.5" />

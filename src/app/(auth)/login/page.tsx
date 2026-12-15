@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -14,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import GoogleButton, { GOOGLE_ERRORS } from "@/components/auth/GoogleButton";
 import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
+import Logo from "@/components/brand/Logo";
 
 function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -97,7 +97,7 @@ function LoginForm() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Image src="/logo.png" alt="Pakalale Market" className="h-12 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+            <Logo height={48} priority />
           </Link>
           <h1 className="text-xl font-bold mt-4">Welcome Back</h1>
           <p className="text-sm text-muted-foreground mt-1">

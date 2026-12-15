@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, Moon, Sun } from "lucide-react";
+import { Check, Moon, Smartphone, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import type { Theme } from "@/lib/theme";
+import type { ThemePreference } from "@/lib/theme";
 
 const OPTIONS: Array<{
-  value: Theme;
+  value: ThemePreference;
   label: string;
   description: string;
   icon: typeof Sun;
@@ -14,36 +14,42 @@ const OPTIONS: Array<{
   {
     value: "light",
     label: "Light",
-    description: "Mustard & blue (default)",
+    description: "Always light",
     icon: Sun,
   },
   {
     value: "dark",
     label: "Dark",
-    description: "Original navy theme",
+    description: "Always dark",
     icon: Moon,
+  },
+  {
+    value: "system",
+    label: "Same as phone",
+    description: "Follows your phone (default)",
+    icon: Smartphone,
   },
 ];
 
-/** Two-up appearance picker, used on the settings screens. */
+/** Appearance picker (Light, Dark, Same as phone), used on the settings screens. */
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
+  const { preference, setPreference } = useTheme();
 
   return (
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className={cn("grid grid-cols-2 gap-2", className)}
+      className={cn("grid grid-cols-1 gap-2 sm:grid-cols-3", className)}
     >
       {OPTIONS.map((option) => {
-        const active = theme === option.value;
+        const active = preference === option.value;
         return (
           <button
             key={option.value}
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => setTheme(option.value)}
+            onClick={() => setPreference(option.value)}
             className={cn(
               "flex items-center gap-2 rounded-lg border p-3 text-left transition-colors",
               active
@@ -59,7 +65,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             />
             <span className="min-w-0">
               <span className="block text-sm font-medium">{option.label}</span>
-              <span className="block truncate text-[10px] text-muted-foreground">
+              <span className="block truncate text-caption text-muted-foreground">
                 {option.description}
               </span>
             </span>
@@ -73,8 +79,8 @@ export function ThemeToggle({ className }: { className?: string }) {
 
 /** Compact row variant for the settings modal / inline panels. */
 export function ThemeToggleRow() {
-  const { theme, setTheme } = useTheme();
-  const active = OPTIONS.find((option) => option.value === theme) ?? OPTIONS[0];
+  const { preference, setPreference } = useTheme();
+  const active = OPTIONS.find((option) => option.value === preference) ?? OPTIONS[2];
 
   return (
     <div className="flex items-center justify-between gap-3 py-2 px-1">
@@ -82,7 +88,7 @@ export function ThemeToggleRow() {
         <active.icon className="h-4 w-4 shrink-0 text-brand" />
         <div className="min-w-0">
           <span className="block text-sm font-medium">Appearance</span>
-          <p className="text-[10px] text-muted-foreground truncate">
+          <p className="text-caption text-muted-foreground truncate">
             {active.description}
           </p>
         </div>
@@ -93,7 +99,7 @@ export function ThemeToggleRow() {
         className="flex shrink-0 rounded-full bg-muted p-0.5"
       >
         {OPTIONS.map((option) => {
-          const isActive = theme === option.value;
+          const isActive = preference === option.value;
           return (
             <button
               key={option.value}
@@ -101,7 +107,7 @@ export function ThemeToggleRow() {
               role="radio"
               aria-checked={isActive}
               aria-label={option.label}
-              onClick={() => setTheme(option.value)}
+              onClick={() => setPreference(option.value)}
               className={cn(
                 "rounded-full p-1.5 transition-colors",
                 isActive

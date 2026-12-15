@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Mail } from "lucide-react";
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/authStore";
 import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
+import Logo from "@/components/brand/Logo";
 
 function VerifyEmailForm() {
   const params = useSearchParams();
@@ -58,7 +58,7 @@ function VerifyEmailForm() {
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
       <section className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center">
         <Link href="/" aria-label="Pakalale Market home" className="mb-5 inline-flex">
-          <Image src="/logo.png" alt="Pakalale Market" width={1536} height={1024} className="h-10 w-auto object-contain shrink-0" priority />
+          <Logo height={40} priority />
         </Link>
         {status === "checking" ? (
           <><Loader2 className="mx-auto h-7 w-7 animate-spin text-brand" /><p className="mt-3 text-sm text-muted-foreground">Confirming your email...</p></>

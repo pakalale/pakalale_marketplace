@@ -167,7 +167,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <aside className="hidden lg:flex sticky top-0 h-screen w-64 bg-card border-r border-border flex-col shrink-0">
         <div className="p-4 border-b border-border flex flex-col items-start gap-2 shrink-0">
           <Link href="/" aria-label="Pakalale Market home" className="inline-flex items-center">
-            <BrandLogo className="h-9" priority />
+            <BrandLogo height={36} priority />
           </Link>
           <div>
             <h1 className="text-sm font-bold leading-tight">Admin Console</h1>
@@ -229,7 +229,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border">
           <div className="flex items-center justify-between px-4 h-14">
             <div className="flex items-center gap-2.5 lg:hidden">
-              <BrandLogo className="h-7" />
+              <BrandLogo height={28} />
               <span className="text-sm font-bold">Admin</span>
             </div>
             <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground">
@@ -272,7 +272,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetContent side="left" className="h-full w-72 p-0 flex flex-col">
             <SheetTitle className="shrink-0 px-4 py-4 border-b border-border text-left flex items-center gap-2.5">
-              <BrandLogo className="h-7" />
+              <BrandLogo height={28} />
               <span>Admin Panel</span>
             </SheetTitle>
             <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">

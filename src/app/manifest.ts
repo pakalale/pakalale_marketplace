@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    // Same navy as the icon artwork, so the icon blends into the splash screen.
-    background_color: "#031e64",
+    // Brand navy, the same as the icon artwork, so the icon blends into the splash screen.
+    background_color: "#002583",
     theme_color: "#002583",
     lang: "en",
     categories: ["shopping", "business"],

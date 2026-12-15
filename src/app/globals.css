@@ -1,53 +1,124 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Pakalale design system: tokens (unlayered, so they beat Tailwind's theme
+   defaults of the same name, such as --shadow-sm) and the pk- components. */
+@import "../styles/pakalale/tokens.css";
+@import "../styles/pakalale/components.css" layer(components);
+@import "../styles/pakalale/app.css" layer(components);
+@import "../styles/pakalale/motion.css";
 
 .live-tracking-tooltip {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--background);
-  color: var(--foreground);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
-  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
   font-weight: 700;
   padding: 3px 7px;
 }
 
-@custom-variant dark (&:is(.dark *));
+/* The theme lives in data-theme on <html> ("light" or "dark"), as in the design. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
+  /* shadcn names, kept so today's pages keep working while they move over */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
-  --color-brand-muted: var(--brand-muted);
   --color-primary-soft: var(--primary-soft);
-  --color-teal-50: #f0fdfa;
-  --color-teal-100: #ccfbf1;
-  --color-teal-200: #99f6e4;
-  --color-teal-300: #5eead4;
-  --color-teal-400: #2dd4bf;
-  --color-teal-500: #14b8a6;
-  --color-teal-600: #0d9488;
-  --color-teal-700: #0f766e;
-  --color-teal-800: #115e59;
-  --color-teal-900: #134e4a;
-  --color-teal-dark: #335C67;
-  --color-cream-50: #fffbeb;
-  --color-cream-100: #fef3c7;
-  --color-cream-200: #fde68a;
-  --color-cream-300: #fcd34d;
-  --color-cream-400: #fbbf24;
-  --color-cream-500: #f59e0b;
-  --color-cream-600: #d97706;
-  --color-cream-700: #b45309;
-  --color-cream-800: #92400e;
-  --color-cream-900: #78350f;
-  --color-cream-light: #FFF3B0;
-  --color-amber-golden: #E09F3E;
-  --color-red-deep: #9E2A2B;
-  --color-red-dark: #540B0E;
+
+  /* Pakalale tokens by job: bg-surface, text-ink-muted, border-line, … */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fill-muted: var(--fill-muted);
+  --color-fill-hover: var(--fill-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-disabled: var(--ink-disabled);
+  --color-ink-brand: var(--ink-brand);
+  --color-ink-primary: var(--ink-primary);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-badge-count: var(--badge-count);
+  --color-on-badge: var(--on-badge);
+
+  /* Type scale from the design: text-display, text-title-sm, text-caption, … */
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+  --text-headline: 24px;
+  --text-headline--line-height: 32px;
+  --text-headline--font-weight: 700;
+  --text-headline--letter-spacing: -0.015em;
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.01em;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 24px;
+  --text-title-sm--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-label-sm: 13px;
+  --text-label-sm--line-height: 18px;
+  --text-label-sm--font-weight: 500;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-price: 16px;
+  --text-price--line-height: 20px;
+  --text-price--font-weight: 700;
+  --text-price-lg: 24px;
+  --text-price-lg--line-height: 28px;
+  --text-price-lg--font-weight: 700;
+  --text-stat: 28px;
+  --text-stat--line-height: 32px;
+  --text-stat--font-weight: 700;
+
+  /* Layout sizes: w-sidebar, w-rail, max-w-feed, max-w-content, h-topbar, … */
+  --width-sidebar: var(--sidebar-w);
+  --width-rail: var(--rail-w);
+  --width-feed: var(--feed-w);
+  --width-content: var(--content-max);
+  --container-feed: var(--feed-w);
+  --container-content: var(--content-max);
+  --height-topbar: var(--topbar-h);
+  --height-topbar-desktop: var(--topbar-h-desktop);
+  --height-bottomnav: var(--bottomnav-h);
+  /* The design's 600px step (bp-md). Its 1024 and 1280 steps are Tailwind's
+     own lg and xl; md stays 768 so today's layouts don't move. */
+  --breakpoint-bp-md: 600px;
+
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
   --animate-fade-in: fadeIn 0.5s ease-in-out;
@@ -107,97 +178,53 @@
 }
 
 /*
- * Default theme: Pakalale light.
- * Mustard (#FFB800) fills with strong-blue (#002583) text, cool light gray
- * (#E5E8EF) surfaces, on a near-white page. Dark mode (.dark, applied by
- * ThemeProvider) preserves the original navy/amber theme.
+ * The shadcn variables point at the Pakalale tokens (mapping table in
+ * design/design-system/README.md), so today's components follow the tokens
+ * in both themes. They are set once: tokens.css switches the values under
+ * [data-theme="dark"] and these references follow. Radii stay on the old
+ * scale until each page is rebuilt, so no layout moves in Phase 1.
  */
 :root {
   --radius: 0.625rem;
-  --background: #f5f7fb;
-  --foreground: #0b1736;
-  --card: #ffffff;
-  --card-foreground: #0b1736;
-  --popover: #ffffff;
-  --popover-foreground: #0b1736;
-  --primary: #ffb800;
-  --primary-foreground: #002583;
-  --brand: #002583;
-  --brand-foreground: #ffffff;
-  --brand-soft: #e9eef9;
-  --brand-muted: #cbd6ec;
-  --primary-soft: #fff6dc;
-  --secondary: #eef1f7;
-  --secondary-foreground: #1c2a4d;
-  --muted: #eef1f7;
-  --muted-foreground: #5b6683;
-  --accent: #e5e8ef;
-  --accent-foreground: #002583;
-  --destructive: #c62828;
-  --border: #dfe4ee;
-  --input: #dfe4ee;
-  --ring: #002583;
-  --chart-1: #002583;
-  --chart-2: #ffb800;
-  --chart-3: #0f766e;
-  --chart-4: #1d4ed8;
-  --chart-5: #b45309;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0b1736;
-  --sidebar-primary: #002583;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef1f7;
-  --sidebar-accent-foreground: #002583;
-  --sidebar-border: #dfe4ee;
-  --sidebar-ring: #002583;
-  --scrollbar-track: #eef1f7;
-  --scrollbar-thumb: #c5cddd;
-  --scrollbar-thumb-hover: #a8b3c9;
-  --yellow: #fbbf24;
-  --yellow-foreground: #002583;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  /* --primary, --brand, --brand-soft and --primary-soft come from tokens.css */
+  --primary-foreground: var(--on-primary);
+  --brand-foreground: var(--on-brand);
+  --secondary: var(--fill-muted);
+  --secondary-foreground: var(--ink);
+  --muted: var(--fill-muted);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--fill-hover);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--focus);
+  --chart-1: var(--brand);
+  --chart-2: var(--primary);
+  --chart-3: var(--success);
+  --chart-4: var(--info);
+  --chart-5: var(--warning);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--on-brand);
+  --sidebar-accent: var(--brand-soft);
+  --sidebar-accent-foreground: var(--ink-brand);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus);
+  --scrollbar-track: var(--fill-muted);
+  --scrollbar-thumb: var(--line-strong);
+  --scrollbar-thumb-hover: var(--ink-muted);
   color-scheme: light;
 }
 
-.dark {
-  --background: oklch(0.145 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.185 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.185 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.78 0.16 70);
-  --primary-foreground: oklch(0.13 0.02 70);
-  --brand: oklch(0.78 0.16 70);
-  --brand-foreground: oklch(0.13 0.02 70);
-  --brand-soft: oklch(0.25 0.05 70);
-  --brand-muted: oklch(0.34 0.05 70);
-  --primary-soft: oklch(0.24 0.04 70);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --ring: oklch(0.78 0.16 70);
-  --chart-1: oklch(0.78 0.16 70);
-  --chart-2: oklch(0.65 0.12 180);
-  --chart-3: oklch(0.55 0.10 270);
-  --chart-4: oklch(0.70 0.10 50);
-  --chart-5: oklch(0.60 0.14 0);
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.78 0.16 70);
-  --sidebar-primary-foreground: oklch(0.13 0.02 70);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --sidebar-ring: oklch(0.78 0.16 70);
-  --scrollbar-track: oklch(0.18 0.01 260);
-  --scrollbar-thumb: oklch(0.35 0.01 260);
-  --scrollbar-thumb-hover: oklch(0.45 0.01 260);
+[data-theme="dark"] {
   color-scheme: dark;
 }
 
@@ -340,46 +367,54 @@ input, textarea, [contenteditable], [contenteditable="true"] {
    Tailwind's *-400/500 accents are tuned for dark surfaces and drop below
    4.5:1 on white. Only the foreground utilities are deepened; fill-* is left
    alone so star ratings keep their gold. */
-html:not(.dark) :is(.text-yellow-400, .text-amber-400) {
+html:not([data-theme="dark"]) :is(.text-yellow-400, .text-amber-400) {
   color: #a16207;
 }
-html:not(.dark) :is(.text-emerald-400, .text-emerald-500) {
+html:not([data-theme="dark"]) :is(.text-emerald-400, .text-emerald-500) {
   color: #047857;
 }
-html:not(.dark) .text-teal-500 {
+html:not([data-theme="dark"]) .text-teal-500 {
   color: #0f766e;
 }
-html:not(.dark) .text-blue-400 {
+html:not([data-theme="dark"]) .text-blue-400 {
   color: #1d4ed8;
 }
-html:not(.dark) .text-rose-400 {
+html:not([data-theme="dark"]) .text-rose-400 {
   color: #be123c;
 }
-html:not(.dark) :is(.text-orange-500, .text-orange-400) {
+html:not([data-theme="dark"]) :is(.text-orange-500, .text-orange-400) {
   color: #c2410c;
 }
-html:not(.dark) :is(.text-violet-500, .text-purple-500) {
+html:not([data-theme="dark"]) :is(.text-violet-500, .text-purple-500) {
   color: #6d28d9;
 }
-html:not(.dark) .text-blue-500 {
+html:not([data-theme="dark"]) .text-blue-500 {
   color: #1d4ed8;
 }
-html:not(.dark) :is(.text-amber-500, .text-yellow-500) {
+html:not([data-theme="dark"]) :is(.text-amber-500, .text-yellow-500) {
   color: #b45309;
 }
-html:not(.dark) :is(.text-pink-500, .text-pink-400) {
+html:not([data-theme="dark"]) :is(.text-pink-500, .text-pink-400) {
   color: #be185d;
 }
-html:not(.dark) :is(.text-red-400, .text-red-500, .text-rose-500) {
+html:not([data-theme="dark"]) :is(.text-red-400, .text-red-500, .text-rose-500) {
   color: #b91c1c;
 }
-html:not(.dark) .text-purple-400 {
+html:not([data-theme="dark"]) .text-purple-400 {
   color: #7e22ce;
 }
 
-/* Cards read as raised surfaces on the light theme */
-html:not(.dark) [data-slot="card"],
-html:not(.dark) [data-slot="dialog-content"],
-html:not(.dark) [data-slot="popover-content"] {
-  box-shadow: 0 1px 2px rgb(11 23 54 / 0.04), 0 8px 24px -16px rgb(11 23 54 / 0.18);
+/* Cards are separated by their hairline border, not a shadow. Only things that
+   float get one: dialogs the large shadow, popovers and menus the medium one. */
+[data-slot="dialog-content"] {
+  box-shadow: var(--shadow-lg);
+}
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"] {
+  box-shadow: var(--shadow-md);
+}
+
+/* Inter from next/font (self-hosted); the token keeps the same fallbacks. */
+:root {
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

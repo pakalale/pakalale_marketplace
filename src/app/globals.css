@@ -5,6 +5,7 @@
    defaults of the same name, such as --shadow-sm) and the pk- components. */
 @import "../styles/pakalale/tokens.css";
 @import "../styles/pakalale/components.css" layer(components);
+@import "../styles/pakalale/app.css" layer(components);
 @import "../styles/pakalale/motion.css";
 
 .live-tracking-tooltip {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LIVE_SHOP } from "@/lib/discover";
+import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus, weekSummary } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
 import { fairRating } from "@/lib/rating";
@@ -7,18 +8,6 @@ import { getSessionUser } from "@/lib/session";
 import { getShopAvailability, redactShopContact } from "@/lib/shopAvailability";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const MOBILE_MONEY = new Set(["AirtelMoney", "MtnMomo", "ZamtelKwacha"]);
-
-/** "Cash or mobile money at pickup", from the methods the shop has switched on. */
-function paymentLine(methods: string[]): string | null {
-  const cash = methods.includes("Cash");
-  const mobile = methods.some((m) => MOBILE_MONEY.has(m));
-  if (cash && mobile) return "Cash or mobile money at pickup";
-  if (cash) return "Cash at pickup";
-  if (mobile) return "Mobile money at pickup";
-  return null;
-}
 
 /**
  * A shop's storefront: who they are, when they're open, how to reach them and

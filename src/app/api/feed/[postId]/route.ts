@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { getShopAvailability } from "@/lib/shopAvailability";
 
-interface Person { id: string; name: string; avatar?: string; role: string; isShopVerified?: boolean }
+interface Person { id: string; name: string; avatar?: string; role: string; isShopVerified?: boolean; shopId?: string }
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
@@ -13,7 +13,7 @@ async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
   if (!uniqueIds.length) return people;
   const users = await prisma.user.findMany({
     where: { id: { in: uniqueIds } },
-    select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { name: true, profileImageUrl: true, status: true } } },
+    select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, status: true } } },
   });
   users.forEach((user) => {
     const shop = user.shops[0];
@@ -24,6 +24,7 @@ async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
       avatar: shop?.profileImageUrl || user.avatarUrl || undefined,
       role: user.role === "ShopOwner" ? "shop_owner" : user.role.toLowerCase(),
       isShopVerified: shop?.status === "Verified",
+      shopId: user.role === "ShopOwner" ? shop?.id : undefined,
     });
   });
   return people;
@@ -100,6 +101,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             authorId: comment.authorId,
             authorName: person?.name || "Pakalale user",
             authorAvatar: person?.avatar,
+            // Shops answer in their own name, marked "Shop", and link to their storefront.
+            authorShopId: person?.shopId ?? null,
+            authorVerified: Boolean(person?.isShopVerified),
             content: comment.content,
             createdAt: comment.createdAt,
             parentId: comment.parentId,

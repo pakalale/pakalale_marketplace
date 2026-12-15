@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Heart, LayoutDashboard, LogOut, MessageSquare, Package, ShoppingCart, Store } from "lucide-react";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -41,7 +42,7 @@ export default function CustomerTopBar() {
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-lg">
       <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 lg:px-6">
         <Link href="/customer" aria-label="My account" className="flex shrink-0 items-center gap-2">
-          <Image src="/logo.png" alt="Pakalale Market" className="h-8 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+          <BrandLogo className="self-auto" priority />
           <span className="hidden text-sm font-bold text-brand sm:inline">My account</span>
         </Link>
 

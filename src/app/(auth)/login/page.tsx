@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2 } from "lucide-react";
@@ -97,7 +97,7 @@ function LoginForm() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Image src="/logo.png" alt="Pakalale Market" className="h-12 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+            <BrandLogo className="h-12" priority />
           </Link>
           <h1 className="text-xl font-bold mt-4">Welcome Back</h1>
           <p className="text-sm text-muted-foreground mt-1">

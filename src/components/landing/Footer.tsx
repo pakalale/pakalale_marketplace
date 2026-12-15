@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import toast from "react-hot-toast";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
 import Container from "./Container";
@@ -93,7 +93,7 @@ export default function Footer() {
     <footer className="mt-auto border-t border-border/60 bg-card">
       <Container className="grid grid-cols-[minmax(0,1fr)] gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-0">
         <div className="sm:col-span-2 lg:col-span-1 lg:pr-4">
-          <Image src="/logo.png" alt="Pakalale Market" className="h-11 w-auto object-contain shrink-0 sm:h-12" width={1536} height={1024} />
+          <BrandLogo className="h-11 sm:h-12" />
           <p className="mt-1 text-sm text-foreground/80 lg:pl-[52px]">Shop Smart. Live Better.</p>
           <InstallAppButton className="mt-3 lg:ml-[52px]" />
         </div>

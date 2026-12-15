@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
@@ -117,7 +117,7 @@ export default function StoreHeader({
 
       <header className="sticky top-0 z-50 border-b border-border/70 bg-card/95 backdrop-blur-lg">
         <Container className="flex h-16 items-center justify-between gap-3 sm:h-[72px] lg:gap-8">
-          <Image src="/logo.png" alt="Pakalale Market" className="h-8 w-auto object-contain shrink-0 sm:h-9" width={1536} height={1024} priority />
+          <BrandLogo className="h-8 self-auto sm:h-9" priority />
 
           <div className="hidden max-w-xl flex-1 md:block">
             <HeaderSearch onOpen={() => setSearchOpen(true)} />

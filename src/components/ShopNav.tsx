@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { usePathname } from "next/navigation";
 import { Settings, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export default function ShopNav() {
     )}>
       <div className="flex items-center justify-between gap-3 px-4 lg:px-6 h-14 max-w-7xl mx-auto">
         <Link href="/shop/overview" aria-label="Pakalale My Shop" className="flex items-center gap-2 min-w-0">
-          <Image src="/logo.png" alt="Pakalale Market" className="h-8 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+          <BrandLogo className="self-auto" priority />
         </Link>
 
         {/* The desktop sidebar carries the sections, so the bar stays lean at lg. */}

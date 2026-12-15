@@ -9,6 +9,7 @@ import InstallPrompt from "@/components/pwa/InstallPrompt";
 import PushPrompt from "@/components/pwa/PushPrompt";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { IconProvider } from "@/components/icons/IconProvider";
 import { installCaptureScript } from "@/lib/installPrompt";
 import { themeInitScript } from "@/lib/theme";
 
@@ -63,6 +64,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-background text-foreground antialiased">
         <ThemeProvider>
+          <IconProvider>
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
           <ServiceWorkerRegister />
@@ -99,6 +101,7 @@ export default function RootLayout({
               },
             }}
           />
+          </IconProvider>
         </ThemeProvider>
       </body>
     </html>

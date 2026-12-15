@@ -30,7 +30,7 @@
     "jose": "^6.2.17",
     "jsonwebtoken": "^9.0.3",
     "leaflet": "^1.9.4",
-    "lucide-react": "^1.33.0",
+    "lucide-react": "1.80.0",
     "next": "^16.5.1",
     "next-cloudinary": "^6.18.8",
     "nodemailer": "^8.0.11",

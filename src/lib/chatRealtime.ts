@@ -54,7 +54,7 @@ async function pushChatMessage(message: ChatMessageEvent) {
       queuePush([id], {
         title: message.senderName || "New message",
         body: getMessageReplyPreview(message.content, message.type),
-        url: `/${role === "ShopOwner" ? "shop" : "customer"}/chat?chatId=${message.chatId}`,
+        url: role === "ShopOwner" ? `/shop/chat?chatId=${message.chatId}` : `/customer/chat/${message.chatId}`,
         // One notification per conversation, however many messages arrive.
         tag: `chat:${message.chatId}`,
         urgent: true,

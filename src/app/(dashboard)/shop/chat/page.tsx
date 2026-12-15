@@ -557,6 +557,10 @@ export default function ShopChatPage() {
                   <div className="flex-1 h-px bg-primary/30" />
                 </div>
               )}
+              {/* Order steps (Phase 4) are lines both sides see, not the shop's own messages. */}
+              {message.type === "system" ? (
+                <p className="mx-auto w-fit max-w-[85%] rounded-full bg-muted px-3 py-1 text-center text-xs text-muted-foreground">{message.content}</p>
+              ) : (
               <MessageBubble
                 message={message}
                 currentUserId={user?.id}
@@ -575,6 +579,7 @@ export default function ShopChatPage() {
                 avatar={message.senderId !== user?.id ? activeChat?.otherParticipant?.avatar : undefined}
                 isDelivered={message.senderId === user?.id && !message.id.startsWith("pending-") && activeChat?.otherParticipant?.id != null && useOnlineStore.getState().onlineUserIds.has(activeChat.otherParticipant.id)}
               />
+              )}
             </div>
           ))}
             </section>

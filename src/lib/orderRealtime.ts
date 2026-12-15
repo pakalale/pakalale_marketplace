@@ -1,5 +1,7 @@
 import { normalizeOrderStatus, orderStatusLabel } from "@/lib/orderStatus";
 import { broadcastToUsers } from "@/lib/realtime/server";
+import { after } from "next/server";
+import { postOrderLine } from "@/lib/chatThreads";
 
 interface OrderStatusUpdate {
   orderId: string;
@@ -50,6 +52,15 @@ export function emitOrderStatusChanged(update: OrderStatusUpdate) {
   };
 
   void broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "order_status_changed", payload);
+  // Every step change passes through here (checkout, the orders route, expiry),
+  // so this is the one place that also writes the step into the buyer's chat.
+  // after() keeps the write alive past the response on serverless.
+  const line = () => postOrderLine({ orderId: update.orderId, customerId: update.customerId, shopOwnerId: update.shopOwnerId, status, actorId: update.actorId });
+  try {
+    after(line);
+  } catch {
+    void line();
+  }
 }
 
 export function emitDeliveryArrived(update: {

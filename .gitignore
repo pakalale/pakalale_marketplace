@@ -44,3 +44,6 @@ node_modules/
 
 # local planning notes — do not publish
 /planMD/
+
+# Redesign handoff (designs, spec, screenshots): kept local only, never pushed
+/design/

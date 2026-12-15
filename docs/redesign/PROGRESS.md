@@ -1,8 +1,8 @@
 # Redesign progress
 
 Production branch: `main`  ·  Redesign branch: `redesign`
-Hosting: **Vercel** (the plan says Netlify; see question 1)
-Redesign preview: waiting for Davy to turn on preview deploys for `redesign`
+Hosting: **Vercel** (decided 15 Dec; the plan's Netlify steps don't apply)
+Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deployments, filtered to the branch). Each phase has its own preview link on its pull request.
 
 | Phase | Branch | Pull request | Status |
 |---|---|---|---|
@@ -37,28 +37,36 @@ Git can't have a branch called `redesign` and also branches called `redesign/00-
 - [x] `BACKEND_TODO.md`: 37 backend items with phase and what they need
 - [x] `PROGRESS.md` (this file)
 - [x] `CLAUDE.md` pointer to the redesign
-- [ ] `design/` committed to the repo: waiting on question 3
+- [x] `design/` kept local and git-ignored (decided 15 Dec)
 - [x] `redesign` branch pushed; `redesign-00-setup` pull request opened
-- [ ] Davy sets up preview deploys for `redesign` (question 1)
+- [x] Previews: Vercel builds every branch automatically
 
 ## Current phase: pages
 None yet. Phase 0 changes no pages.
 
+## Decisions (15 Dec 2026)
+- **Hosting: Vercel.** Every pushed branch and pull request gets a Vercel preview, so no Netlify steps are needed. Each phase is reviewed on its pull request's Vercel preview.
+- **One shared database.** Previews, local testing and production use the same Supabase database, which holds only test data until launch. The rules for working with it:
+  - Migrations only add things (new tables, new optional columns, new enum values), so `main`'s live code keeps working. Nothing is renamed or dropped before `redesign` merges into `main`.
+  - Only `prisma migrate deploy`, never `migrate dev` or `migrate reset`, against it. Davy is told before each migration runs.
+  - If `main` gets a migration, merge `main` into `redesign` first, so the migration history never forks.
+  - Test data shows on pakalale.com and may send real push and email to team members. Clean the test data before launch (Phase 10).
+  - Vercel Cron runs only on production deployments, so timed jobs (the 1-hour auto-cancel) must also work without cron, for example by applying the time limit when the order is next read.
+- **`design/` stays local.** It's listed in `.gitignore` and is never committed or pushed. The plan and screens are read from the local copy.
+- The other questions are asked phase by phase, as they come up.
+
 ## Questions for Davy
-1. **Vercel, not Netlify.** The app is on Vercel (`vercel.json`, `DEPLOY.md`); there is no Netlify site in the repo. Do we stay on Vercel for the previews? If yes, the Vercel steps are in the Phase 0 pull request. If there is a Netlify site for pakalale.com that I don't know about, tell me its name.
-2. **Preview database.** Does the Vercel Preview environment use the same `DATABASE_URL` as production? If yes, every preview of `redesign` writes real orders and sends real notifications. I'd like a separate Supabase project (or branch) for Preview and for local testing before Phase 3. Until then I only read data and block writes while testing.
-3. **Committing `design/`.** The GitHub repo is **public**, and `design/` is 46 MB (PNG screenshots, the PDF, the spec's merchant and roadmap notes). Committing it publishes all of it for good, in git history. Options: (a) commit it all, (b) commit everything except `screens/*/png` and the PDF, (c) keep it untracked locally and in Claude canvases only. Which one?
-4. **Status words.** The DB has 9 order statuses, including the Yango/inDrive delivery stages and "arrived". Is this mapping right: `order_placed` → Awaiting shop, `approved` → Confirmed, new "ready" → Ready for pickup, `en_route`/delivery stages → On the way, `completed`/`delivered` → Collected/Delivered, `cancelled` → Cancelled? What does "arrived" (customer at the shop) become?
-5. **Delivery and online payment.** Yango/inDrive delivery and Airtel Money with escrow work today. The design shows both as "Coming soon". Hide them behind a switch (my suggestion, so nothing is lost) or keep them visible?
-6. **Post types.** Map today's 8 types to the design's 5: `product_arrival` → New arrival, `promotion`/`price_drop` → Promo, Featured → ?, `customer_request`/`demand_signal` → Looking for, `general`/`shop_announcement`/`customer_review` → Post. What makes a post "Featured": paid by the shop, picked by admin, or the shop's own pin?
-7. **Pages with no design** (`PAGE_MAP.md`, last section): `/shop/visitors`, post likes/shares lists, `/track/[token]`, `/admin/revenue`, `/admin/opportunities`, `/admin/notifications`, post dislikes, voice messages, subscriptions and rental. Keep and restyle them all? Any to retire?
-8. **Admin roles.** Today: super admin, finance admin, verification officer, support admin. Design: Owner, Admin, Support, Moderator. Replace, or map (and where does finance go)?
-9. **Admin sign-in URL.** Admin sign-in lives at the hidden `/chickenpoop`. Keep that URL for the redesigned sign-in?
-10. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
-11. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
-12. **Product sizes.** Quick view lets the buyer choose a size, but products have no variants today (free-form `attributes` only). Add real variants (schema), or read sizes from `attributes`?
-13. **Lucide version.** The design pins `lucide-react@1.80.0`; we have 1.33.0. OK to upgrade in Phase 1?
-14. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). I'll keep to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
+1. **Status words.** The DB has 9 order statuses, including the Yango/inDrive delivery stages and "arrived". Is this mapping right: `order_placed` → Awaiting shop, `approved` → Confirmed, new "ready" → Ready for pickup, `en_route`/delivery stages → On the way, `completed`/`delivered` → Collected/Delivered, `cancelled` → Cancelled? What does "arrived" (customer at the shop) become?
+2. **Delivery and online payment.** Yango/inDrive delivery and Airtel Money with escrow work today. The design shows both as "Coming soon". Hide them behind a switch (my suggestion, so nothing is lost) or keep them visible?
+3. **Post types.** Map today's 8 types to the design's 5: `product_arrival` → New arrival, `promotion`/`price_drop` → Promo, Featured → ?, `customer_request`/`demand_signal` → Looking for, `general`/`shop_announcement`/`customer_review` → Post. What makes a post "Featured": paid by the shop, picked by admin, or the shop's own pin?
+4. **Pages with no design** (`PAGE_MAP.md`, last section): `/shop/visitors`, post likes/shares lists, `/track/[token]`, `/admin/revenue`, `/admin/opportunities`, `/admin/notifications`, post dislikes, voice messages, subscriptions and rental. Keep and restyle them all? Any to retire?
+5. **Admin roles.** Today: super admin, finance admin, verification officer, support admin. Design: Owner, Admin, Support, Moderator. Replace, or map (and where does finance go)?
+6. **Admin sign-in URL.** Admin sign-in lives at the hidden `/chickenpoop`. Keep that URL for the redesigned sign-in?
+7. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
+8. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
+9. **Product sizes.** Quick view lets the buyer choose a size, but products have no variants today (free-form `attributes` only). Add real variants (schema), or read sizes from `attributes`?
+10. **Lucide version.** The design pins `lucide-react@1.80.0`; we have 1.33.0. OK to upgrade in Phase 1?
+11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). I'll keep to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
 
 ## Backend to do
 See `BACKEND_TODO.md`.

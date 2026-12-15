@@ -50,12 +50,12 @@ What the app is today, written before any redesign work. Branch point: `main` at
 | Delivery | `YANGO_DELIVERY_TOKEN`, `YANGO_DELIVERY_API_URL`, `YANGO_COUNTRY_CODE`, `DELIVERY_QUOTE_SECRET` |
 | Admin seed | `ADMIN_SEED_*` (script only) |
 
-**Shared database risk.** There is one Supabase project. Unless Vercel's Preview environment has its own `DATABASE_URL`, preview deployments of `redesign` write to the **production** database (real orders, real notifications to real shop owners). I will not run migrations, seeds or data-changing flows against it without asking.
+**Shared database (decided 15 Dec 2026).** Previews, local testing and production share one Supabase database holding only test data until launch. The rules for migrations and test data are in `PROGRESS.md` under "Decisions".
 
 ## Running it locally
 
 - `npm install`, then `npm run dev` (port 3000). `.env` must hold the variables above; realtime, email, push and uploads switch themselves off when their keys are missing.
-- Because `.env` points at the shared database, local browser testing will block non-GET `/api/*` requests unless Davy gives me a separate database (a second Supabase project or a local Postgres with `prisma migrate deploy` + `db:seed`). A separate database is strongly recommended before Phase 3 (buying) and Phase 5 (shop orders).
+- `.env` points at the shared database. It holds only test data, so local testing may create test orders and posts; migrations follow the rules in `PROGRESS.md`.
 
 ## Comparing with the designs (screenshots)
 

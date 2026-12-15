@@ -1,6 +1,6 @@
 # Backend to do
 
-Davy decided (15 Dec 2026) that the redesign also builds the backend a page needs. If the backend already exists, we only restyle the page. If it's new, we build it with the page and improve the workflow where it helps. Every item marked **Schema** or **Ask** waits for Davy's yes before any migration or change to sign-in, payments or user data, because the preview and production may share one database (see `SURVEY.md`).
+Davy decided (15 Dec 2026) that the redesign also builds the backend a page needs. If the backend already exists, we only restyle the page. If it's new, we build it with the page and improve the workflow where it helps. Every item marked **Schema** or **Ask** waits for Davy's yes before any migration or change to sign-in, payments or user data, because the preview and production share one database (rules in `PROGRESS.md` under "Decisions").
 
 Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext** = outside service or key · **Ask** = needs a decision from Davy first.
 

@@ -12,7 +12,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
 | 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
-| 2d Product page, quick view, post | redesign-02d-product | | in review |
+| 2d Product page, quick view, post | redesign-02d-product | #14 | in review |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |

@@ -47,3 +47,6 @@ node_modules/
 
 # Redesign handoff (designs, spec, screenshots): kept local only, never pushed
 /design/
+
+# Redesign screenshots (scripts/redesign/shoot.ts), local only
+/.redesign-shots/

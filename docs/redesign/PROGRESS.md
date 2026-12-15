@@ -14,7 +14,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
 | 2d Product page, quick view, post | redesign-02d-product | #14 | merged |
 | 3a Cart, checkout, order placed | redesign-03-buying | #15 | merged |
-| 3b My orders, order details, cancel, report, review | redesign-03b-orders | | in review |
+| 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | in review |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |

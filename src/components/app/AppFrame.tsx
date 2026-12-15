@@ -18,9 +18,9 @@ export type FrameRole = "guest" | "customer";
 /**
  * Pages the redesign hasn't built yet. Their nav items stay hidden until the
  * part that builds them lands, so no tab leads to a dead end.
- *   /deals: Phase 2b · /markets (public): Phase 2c
+ *   /markets (public): Phase 2c
  */
-const NOT_BUILT = new Set(["/deals", "/markets"]);
+const NOT_BUILT = new Set(["/markets"]);
 const built = (item: NavItem) => !NOT_BUILT.has(item.href);
 
 function customerSidebar(counts: { orders: number; messages: number; notifications: number }): SidebarGroup[] {
@@ -29,7 +29,7 @@ function customerSidebar(counts: { orders: number; messages: number; notificatio
       items: [
         { key: "home", label: "Home", href: "/customer", icon: Icons.home },
         { key: "markets", label: "Markets", href: "/customer/locations", icon: Icons.markets },
-        { key: "search", label: "Search", href: "/customer/search", icon: Icons.search },
+        { key: "search", label: "Search", href: "/search", icon: Icons.search },
         { key: "deals", label: "Deals", href: "/deals", icon: Icons.deals },
         { key: "orders", label: "Orders", href: "/customer/orders", icon: Icons.ordersCustomer, count: counts.orders },
         { key: "messages", label: "Messages", href: "/customer/chat", icon: Icons.messages, count: counts.messages },

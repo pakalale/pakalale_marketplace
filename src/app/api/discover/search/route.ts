@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/session";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 import { LIVE_SHOP, searchWords } from "@/lib/discover";
 
@@ -53,7 +54,14 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    const availability = await getShopsAvailability(shopRows.map((s) => s.id));
+    const session = await getSessionUser(request);
+    const [availability, follows] = await Promise.all([
+      getShopsAvailability(shopRows.map((s) => s.id)),
+      session
+        ? prisma.shopFollow.findMany({ where: { userId: session.id, shopId: { in: shopRows.map((s) => s.id) } }, select: { shopId: true } })
+        : Promise.resolve([]),
+    ]);
+    const followed = new Set(follows.map((f) => f.shopId));
     const shops = shopRows
       .filter((s) => availability.get(s.id)?.trading !== false)
       .map((s) => ({
@@ -67,6 +75,7 @@ export async function GET(request: NextRequest) {
         reviewCount: s.totalReviews,
         productCount: s._count.products,
         thumbs: s.products.map((p) => ({ src: p.imagesUrl[0] ?? null, alt: p.name })),
+        following: followed.has(s.id),
       }));
     const markets = marketRows.map((m) => ({
       name: m.name,

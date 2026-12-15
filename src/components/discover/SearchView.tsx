@@ -18,13 +18,11 @@ import {
   Skeleton,
   Tabs,
   TopBarDesktop,
-  showToast,
 } from "@/components/pk";
-import { loginHref } from "@/lib/authRedirect";
 import { plural } from "@/lib/format";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 import { ProductBrowser, type BrowseResult } from "./ProductBrowser";
-import { PageHead, categoryIcon, useSignedInCustomer } from "./shared";
+import { PageHead, categoryIcon, useSignedInCustomer, useFollowShops } from "./shared";
 
 type Tab = "products" | "shops" | "markets";
 
@@ -257,7 +255,7 @@ export function SearchView() {
 
   const [result, setResult] = useState<BrowseResult | null>(null);
   const [hits, setHits] = useState<{ q: string; shops: ShopHit[]; markets: MarketHit[] } | null>(null);
-  const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const follow = useFollowShops();
   const [lookingFor, setLookingFor] = useState(false);
   const recorded = useRef<string | null>(null);
 
@@ -308,20 +306,6 @@ export function SearchView() {
     router.replace(`${pathname}?${p}`, { scroll: false });
   };
 
-  const toggleFollow = async (shop: ShopHit) => {
-    if (!signedIn) {
-      askToSignIn({ title: "Sign in to follow shops", description: `${shop.name}'s posts will come first in your feed.`, onSignedIn: () => fetch(`/api/shops/${shop.id}/follow`, { method: "POST" }).then(() => undefined) });
-      return;
-    }
-    const now = !(following[shop.id] ?? shop.following);
-    setFollowing((f) => ({ ...f, [shop.id]: now }));
-    const res = await fetch(`/api/shops/${shop.id}/follow`, { method: now ? "POST" : "DELETE" }).catch(() => null);
-    if (!res?.ok) {
-      setFollowing((f) => ({ ...f, [shop.id]: !now }));
-      showToast("Couldn't update. Try again.");
-    }
-  };
-
   const postLookingFor = () => {
     if (!signedIn) {
       askToSignIn({ title: "Sign in to post", description: "Shops near you will see what you're looking for.", onSignedIn: () => `/search?q=${encodeURIComponent(q)}` });
@@ -330,8 +314,8 @@ export function SearchView() {
     setLookingFor(true);
   };
 
-  const shopHref = (s: ShopHit) => (signedIn ? `/customer/profile/${s.ownerId}` : loginHref(`/customer/profile/${s.ownerId}`));
-  const marketHref = (m: MarketHit) => (signedIn ? `/customer/locations/${m.slug}` : loginHref(`/customer/locations/${m.slug}`));
+  const shopHref = (s: ShopHit) => `/s/${s.id}`;
+  const marketHref = (m: MarketHit) => `/markets/${m.slug}`;
   const shops = hits?.q === q ? hits.shops : null;
   const markets = hits?.q === q ? hits.markets : null;
 
@@ -444,8 +428,8 @@ export function SearchView() {
                       <div key={s.id} style={{ ["--i" as string]: i }}>
                       <ShopCard
                         shop={{ name: s.name, logo: s.logo, verified: s.verified, marketName: s.marketName, rating: s.rating, reviewCount: s.reviewCount, productCount: s.productCount, thumbs: s.thumbs, href: shopHref(s) }}
-                        following={following[s.id] ?? s.following}
-                        onFollow={() => void toggleFollow(s)}
+                        following={follow.isFollowing(s)}
+                        onFollow={() => void follow.toggle(s)}
                       />
                       </div>
                     ))}

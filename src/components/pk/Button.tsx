@@ -19,6 +19,8 @@ interface ButtonOwnProps {
   icon?: ElementType;
   /** Renders a Next.js link styled as a button. */
   href?: string;
+  /** With href: another site (Google Maps, a phone call), opened outside the app. */
+  external?: boolean;
   children: ReactNode;
 }
 
@@ -41,7 +43,7 @@ export function buttonClass({
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "secondary", size = "md", block, loading, icon: Icon, href, className, children, disabled, type = "button", onClick, ...rest },
+  { variant = "secondary", size = "md", block, loading, icon: Icon, href, external, className, children, disabled, type = "button", onClick, ...rest },
   ref
 ) {
   const classes = buttonClass({ variant, size, block, className });
@@ -53,6 +55,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     </>
   );
 
+  if (href && external && !disabled) {
+    // tel: links stay in the same tab; web links open a new one.
+    const web = /^https?:/.test(href);
+    return (
+      <a href={href} className={classes} target={web ? "_blank" : undefined} rel={web ? "noopener noreferrer" : undefined}>
+        {content}
+      </a>
+    );
+  }
   if (href && !disabled) {
     return (
       <Link href={href} className={classes}>

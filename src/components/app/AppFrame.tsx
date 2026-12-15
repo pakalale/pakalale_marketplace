@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icons } from "@/components/icons";
-import { AppShell, BottomNav, Button, Sidebar, navItems, type NavItem, type SidebarGroup } from "@/components/pk";
+import { AppShell, BottomNav, Button, Sidebar, navItems, type SidebarGroup } from "@/components/pk";
 import { SignInSheet } from "@/components/auth/SignInSheet";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useCountPolling } from "@/hooks/useCountPolling";
@@ -15,27 +15,19 @@ import { useOrderStore } from "@/store/orderStore";
 
 export type FrameRole = "guest" | "customer";
 
-/**
- * Pages the redesign hasn't built yet. Their nav items stay hidden until the
- * part that builds them lands, so no tab leads to a dead end.
- *   /markets (public): Phase 2c
- */
-const NOT_BUILT = new Set(["/markets"]);
-const built = (item: NavItem) => !NOT_BUILT.has(item.href);
-
 function customerSidebar(counts: { orders: number; messages: number; notifications: number }): SidebarGroup[] {
   return [
     {
       items: [
         { key: "home", label: "Home", href: "/customer", icon: Icons.home },
-        { key: "markets", label: "Markets", href: "/customer/locations", icon: Icons.markets },
+        { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
         { key: "search", label: "Search", href: "/search", icon: Icons.search },
         { key: "deals", label: "Deals", href: "/deals", icon: Icons.deals },
         { key: "orders", label: "Orders", href: "/customer/orders", icon: Icons.ordersCustomer, count: counts.orders },
         { key: "messages", label: "Messages", href: "/customer/chat", icon: Icons.messages, count: counts.messages },
         { key: "notifications", label: "Notifications", href: "/customer/notifications", icon: Icons.notifications, count: counts.notifications },
         { key: "saved", label: "Saved", href: "/customer/saved", icon: Icons.saveProduct },
-      ].filter(built),
+      ],
     },
     { items: [{ key: "settings", label: "Settings", href: "/customer/settings", icon: Icons.settings }] },
   ];
@@ -48,7 +40,7 @@ const GUEST_SIDEBAR: SidebarGroup[] = [
       { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
       { key: "search", label: "Search", href: "/search", icon: Icons.search },
       { key: "deals", label: "Deals", href: "/deals", icon: Icons.deals },
-    ].filter(built),
+    ],
   },
 ];
 
@@ -87,7 +79,6 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const n = (value: number) => (mounted ? value : 0);
 
   const bottom = navItems(role)
-    .filter(built)
     .map((item) =>
       item.key === "orders" ? { ...item, count: n(orders) }
         : item.key === "messages" ? { ...item, count: n(messages) }

@@ -31,6 +31,16 @@ const nextConfig: NextConfig = {
       { source: "/checkout", destination: "/customer/checkout", permanent: false },
       // Redesign: the public feed is the home page now.
       { source: "/feed", destination: "/", permanent: false },
+      // Markets and storefronts are public now. A market link that named a shop
+      // (notifications still carry these) opens that shop's storefront.
+      { source: "/customer/locations", destination: "/markets", permanent: false },
+      {
+        source: "/customer/locations/:market",
+        has: [{ type: "query" as const, key: "shopId", value: "(?<shop>[0-9a-fA-F-]{36})" }],
+        destination: "/s/:shop",
+        permanent: false,
+      },
+      { source: "/customer/locations/:market", destination: "/markets/:market", permanent: false },
       // One search page for everyone; the query string is carried over.
       { source: "/customer/search", destination: "/search", permanent: false },
       // The old home's department tiles (src/lib/storeCategories.ts) now have

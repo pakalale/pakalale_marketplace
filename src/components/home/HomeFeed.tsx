@@ -76,7 +76,8 @@ function toCard(p: PostState, profileBase: string | null): FeedPostData {
       avatar: p.author.avatar,
       isShop: p.author.role === "shop_owner",
       verified: p.author.isShopVerified,
-      href: profileBase ? `${profileBase}/${p.author.id}` : undefined,
+      // Shops have a public storefront; people's profiles need an account for now.
+      href: p.author.shopId ? `/s/${p.author.shopId}` : profileBase ? `${profileBase}/${p.author.id}` : undefined,
     },
     marketName: p.marketName,
     createdAt: p.createdAt,
@@ -88,7 +89,7 @@ function toCard(p: PostState, profileBase: string | null): FeedPostData {
           price: product.price,
           wasPrice: product.originalPrice && product.originalPrice > product.price ? product.originalPrice : null,
           // Posts without a live product (old snapshots) don't claim a stock count.
-          stock: product.isAvailable === false ? 0 : product.stock ?? 0,
+          stock: product.isAvailable === false ? 0 : (product.stock ?? 0),
           isService: product.isService || product.stock === undefined,
           photo: product.image,
           href: `/post/${p.id}`,
@@ -108,6 +109,11 @@ interface HomeFeedProps {
   marketsHref: string | null;
   /** Bumped by the page after a new post, to load the feed again. */
   refreshKey?: number;
+  /**
+   * One market's or one shop's posts, newest first, without the For you /
+   * Promos / Nearby filters (the market page and the storefront).
+   */
+  scope?: { locationId?: string; authorId?: string; emptyTitle: string; emptyText: string };
 }
 
 /**
@@ -115,13 +121,17 @@ interface HomeFeedProps {
  * the reader scrolls. Logged-out taps on Add, Like, Save and Comment open the
  * sign-in sheet and then finish what was tapped.
  */
-export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }: HomeFeedProps) {
+export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, scope }: HomeFeedProps) {
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
   const addItem = useCartStore((s) => s.addItem);
   const askToSignIn = useSignInPrompt((s) => s.open);
 
   const [filter, setFilter] = useState<FeedFilter>("for_you");
+  // Plain values, so a new scope object each render doesn't reload the feed.
+  const scoped = Boolean(scope);
+  const scopeLocation = scope?.locationId;
+  const scopeAuthor = scope?.authorId;
   const [posts, setPosts] = useState<PostState[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -140,7 +150,11 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }:
       setError(false);
       try {
         const query = new URLSearchParams({ view: "home", page: String(nextPage), limit: String(PAGE_SIZE) });
-        if (filter !== "for_you") query.set("filter", filter);
+        if (scoped) {
+          query.set("sort", "new");
+          if (scopeLocation) query.set("locationId", scopeLocation);
+          if (scopeAuthor) query.set("authorId", scopeAuthor);
+        } else if (filter !== "for_you") query.set("filter", filter);
         const res = await fetch(`/api/feed/v2?${query}`);
         if (!res.ok) throw new Error("feed");
         const data = (await res.json()) as { posts: ApiPost[]; totalPages: number; needsLocation?: boolean };
@@ -160,7 +174,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }:
         if (id === requestId.current) setLoading(false);
       }
     },
-    [filter, userId]
+    [filter, userId, scoped, scopeLocation, scopeAuthor]
   );
 
   useEffect(() => {
@@ -185,8 +199,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }:
     return () => observer.disconnect();
   }, [error, hasMore, load, loading, page]);
 
-  const patch = (id: string, change: Partial<PostState>) =>
-    setPosts((list) => list.map((p) => (p.id === id ? { ...p, ...change } : p)));
+  const patch = (id: string, change: Partial<PostState>) => setPosts((list) => list.map((p) => (p.id === id ? { ...p, ...change } : p)));
 
   const like = async (p: PostState) => {
     if (!signedIn) {
@@ -267,7 +280,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }:
       image: product.image,
       price: product.price,
       originalPrice: product.originalPrice,
-      stock: product.isService ? 1 : product.stock ?? 0,
+      stock: product.isService ? 1 : (product.stock ?? 0),
       shopId: product.shopId,
       shopName: p.author.name,
     };
@@ -313,40 +326,62 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0 }:
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      <ChipRow label="Show" className="px-4 lg:hidden">
-        {FILTERS.map((f) => (
-          <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
-            {f.label}
-          </Chip>
-        ))}
-      </ChipRow>
-      <SegmentedControl
-        label="Show"
-        className="hidden lg:flex"
-        value={filter}
-        onChange={setFilter}
-        options={FILTERS.map((f) => ({
-          value: f.value,
-          label: (
-            <span className="inline-flex items-center gap-1.5">
-              {f.icon && <f.icon className="pk-ico-sm" aria-hidden />}
+      {!scope && (
+        <ChipRow label="Show" className="px-4 lg:hidden">
+          {FILTERS.map((f) => (
+            <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
               {f.label}
-            </span>
-          ),
-        }))}
-      />
+            </Chip>
+          ))}
+        </ChipRow>
+      )}
+      {!scope && (
+        <SegmentedControl
+          label="Show"
+          className="hidden lg:flex"
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((f) => ({
+            value: f.value,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                {f.icon && <f.icon className="pk-ico-sm" aria-hidden />}
+                {f.label}
+              </span>
+            ),
+          }))}
+        />
+      )}
 
       {error && posts.length === 0 ? (
-        <Banner tone="danger" title="The feed didn't load" actions={<Button size="sm" onClick={() => void load(1, true)}>Try again</Button>}>
+        <Banner
+          tone="danger"
+          title="The feed didn't load"
+          actions={
+            <Button size="sm" onClick={() => void load(1, true)}>
+              Try again
+            </Button>
+          }
+        >
           Check your connection, then try again.
         </Banner>
       ) : needsLocation ? (
         <EmptyState
           icon={Icons.marketLocation}
           title="Choose your market"
-          action={marketsHref ? <Button href={marketsHref} variant="brand">See markets</Button> : undefined}
+          action={
+            marketsHref ? (
+              <Button href={marketsHref} variant="brand">
+                See markets
+              </Button>
+            ) : undefined
+          }
         >
           {signedIn ? "Pick the market you shop at, and Nearby shows posts from its shops." : "Sign in and pick your market to see posts from shops near you."}
+        </EmptyState>
+      ) : !loading && posts.length === 0 && scope ? (
+        <EmptyState icon={Icons.home} title={scope.emptyTitle}>
+          {scope.emptyText}
         </EmptyState>
       ) : !loading && posts.length === 0 ? (
         <EmptyState icon={filter === "promos" ? Icons.promo : Icons.home} title={filter === "promos" ? "No promos running" : "Nothing posted yet"}>

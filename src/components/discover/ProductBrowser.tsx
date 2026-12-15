@@ -46,7 +46,7 @@ export interface BrowseResult {
 
 interface ProductBrowserProps {
   /** What is being browsed: a search, a category, or deals only. */
-  base: { q?: string; category?: string; deals?: boolean; endingSoon?: boolean };
+  base: { q?: string; category?: string; deals?: boolean; endingSoon?: boolean; shop?: string; market?: string };
   sorts: SortKey[];
   /** "12 products in 4 markets" */
   summary: (result: BrowseResult) => string;
@@ -217,13 +217,7 @@ function FilterPanel({ filters, setFilters, markets }: { filters: Filters; setFi
 }
 
 export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, empty, bareWhenEmpty = false, onResult }: ProductBrowserProps) {
-  const router = useRouter();
   const { filters, setFilters } = useUrlFilters();
-  const signedIn = useAuthStore((s) => s.isAuthenticated && s.user?.role === "customer");
-  const addItem = useCartStore((s) => s.addItem);
-  const wishlist = useWishlistStore((s) => s.items);
-  const toggleSaved = useWishlistStore((s) => s.toggle);
-  const askToSignIn = useSignInPrompt((s) => s.open);
 
   const [products, setProducts] = useState<DiscoverProduct[]>([]);
   const [result, setResult] = useState<BrowseResult | null>(null);
@@ -234,7 +228,6 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<Filters>(filters);
   const [draftCount, setDraftCount] = useState<number | null>(null);
-  const [open, setOpen] = useState<DiscoverProduct | null>(null);
   const requestId = useRef(0);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -245,11 +238,14 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
       if (base.category) params.set("category", base.category);
       if (base.deals) params.set("deals", "1");
       if (base.endingSoon) params.set("endingSoon", "1");
+      if (base.shop) params.set("shop", base.shop);
+      // A market page browses one market; the market filter isn't offered there.
+      if (base.market) params.set("markets", base.market);
       params.set("page", String(pageNo));
       params.set("limit", String(limit));
       return `/api/discover/products?${params}`;
     },
-    [base.q, base.category, base.deals, base.endingSoon]
+    [base.q, base.category, base.deals, base.endingSoon, base.shop, base.market]
   );
 
   const load = useCallback(
@@ -310,37 +306,6 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
     setDraft(filters);
     setDraftCount(result?.total ?? null);
     setSheetOpen(true);
-  };
-
-  const add = (p: DiscoverProduct) => {
-    const line = {
-      productId: p.id,
-      name: p.name,
-      image: p.photo ?? undefined,
-      price: p.price,
-      originalPrice: p.wasPrice ?? undefined,
-      stock: p.isService ? 1 : p.stock,
-      shopId: p.shopId,
-      shopName: p.shopName,
-    };
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to add to cart",
-        description: `You'll come straight back to the ${p.name.toLowerCase()}.`,
-        onSignedIn: () => {
-          addItem(line);
-          showToast(`Added ${p.name} to your cart`);
-        },
-      });
-      return;
-    }
-    addItem(line);
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/customer/cart") } });
-  };
-
-  const save = (p: DiscoverProduct) => {
-    const added = toggleSaved(toModalData(p));
-    showToast(added ? "Saved" : "Removed from Saved");
   };
 
   const activeSort = filters.sort ?? result?.sort ?? sorts[0];
@@ -420,34 +385,12 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
               empty
             )
           ) : (
-            <ProductGrid className={filterChips ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4"}>
-              {products.map((p, i) => (
-                <ProductCard
-                  key={p.id}
-                  style={{ ["--i" as string]: i % PAGE }}
-                  product={{
-                    id: p.id,
-                    name: p.name,
-                    price: p.price,
-                    wasPrice: p.wasPrice,
-                    stock: p.stock,
-                    isService: p.isService,
-                    photo: p.photo,
-                    rating: p.rating,
-                    reviewCount: p.reviewCount,
-                    shopName: p.shopName,
-                    marketName: p.marketName,
-                    endsAt: p.endsAt,
-                    href: "#",
-                  }}
-                  saved={wishlist.some((w) => w.id === p.id)}
-                  onSave={() => save(p)}
-                  onAdd={() => add(p)}
-                  onOpen={() => setOpen(p)}
-                />
-              ))}
-              {loading && Array.from({ length: products.length ? 4 : 8 }, (_, i) => <ProductCardSkeleton key={`s${i}`} />)}
-            </ProductGrid>
+            <DiscoverProductGrid
+              products={products}
+              className={filterChips ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4"}
+              stagger={PAGE}
+              trailing={loading && Array.from({ length: products.length ? 4 : 8 }, (_, i) => <ProductCardSkeleton key={`s${i}`} />)}
+            />
           )}
           {error && products.length > 0 && (
             <div className="flex justify-center py-4">
@@ -484,6 +427,97 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
         <FilterFields draft={draft} setDraft={setDraft} markets={result?.markets ?? []} />
       </SheetOrDialog>
 
+    </div>
+  );
+}
+
+/**
+ * Product cards with everything they do: the heart saves, Add puts it in the
+ * cart (or asks a guest to sign in first), and the card opens the product.
+ * Search, category, deals, the market page and the storefront all use it.
+ */
+export function DiscoverProductGrid({
+  products,
+  className,
+  stagger = 24,
+  trailing,
+}: {
+  products: DiscoverProduct[];
+  className?: string;
+  /** Cards animate in groups of this many, so a loaded page doesn't wait on the whole list. */
+  stagger?: number;
+  /** Skeleton cards while more load. */
+  trailing?: ReactNode;
+}) {
+  const router = useRouter();
+  const signedIn = useAuthStore((s) => s.isAuthenticated && s.user?.role === "customer");
+  const addItem = useCartStore((s) => s.addItem);
+  const wishlist = useWishlistStore((s) => s.items);
+  const toggleSaved = useWishlistStore((s) => s.toggle);
+  const askToSignIn = useSignInPrompt((s) => s.open);
+  const [open, setOpen] = useState<DiscoverProduct | null>(null);
+
+  const add = (p: DiscoverProduct) => {
+    const line = {
+      productId: p.id,
+      name: p.name,
+      image: p.photo ?? undefined,
+      price: p.price,
+      originalPrice: p.wasPrice ?? undefined,
+      stock: p.isService ? 1 : p.stock,
+      shopId: p.shopId,
+      shopName: p.shopName,
+    };
+    if (!signedIn) {
+      askToSignIn({
+        title: "Sign in to add to cart",
+        description: `You'll come straight back to the ${p.name.toLowerCase()}.`,
+        onSignedIn: () => {
+          addItem(line);
+          showToast(`Added ${p.name} to your cart`);
+        },
+      });
+      return;
+    }
+    addItem(line);
+    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/customer/cart") } });
+  };
+
+  const save = (p: DiscoverProduct) => {
+    const added = toggleSaved(toModalData(p));
+    showToast(added ? "Saved" : "Removed from Saved");
+  };
+
+  return (
+    <>
+      <ProductGrid className={className}>
+        {products.map((p, i) => (
+          <ProductCard
+            key={p.id}
+            style={{ ["--i" as string]: i % stagger }}
+            product={{
+              id: p.id,
+              name: p.name,
+              price: p.price,
+              wasPrice: p.wasPrice,
+              stock: p.stock,
+              isService: p.isService,
+              photo: p.photo,
+              rating: p.rating,
+              reviewCount: p.reviewCount,
+              shopName: p.shopName,
+              marketName: p.marketName,
+              endsAt: p.endsAt,
+              href: "#",
+            }}
+            saved={wishlist.some((w) => w.id === p.id)}
+            onSave={() => save(p)}
+            onAdd={() => add(p)}
+            onOpen={() => setOpen(p)}
+          />
+        ))}
+        {trailing}
+      </ProductGrid>
       {open && (
         <ProductDetailModal
           isOpen
@@ -497,6 +531,6 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
           }}
         />
       )}
-    </div>
+    </>
   );
 }

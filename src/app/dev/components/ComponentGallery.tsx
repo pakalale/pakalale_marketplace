@@ -263,8 +263,8 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
         <ProductCard product={products[1]} layout="row" onAdd={() => undefined} />
         <ShopCard shop={{ name: "Mwila Fabrics", verified: true, marketName: "Soweto Market", rating: 4.6, reviewCount: 23, productCount: 48, href: "#" }} onFollow={() => undefined} />
         <ShopCard shop={{ name: "New Stall", productCount: 0, href: "#" }} following />
-        <MarketCard market={{ name: "Soweto Market", shopCount: 120, productCount: 2300, openNow: true, href: "#" }} />
-        <MarketCard market={{ name: "Kabwata Market", shopCount: 0, productCount: 0, href: "#" }} isShopOwner />
+        <MarketCard market={{ name: "Soweto Market", shopCount: 120, productCount: 2300, status: { label: "Open now", tone: "success" }, href: "#" }} />
+        <MarketCard market={{ name: "Kabwata Market", shopCount: 0, productCount: 0, href: "#" }} action={<Button variant="ghost" size="sm">Sell here</Button>} />
       </Section>
 
       <Section title="Cart">

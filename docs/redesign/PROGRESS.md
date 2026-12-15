@@ -6,8 +6,9 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 
 | Phase | Branch | Pull request | Status |
 |---|---|---|---|
-| 0 Set up and survey | redesign-00-setup | #8 | in review |
-| 1 Foundations | redesign-01-foundations | | to do |
+| 0 Set up and survey | redesign-00-setup | #8 | merged |
+| 1a Database tables | redesign-01-schema | #9 | in review (migration already applied) |
+| 1 Foundations | redesign-01-foundations | #10 | in review |
 | 2 Discovery | redesign-02-discovery | | to do |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
@@ -41,8 +42,26 @@ Git can't have a branch called `redesign` and also branches called `redesign/00-
 - [x] `redesign` branch pushed; `redesign-00-setup` pull request opened
 - [x] Previews: Vercel builds every branch automatically
 
+## Phase 1 checklist
+- [x] Tokens, `pk-` component styles and motion in `src/styles/pakalale/`, mapped into Tailwind and shadcn
+- [x] Inter self-hosted; toasts at bottom centre above the bottom nav
+- [x] Dark mode: Light, Dark, Same as phone (default)
+- [x] Lucide 1.80 at stroke 1.75; `Icons` meaning map; market-stall icon
+- [x] Logo by theme, favicon and app icons
+- [x] `src/lib/format.ts`: money, dates, relative times, order IDs in Lusaka time
+- [x] 32 components in `src/components/pk/` (import from `@/components/pk`)
+- [x] `/dev/components` gallery (404 in production, noindex)
+- [x] `scripts/redesign/shoot.ts` screenshot comparison (`.redesign-shots/`, git-ignored)
+- [x] CI runs on `redesign` and its pull requests
+- [x] Database tables for later phases: migration `20261215090000_redesign_tables` (#9), applied to the shared database
+- [ ] Emoji removed from the UI: done page by page as each page is redesigned. Files with emoji today: `admin/page.tsx`, `login/page.tsx`, `shop/feed/page.tsx`, `AdminLoginClient`, `ChatListSimple`, `ContactModal`, `FeedPost`, `Feed`, `SearchOverlay`, `VerificationSection`, `useGlobalSocket`
+
 ## Current phase: pages
-None yet. Phase 0 changes no pages.
+None yet. Phase 1 changes no page layouts; existing pages only pick up the new colours, font, logo and toasts.
+
+## Notes for later phases
+- `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
+- Until Phase 3 ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` everywhere (`src/lib/orderStatus.ts`).
 
 ## Decisions (15 Dec 2026)
 - **Hosting: Vercel.** Every pushed branch and pull request gets a Vercel preview, so no Netlify steps are needed. Each phase is reviewed on its pull request's Vercel preview.
@@ -65,8 +84,8 @@ None yet. Phase 0 changes no pages.
 7. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
 8. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
 9. **Product sizes.** Quick view lets the buyer choose a size, but products have no variants today (free-form `attributes` only). Add real variants (schema), or read sizes from `attributes`?
-10. **Lucide version.** The design pins `lucide-react@1.80.0`; we have 1.33.0. OK to upgrade in Phase 1?
-11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). I'll keep to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
+10. ~~Lucide version~~: upgraded to 1.80.0 as the design pins it (Phase 1). Say if you want it reverted.
+11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). Phase 1 keeps to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
 
 ## Backend to do
 See `BACKEND_TODO.md`.

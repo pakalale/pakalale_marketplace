@@ -545,7 +545,7 @@ export function OrderView({ orderId }: { orderId: string }) {
   const status = order ? designOf(order) : null;
   const cancellable = status === "awaiting" || status === "confirmed" || status === "ready" || status === "at_shop";
   const reportHref = `/customer/orders/${orderId}/report`;
-  const messageShop = () => order && message({ name: order.shop.name, ownerId: order.shop.ownerId }, `/customer/orders/${orderId}`);
+  const messageShop = () => order && message({ name: order.shop.name, ownerId: order.shop.ownerId }, `/customer/orders/${orderId}`, { orderId: order.id });
 
   const arrived = async () => {
     setArriving(true);

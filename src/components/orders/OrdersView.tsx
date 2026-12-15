@@ -167,7 +167,7 @@ export function OrdersView() {
   };
   const messageShop = (o: BuyerOrder) => {
     setMessagingId(o.id);
-    void message({ name: o.shop.name, ownerId: o.shop.ownerId }, `/customer/orders/${o.id}`);
+    void message({ name: o.shop.name, ownerId: o.shop.ownerId }, `/customer/orders/${o.id}`, { orderId: o.id });
   };
   const row = (o: BuyerOrder) => <OrderRow key={o.id} order={o} onMessage={messageShop} messaging={messaging && messagingId === o.id} />;
   const grid = "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4";

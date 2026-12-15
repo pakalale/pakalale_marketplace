@@ -875,6 +875,9 @@ export async function sendMessage(data: {
 export async function createChat(data: {
   type?: string;
   participants: string[];
+  /** Pin the chat to what it was opened from. */
+  orderId?: string;
+  productId?: string;
 }) {
   const res = await fetch("/api/chat", {
     method: "POST",

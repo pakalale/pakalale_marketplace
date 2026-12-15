@@ -47,8 +47,10 @@ export async function POST(request: NextRequest) {
     });
 
     const placedAt = new Date().toISOString();
+    // The orders are saved from here on. Nothing below may turn that into an
+    // error, or the buyer is told to try again and places them twice.
     await Promise.all(
-      orders.map((order) => {
+      orders.map(async (order) => {
         const ref = shortOrderId(order.id);
         emitOrderStatusChanged({ orderId: order.id, customerId: user.id, shopOwnerId: order.shopOwnerId, status: "order_placed", deliveryMethod: "pickup", actorId: user.id });
         return Promise.all([

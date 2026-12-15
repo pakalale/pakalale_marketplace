@@ -148,7 +148,8 @@ export function useFollowShops() {
 
 /**
  * Message a shop: carries on the conversation already open with its owner, or
- * starts one. Guests are asked to sign in first and come back to `returnTo`.
+ * starts one, pinned to the order or product it was opened from. Guests are
+ * asked to sign in first and come back to `returnTo`.
  */
 export function useMessageShop() {
   const router = useRouter();
@@ -156,17 +157,16 @@ export function useMessageShop() {
   const userId = useAuthStore((s) => s.user?.id);
   const askToSignIn = useSignInPrompt((s) => s.open);
   const [messaging, setMessaging] = useState(false);
-  const message = async (shop: { name: string; ownerId: string }, returnTo: string) => {
+  const message = async (shop: { name: string; ownerId: string }, returnTo: string, about?: { orderId?: string; productId?: string }) => {
     if (!signedIn || !userId) {
       askToSignIn({ title: "Sign in to message shops", description: `Ask ${shop.name} about a product before you order.`, onSignedIn: () => returnTo });
       return;
     }
     setMessaging(true);
     try {
-      const chats = await fetch(`/api/chat?userId=${userId}`).then((r) => (r.ok ? r.json() : { chats: [] }));
-      const existing = (chats.chats ?? []).find((c: { participants: { id: string }[] }) => c.participants.some((p) => p.id === shop.ownerId));
-      const chatId = existing?.id ?? (await createChat({ type: "general", participants: [userId, shop.ownerId] }))?.chat?.id;
-      router.push(chatId ? `/customer/chat?chatId=${chatId}` : "/customer/chat");
+      // The server returns the existing chat with this shop, or starts one.
+      const chatId = (await createChat({ type: "general", participants: [userId, shop.ownerId], ...about }))?.chat?.id;
+      router.push(chatId ? `/customer/chat/${chatId}` : "/customer/chat");
     } catch {
       setMessaging(false);
       showToast("Couldn't open the chat. Try again.");

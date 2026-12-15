@@ -20,7 +20,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | seeded and used by search, tiles and category pages (2b); admin management in 8 |
 | B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | follow API and feed order done (2a); Saved tab in Phase 4 |
 | B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | tables ready |
-| B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | tables ready |
+| B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | done (4a): chats pin the order or product they were opened from; order steps become lines; product, order and location cards |
 | B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | tables ready |
 | B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | to do |
 | B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | tables ready |

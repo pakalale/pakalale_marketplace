@@ -312,7 +312,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   const addDisabled = !p.orderable || soldOut || (Boolean(variant) && stock <= 0);
   const addLabel = !p.orderable ? "Not available" : soldOut ? "Sold out" : "Add to cart";
   const share = () => void shareLink(p.name, href);
-  const messageShop = () => void message(shop, href);
+  const messageShop = () => void message(shop, href, { productId: p.id });
 
   const crumbs =
     p.crumbs.length > 0 ? (

@@ -9,13 +9,15 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 0 Set up and survey | redesign-00-setup | #8 | merged |
 | 1a Database tables | redesign-01-schema | #9 | merged |
 | 1 Foundations | redesign-01-foundations | #10 | merged |
-| 2a Home and app frame | redesign-02a-home | #11 | in review |
-| 2b Search, category, deals | redesign-02b-search | #12 | in review |
+| 2a Home and app frame | redesign-02a-home | #11 | merged |
+| 2b Search, category, deals | redesign-02b-search | #12 | merged |
 | 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
 | 2d Product page, quick view, post | redesign-02d-product | #14 | merged |
 | 3a Cart, checkout, order placed | redesign-03-buying | #15 | merged |
-| 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | in review |
-| 4 Talking | redesign-04-talking | | to do |
+| 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | merged |
+| 4a Messages and chat | redesign-04a-messages | #17 | in review |
+| 4b Notifications and saved | redesign-04b-notifications | | to do |
+| 4c Looking for | redesign-04c-looking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
@@ -166,9 +168,39 @@ Not carried over (Davy to confirm):
 - The Yango delivery tracker on the order: delivery is off; delivery orders show On the way and Delivered with the delivery steps.
 - The toast after sending a report has no "View": there is no page yet where buyers read replies (Phase 8, admin reports).
 
+## Phase 4: Talking
+Phase 4 has 18 screens, so it ships in three parts: 4a (messages and chat), 4b (notifications, saved products and followed shops) and 4c (Looking-for posts).
+
+### 4a Messages and chat
+No migration: the chat's `productId`, `orderId` and `messages.meta` columns came with Phase 1a.
+
+- [x] Messages (`/customer/chat`): search, All / Unread (n) / Orders / Shops, one row per shop with the last message ("You: …" on your own, order steps worded for you), what the chat is about ("Order #D18026", or the product), the time (today's as 09:16, then the weekday) and an unread dot
+- [x] Empty: "No messages yet" with Browse markets; a filter or search with nothing in it says so
+- [x] A conversation has its own address (`/customer/chat/<id>`), so the phone hides the bottom bar and Back goes to the list. Old `?chatId=` links (and push notifications already sent) still open the chat. Desktop: the list and the chat side by side in one card, "Pick a conversation" until one is open
+- [x] Header: the shop with its tick, market and today's hours, Call (only when the shop's phone may be shown) and Shop on desktop, a "…" menu with View shop and Hide this chat
+- [x] What it's about: an order is pinned under the header (number, total, items, status, opens the order); a product shows as a card at the top with price and stock, plus "Pay only when you collect…", and the quick replies Add to cart, Where is the shop? and Is the price final?
+- [x] Order steps as small lines both sides see: "You placed order #D18026", "Mwila Fabrics marked it ready", "Order #… cancelled: the shop didn't confirm in time". They are written whenever an order changes step (checkout, the shop, the buyer, expiry), arrive already read so they don't add to badges, and can't be edited or deleted. Opening a chat from an order writes its story so far at the times it happened (B13)
+- [x] Message on an order (My orders, the order page) and on a product pins the chat to it; one chat per buyer and shop, as before
+- [x] Days as Today, Yesterday, Thursday, then "Thu 12 Dec"; "· Sent" and "· Read" on your messages; typing dots; live through realtime, with a 20-second check while the page is open in case the connection drops
+- [x] The "+" sheet: Photo, Camera, Product (search the shop's products and send one as a card), My order (your orders from this shop, as a card), Location (asks first, then sends a map link). The server checks each card belongs to the two people in the chat
+- [x] Long-press (right-click on desktop) a message: Reply, Copy, and Edit and Delete on your own words
+- [x] Voice notes: the yellow button records while the box is empty, as before; photos and voice notes play in the chat
+- [x] After your first message we offer notifications, as before
+- [x] The shop's chat page (redesigned in Phase 5) shows the order steps as grey lines, not as the shop's own messages
+
+Not carried over (Davy to confirm):
+- "Online" and "Last seen 2h ago" under the name. The design shows the market and today's hours there instead.
+- The "Unread messages" divider, and opening a chat at the first unread message. It opens at the newest.
+- Sending a video from the chat. Only photos now (the old chat sent videos as images).
+- The design's "Pakalale Help" row: there is no support chat yet. Replies to reports come with the admin reports queue (Phase 8).
+- "Usually replies within 1 hour" waits for the shop response time (B41, question 14).
+- A conversation shows its newest 300 messages.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
+- Buyers' chats read `/api/chat/<id>` (`src/lib/chatThreads.ts`); the list and sending still use `/api/chat`. `emitOrderStatusChanged` in `src/lib/orderRealtime.ts` also writes the order step into the chat, so any new place that changes an order's step gets the line by calling it.
+- Checkout no longer reports an error when something after the orders are saved fails (a notification, realtime). Before, the buyer was told to try again and could place the same orders twice.
 - An admin who also owns a shop types the buyer's pickup code at their own shop like any owner; only an admin settling another shop's order skips it.
 - The customer area's layout sends anyone with no saved login in the browser to `/login`, even when their session cookie is still good (CLAUDE.md says the cookie restores it; it doesn't). Phase 6 (accounts) should restore it.
 

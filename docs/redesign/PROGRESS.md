@@ -13,8 +13,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
 | 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
 | 2d Product page, quick view, post | redesign-02d-product | #14 | merged |
-| 3a Cart, checkout, order placed | redesign-03-buying | #15 | in review |
-| 3b My orders, order details, cancel, report, review | | | to do |
+| 3a Cart, checkout, order placed | redesign-03-buying | #15 | merged |
+| 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | in review |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
@@ -138,9 +138,38 @@ Migration `20261215190000_order_line_variants` (Davy said yes on 15 Dec; applied
 
 Not carried over: the old checkout's Yango delivery step (address and courier price) isn't in the new checkout. Delivery is switched off, so buyers can't reach it today; it has to be rebuilt before delivery is switched on (BACKEND_TODO B43). "Terms" in the checkout's small print is plain text until the Terms page exists (Phase 7). The order page itself comes in 3b; until then links to one order open My orders.
 
+### 3b My orders, order details, cancel, report, review
+Migration `20261215210000_review_tags` (Davy said yes on 15 Dec; applied the same day): reviews keep the "What went well?" chips. Nothing was removed.
+
+- [x] My orders (`/customer/orders`): Active and Past tabs on phones (the tab is kept in `?tab=past`), both lists from 1024px in two columns. Each card: order number, date, Pickup or Collected, the status word, the 4-step tracker on active orders, the first item ("Power bank and 1 more", "3 items", the chosen size and colour), the total, and the one next step: the pickup code and Directions when it's ready, "We'll tell you when it's ready" or "Usually confirms within 1 hour" with Message, Rate and Buy again when collected, the reason and Find similar when cancelled
+- [x] Empty: "No orders yet" with Browse markets; an empty tab says what shows there
+- [x] Order page (`/customer/orders/<id>`), every state:
+  - Awaiting shop: "Sent to {shop}", confirm within 1 hour, and the time it's cancelled by if they don't (correction 1); collect by and payment
+  - Confirmed: "{shop} confirmed your order … We'll tell you when it's ready" (no design; built like Ready)
+  - Ready for pickup: "Your power bank is ready at {shop}", the 4-digit pickup code, the tracker, and **I'm at the shop**, which tells the shop you're waiting (At the shop, question 1)
+  - The shop card (Directions to the pin, Call when the shop's phone may be shown, Message), items with "K180 each · × 2", Pay when you collect with the mobile money logos, History with times
+  - Collected: "Collected on …", the review card (tapping a star opens the review sheet with that many stars) or your review, what you paid and how ("Airtel Money, Tue 15 Dec 15:23"), Get receipt, Buy again
+  - Cancelled: who cancelled ("You cancelled this order", "{shop} cancelled this order", "{shop} didn't confirm in time"), "You have nothing to pay", ordered and cancelled times, the reason, and "Similar from other shops" (hidden when there are none)
+  - Desktop: All orders, title and placed time, the shop and Need help (Report a problem, Cancel order) on the right; phones have the "…" menu (Report a problem, Copy order number, Get receipt, Cancel order)
+- [x] Cancel: sheet on phones, dialog from 600px, with the optional reason (kept on the order and sent to the shop); the shop's stock comes back
+- [x] Review sheet: stars with a word, "What went well?" chips, optional review, "Your name and review show on the shop's page"; the list's Rate opens it (`?review=1`)
+- [x] Report a problem (`/customer/orders/<id>/report`): what went wrong, tell us more (needed for "Something else"), up to 4 photos, "We reply within 1 working day. {shop} will see your report." It goes to the admins with a reply due in 1 working day and the shop owner is told; one open report per order
+- [x] Receipt (`/customer/orders/<id>/receipt`, no design): shop, items, when placed and paid, how, total; Print or save as PDF prints the page without the app's frame
+- [x] Buy again puts the same items and sizes back in the cart and opens it, which checks today's price and stock
+- [x] Ready for pickup is a real step now: the shop marks it ready (the buyer gets the code), and the shop's handover closes the order with the buyer's code (5 tries, then locked), recording how they paid and who handed it over (B3; the handover screen itself is Phase 5, today's shop orders page asks for the code). Orders made before codes existed are handed over as before
+- [x] Orders the shop doesn't confirm in time are cancelled ("The shop didn't confirm in time"), stock goes back and both sides are told; this happens whenever the buyer or the shop opens their orders (B2; a scheduled job is still to do)
+
+Not carried over (Davy to confirm):
+- The buyer's live location while walking to the shop (the old "Share my location" pickup journey). "I'm at the shop" replaces it; the shop no longer sees a moving pin. The API still accepts location updates.
+- "Confirm I collected it": the buyer no longer closes the order; the shop's handover with the code does, so a sale can't be closed without the buyer there. Older test orders the buyer had marked delivered read as Collected.
+- The status filter chips (All, Pending, Confirmed…) on the old page; Active and Past replace them.
+- The Yango delivery tracker on the order: delivery is off; delivery orders show On the way and Delivered with the delivery steps.
+- The toast after sending a report has no "View": there is no page yet where buyers read replies (Phase 8, admin reports).
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
-- Until Phase 3b ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` in the orders API. The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1).
+- The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
+- An admin who also owns a shop types the buyer's pickup code at their own shop like any owner; only an admin settling another shop's order skips it.
 - The customer area's layout sends anyone with no saved login in the browser to `/login`, even when their session cookie is still good (CLAUDE.md says the cookie restores it; it doesn't). Phase 6 (accounts) should restore it.
 
 ## Decisions (15 Dec 2026)

@@ -705,6 +705,9 @@ model Review {
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   rating     Int
   comment    String?
+  // What went well, from fixed keys ("on_time", "friendly", "as_described",
+  // "good_price", "easy_to_find"); the screens have the words.
+  tags       String[] @default([])
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([shopId, createdAt(sort: Desc)])

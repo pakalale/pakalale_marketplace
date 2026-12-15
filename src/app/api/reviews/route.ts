@@ -65,6 +65,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
+const REVIEW_TAGS = ["on_time", "friendly", "as_described", "good_price", "easy_to_find"];
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getSessionUser(request);
@@ -80,7 +82,9 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
-    const { orderId, productId, rating, comment } = body as Record<string, unknown>;
+    const { orderId, productId, rating, comment, tags } = body as Record<string, unknown>;
+    // "What went well?" on the review sheet; unknown keys are dropped.
+    const tagList = Array.isArray(tags) ? [...new Set(tags.filter((t): t is string => typeof t === "string" && REVIEW_TAGS.includes(t)))] : [];
     if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId) || typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json({ error: "A valid orderId and a rating from 1 to 5 are required" }, { status: 400 });
     }
@@ -112,7 +116,8 @@ export async function POST(request: NextRequest) {
           productId: typeof productId === "string" ? productId : null,
           orderId,
           rating,
-          comment: typeof comment === "string" ? comment.trim() : null,
+          comment: typeof comment === "string" && comment.trim() ? comment.trim() : null,
+          tags: tagList,
         },
       });
       const shopAggregate = await tx.review.aggregate({ where: { shopId: order.shopId }, _sum: { rating: true }, _count: { _all: true } });

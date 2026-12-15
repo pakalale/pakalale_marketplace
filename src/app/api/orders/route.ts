@@ -11,6 +11,7 @@ import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/
 import { cancelDelivery } from "@/lib/delivery";
 import { bookOrderCourier } from "@/lib/delivery/booking";
 import { DELIVERY_INTEGRATION_ENABLED } from "@/lib/delivery/config";
+import { PICKUP_CODE_TRIES, expireUnconfirmed, newPickupCode, restockOrder } from "@/lib/orderFlow";
 import {
   canCancelOrder,
   isOrderStatus,
@@ -24,6 +25,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const STATUS_TO_DB: Record<OrderStatus, DbOrderStatus> = {
   order_placed: "OrderPlaced",
   approved: "Approved",
+  ready_for_pickup: "ReadyForPickup",
   en_route: "EnRoute",
   arrived: "Arrived",
   agent_assigned: "AgentAssigned",
@@ -35,9 +37,7 @@ const STATUS_TO_DB: Record<OrderStatus, DbOrderStatus> = {
 const STATUS_TO_API: Record<DbOrderStatus, OrderStatus> = {
   OrderPlaced: "order_placed",
   Approved: "approved",
-  // The redesign adds a "ready for pickup" step (Phase 3). Until the screens
-  // know it, read it as the step it replaces so nothing shows an unknown status.
-  ReadyForPickup: "approved",
+  ReadyForPickup: "ready_for_pickup",
   EnRoute: "en_route",
   Arrived: "arrived",
   AgentAssigned: "agent_assigned",
@@ -186,6 +186,11 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     cancelledAt: order.cancelledAt || order.delivery?.cancelledAt || undefined,
     saleRecordedAt: order.saleRecordedAt,
     confirmBy: order.confirmBy,
+    // Only the buyer sees the code: the shop must hear it from them to hand over.
+    pickupCode: view === "customer" && ["ReadyForPickup", "Arrived"].includes(order.status) ? order.pickupCode : undefined,
+    cancelledBy: order.cancelledBy?.toLowerCase() ?? null,
+    collectedAt: order.collectedAt,
+    collectedPaymentMethod: order.collectedPaymentMethod ? PAYMENT_TO_API[order.collectedPaymentMethod] : null,
     confirmedAt: order.confirmedAt,
     readyAt: order.readyAt,
     // A calendar day (YYYY-MM-DD), not a moment.
@@ -270,6 +275,10 @@ export async function GET(request: NextRequest) {
       if (customerParam && customerParam !== session.id) return forbidden();
       where.customerId = session.id;
     }
+    // The 1-hour reply limit, applied as the orders are read (B2).
+    await expireUnconfirmed(where.customerId ? { customerId: where.customerId as string } : where.shopId ? { shopId: where.shopId as string } : {}).catch((error) =>
+      console.error("No-reply cancel failed:", error)
+    );
     if (searchParams.get("countOnly") === "true" && !singleId) {
       const count = await prisma.order.count({
         where: {
@@ -332,7 +341,18 @@ interface TransitionInput {
   deliveryAgent?: { name?: unknown; phone?: unknown };
   customerLocation?: unknown;
   stopSharingPickupLocation?: boolean;
+  /** Handover: the code the buyer shows, and how they paid. */
+  pickupCode?: unknown;
+  paymentMethod?: unknown;
 }
+
+const COLLECTED_PAYMENT: Record<string, "Cash" | "AirtelMoney" | "MtnMomo" | "ZamtelKwacha" | "MobileMoney"> = {
+  cash: "Cash",
+  airtel_money: "AirtelMoney",
+  mtn_momo: "MtnMomo",
+  zamtel_kwacha: "ZamtelKwacha",
+  mobile_money: "MobileMoney",
+};
 
 // PUT - Update order status/transition
 export async function PUT(request: NextRequest) {
@@ -398,6 +418,30 @@ export async function PUT(request: NextRequest) {
         if (typeof body.cancellationReason === "string" && body.cancellationReason.trim()) {
           updateData.cancellationReason = body.cancellationReason.trim().slice(0, 500);
         }
+        // The order page says who cancelled ("Technology Space cancelled this order").
+        updateData.cancelledBy = isShopOwner ? "Shop" : isCustomer ? "Buyer" : "Admin";
+      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && (current === "ready_for_pickup" || current === "arrived")) {
+        // Handover at the shop: the shop types the buyer's pickup code, which
+        // closes the order and records the sale. Orders made before codes
+        // existed have none and are handed over as before. Only an admin
+        // settling someone else's order skips the code; at their own shop they type it too.
+        if (!isAdmin && !isShopOwner) return forbidden();
+        if (existing.pickupCode && (isShopOwner || !isAdmin)) {
+          if (existing.pickupCodeAttempts >= PICKUP_CODE_TRIES) {
+            return NextResponse.json({ error: "Too many wrong codes. Ask the buyer to show the code in their Pakalale app, or contact support.", code: "CODE_LOCKED" }, { status: 423 });
+          }
+          if (typeof body.pickupCode !== "string" || body.pickupCode.trim() !== existing.pickupCode) {
+            const tries = await prisma.order.update({ where: { id: existing.id }, data: { pickupCodeAttempts: { increment: 1 } }, select: { pickupCodeAttempts: true } });
+            return NextResponse.json(
+              { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - tries.pickupCodeAttempts) },
+              { status: 400 }
+            );
+          }
+        }
+        updateData.collectedAt = new Date();
+        updateData.handedOverById = session.id;
+        updateData.collectedPaymentMethod =
+          (typeof body.paymentMethod === "string" && COLLECTED_PAYMENT[body.paymentMethod]) || (existing.paymentMethod === "MobileMoney" ? "MobileMoney" : existing.paymentMethod);
       } else if (next === "completed") {
         if (!isAdmin && !isCustomer) return forbidden();
         if (current !== "delivered") return NextResponse.json({ error: transitionError }, { status: 409 });
@@ -414,21 +458,28 @@ export async function PUT(request: NextRequest) {
         const allowed: Record<string, OrderStatus> = {
           approved: "en_route",
           en_route: "arrived",
+          // "I'm at the shop": the shop sees who is waiting (question 1).
+          ready_for_pickup: "arrived",
         };
         if (allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
       } else {
         if (!isAdmin && !isShopOwner) return forbidden();
         const allowed: Record<string, OrderStatus | undefined> = {
           order_placed: "approved",
-          approved: existing.deliveryMethod === "Pickup" ? undefined : "delivery_in_progress",
-          // Pickup: the goods only change hands once the customer has arrived.
-          arrived: existing.deliveryMethod === "Pickup" ? "delivered" : undefined,
+          // Pickup: the shop sets the order aside and the buyer gets a code;
+          // handing over (above) needs that code.
+          approved: existing.deliveryMethod === "Pickup" ? "ready_for_pickup" : "delivery_in_progress",
           agent_assigned: "delivery_in_progress",
           delivery_in_progress: "delivered",
         };
         if (allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
       }
       updateData.status = STATUS_TO_DB[next];
+      if (next === "approved") updateData.confirmedAt = new Date();
+      if (next === "ready_for_pickup") {
+        updateData.readyAt = new Date();
+        updateData.pickupCode = existing.pickupCode ?? newPickupCode();
+      }
       if (existing.deliveryMethod === "Pickup" && ["delivered", "completed", "cancelled"].includes(next)) {
         updateData.customerLocationLat = null;
         updateData.customerLocationLng = null;
@@ -459,14 +510,7 @@ export async function PUT(request: NextRequest) {
         if (existing.delivery) await tx.orderDelivery.update({ where: { orderId: existing.id }, data: { cancelledAt: now, stage: "cancelled" } });
         const refund = await tx.orderEscrow.updateMany({ where: { orderId: existing.id, status: "Held" }, data: { status: "Refunded", refundedAt: now } });
         refunded = refund.count === 1;
-        const restock = await tx.order.updateMany({ where: { id: existing.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: now } });
-        if (restock.count === 1) {
-          for (const item of existing.items) {
-            await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
-            // The chosen size or colour goes back too (checkout took it from the version).
-            if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
-          }
-        }
+        await restockOrder(tx, existing, now);
       }
       if (next === "completed") {
         if (existing.escrow?.status === "Held") {
@@ -603,7 +647,7 @@ export async function PUT(request: NextRequest) {
             type: "order",
             title: `Order cancelled ${orderRef}`,
             message: `${cancellationActor} cancelled this order. Reason: ${cancellationReason}.${refunded ? " Your escrow payment has been refunded." : ""} You can place it again from the shop.`,
-            actionUrl: "/customer/orders",
+            actionUrl: `/customer/orders/${existing.id}`,
             relatedId: existing.id,
           });
         }
@@ -622,17 +666,48 @@ export async function PUT(request: NextRequest) {
         notices.push({
           userId: existing.customerId,
           type: "order",
-          title: pickup ? `Ready for pickup ${orderRef}` : `Order confirmed ${orderRef}`,
+          title: `Order confirmed ${orderRef}`,
           message: pickup
-            ? `${shopName} confirmed your order and the stock is set aside. Open the order to see how far the shop is, then follow the pin on Google Maps -- your trip starts automatically so the shop knows when you are on the way.`
+            ? `${shopName} confirmed your order and is setting it aside. We'll tell you when it's ready to collect.`
             : courier
               ? `${shopName} confirmed your order. ${courier.name} is riding to the shop now -- follow the courier live on your order.`
               : `${shopName} confirmed your order. A Yango courier is being arranged; you will be able to track it from the order.`,
           // The full pickup text is too long for a phone notification.
-          pushMessage: pickup ? `${shopName} has set your order aside. Tap for directions to the shop.` : undefined,
-          actionUrl: "/customer/orders",
+          pushMessage: pickup ? `${shopName} confirmed your order. We'll tell you when it's ready.` : undefined,
+          actionUrl: `/customer/orders/${existing.id}`,
           relatedId: existing.id,
         });
+      } else if (next === "ready_for_pickup") {
+        notices.push({
+          userId: existing.customerId,
+          type: "order",
+          title: `Ready for pickup ${orderRef}`,
+          message: `Your order is ready at ${shopName}. Show your pickup code at the shop when you collect, and pay then.`,
+          pushMessage: `Your order is ready at ${shopName}. Tap for your pickup code.`,
+          actionUrl: `/customer/orders/${existing.id}`,
+          relatedId: existing.id,
+        });
+      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && (current === "ready_for_pickup" || current === "arrived")) {
+        notices.push({
+          userId: existing.customerId,
+          type: "order",
+          title: `Collected ${orderRef}`,
+          message: `You collected your order from ${shopName}. Thank you for buying local. How was it? Rate the shop from your order.`,
+          actionUrl: `/customer/orders/${existing.id}`,
+          relatedId: existing.id,
+        });
+        if (shopOwnerId) {
+          notices.push({
+            userId: shopOwnerId,
+            type: "order",
+            title: `Handed over ${orderRef}`,
+            message: `Handed over and paid. The sale of K${Number(existing.total).toLocaleString()} is recorded.`,
+            // The shop did this itself a moment ago.
+            pushMessage: false,
+            actionUrl: "/shop/orders",
+            relatedId: existing.id,
+          });
+        }
       } else if (next === "en_route" && shopOwnerId) {
         notices.push({
           userId: shopOwnerId,
@@ -646,8 +721,8 @@ export async function PUT(request: NextRequest) {
         notices.push({
           userId: shopOwnerId,
           type: "order",
-          title: `Customer arrived ${orderRef}`,
-          message: `The customer says they have arrived at ${shopName}. You can hand over the goods and close the pickup.`,
+          title: `Customer at the shop ${orderRef}`,
+          message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
           actionUrl: "/shop/orders",
           relatedId: existing.id,
         });
@@ -657,7 +732,7 @@ export async function PUT(request: NextRequest) {
           type: "order",
           title: `Order dispatched ${orderRef}`,
           message: `${existing.shop.name} handed your parcel to the courier. ${existing.delivery?.trackingUrl ? "Follow the trip in the Yango app or " : ""}open the order to watch it move.`,
-          actionUrl: "/customer/orders",
+          actionUrl: `/customer/orders/${existing.id}`,
           relatedId: existing.id,
         });
       } else if (next === "delivered") {
@@ -670,7 +745,7 @@ export async function PUT(request: NextRequest) {
             message: pickup
               ? `${existing.shop.name} handed over your order. Confirm you collected it to close the sale.`
               : `Your order from ${existing.shop.name} arrived. Confirm you received the parcel to release the payment.`,
-            actionUrl: "/customer/orders",
+            actionUrl: `/customer/orders/${existing.id}`,
             relatedId: existing.id,
           });
         }

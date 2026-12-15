@@ -440,3 +440,9 @@ a.pk-market:hover, .pk-market-tile:hover { border-color: var(--line-strong); }
 .pk-comment-meta button[aria-pressed="true"] { color: var(--ink-brand); }
 .pk-comment-flash { animation: pk-comment-flash 2.4s var(--ease-out); }
 @keyframes pk-comment-flash { 0%, 40% { background: var(--primary-soft); } 100% { background: transparent; } }
+
+/* Printing (the order receipt): the page alone, without the app's frame. */
+@media print {
+  .pk-sidebar, .pk-bottomnav-wrap, .pk-topbar-desktop, .pk-topbar { display: none !important; }
+  .pk-shell, .pk-shell-frame, .pk-shell-main { display: block !important; padding: 0 !important; margin: 0 !important; }
+}

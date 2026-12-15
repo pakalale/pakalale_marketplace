@@ -126,7 +126,7 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 /* Sidebar shrinks to a 72px icon rail between 1024 and 1279. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .pk-sidebar { width: 72px; align-items: center; padding: var(--space-3) var(--space-2); }
-  .pk-sidebar .pk-side-label, .pk-sidebar .pk-side-head, .pk-sidebar .pk-side-user-text { display: none; }
+  .pk-sidebar .pk-side-label, .pk-sidebar .pk-side-head, .pk-sidebar .pk-side-user-text, .pk-sidebar .pk-side-footer { display: none; }
   .pk-sidebar .pk-side-item { width: 48px; justify-content: center; padding: 0; position: relative; }
   .pk-sidebar .pk-side-item .pk-side-n { position: absolute; top: 2px; right: 0; margin: 0; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; }
   .pk-sidebar .pk-side-logo { margin: var(--space-1) 0 var(--space-4); align-self: center; }

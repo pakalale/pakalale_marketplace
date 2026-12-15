@@ -46,8 +46,8 @@ export function navItems(role: NavRole): NavItem[] {
     case "guest":
       return [
         { key: "home", label: "Home", href: "/", icon: Icons.home },
-        { key: "markets", label: "Markets", href: "/feed", icon: Icons.markets },
-        { key: "search", label: "Search", href: "/?focus=search", icon: Icons.search },
+        { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
+        { key: "search", label: "Search", href: "/search", icon: Icons.search },
         { key: "cart", label: "Cart", href: "/cart", icon: Icons.cart },
         { key: "signin", label: "Sign in", href: "/login", icon: Icons.account },
       ];
@@ -70,7 +70,7 @@ export function BottomNav({ items, className }: { items: NavItem[]; className?: 
   return (
     <div className={cn("pk-bottomnav-wrap", className)}>
       <div className="pk-bottomnav-spacer" aria-hidden />
-      <nav className="pk-bottomnav" aria-label="Main">
+      <nav className="pk-bottomnav" aria-label="Main" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const active = isActive(item, pathname, home);
           const Icon = item.icon;
@@ -155,12 +155,14 @@ export interface SidebarGroup {
 
 interface SidebarProps {
   groups: SidebarGroup[];
+  /** Logged out: the "Order from local shops" card in place of the user. */
+  footer?: ReactNode;
   user?: { name: string; subtitle?: string; avatar?: string | null; isShop?: boolean; href?: string };
   homeHref?: string;
 }
 
 /** Desktop navigation: 240px with labels from 1280px, a 72px icon rail at 1024–1279px. */
-export function Sidebar({ groups, user, homeHref = "/" }: SidebarProps) {
+export function Sidebar({ groups, user, footer, homeHref = "/" }: SidebarProps) {
   const pathname = usePathname() ?? "/";
   const home = groups[0]?.items[0]?.href ?? homeHref;
   return (
@@ -201,6 +203,7 @@ export function Sidebar({ groups, user, homeHref = "/" }: SidebarProps) {
           })}
         </div>
       ))}
+      {footer && <div className="pk-side-footer mt-auto">{footer}</div>}
       {user && (
         <Link href={user.href ?? "#"} className="pk-side-user hover:bg-[var(--fill-hover)]" title={user.name}>
           <Avatar name={user.name} src={user.avatar} kind={user.isShop ? "shop" : "person"} size="md" />

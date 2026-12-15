@@ -42,6 +42,9 @@ const STATUS_TO_DB: Record<OrderStatus, DbOrderStatus> = {
 const STATUS_TO_API: Record<DbOrderStatus, OrderStatus> = {
   OrderPlaced: "order_placed",
   Approved: "approved",
+  // The redesign adds a "ready for pickup" step (Phase 3). Until the screens
+  // know it, read it as the step it replaces so nothing shows an unknown status.
+  ReadyForPickup: "approved",
   EnRoute: "en_route",
   Arrived: "arrived",
   AgentAssigned: "agent_assigned",
@@ -51,7 +54,12 @@ const STATUS_TO_API: Record<DbOrderStatus, OrderStatus> = {
   Cancelled: "cancelled",
 };
 const DELIVERY_TO_API = { Yango: "yango", Indrive: "indrive", Pickup: "pickup" } as const;
-const PAYMENT_TO_API = { AirtelMoney: "airtel_money", Cash: "cash" } as const;
+const PAYMENT_TO_API = {
+  AirtelMoney: "airtel_money",
+  Cash: "cash",
+  MtnMomo: "mtn_momo",
+  ZamtelKwacha: "zamtel_kwacha",
+} as const;
 const ESCROW_TO_API = { Held: "held", Released: "released", Refunded: "refunded", Cash: "cash", None: "none" } as const;
 const ORDER_INCLUDE = {
   customer: { select: { id: true, firstName: true, lastName: true, email: true } },

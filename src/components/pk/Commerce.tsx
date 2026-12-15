@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Heart, Plus, Store, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { formatMoney, plural } from "@/lib/format";
+import { formatEndsAt, formatMoney, plural } from "@/lib/format";
 import { MarketStall } from "@/components/icons/MarketStall";
 import { Button, IconButton } from "./Button";
 import { QuantityStepper } from "./Choice";
@@ -54,6 +54,8 @@ export interface ProductCardData {
   shopName: string;
   marketName?: string | null;
   href: string;
+  /** Promotions: when the price goes back. */
+  endsAt?: string | Date | null;
 }
 
 interface ProductCardProps {
@@ -62,6 +64,8 @@ interface ProductCardProps {
   onSave?: () => void;
   /** Adds one, or opens the size sheet when the product needs a choice. */
   onAdd?: () => void;
+  /** Opens the product in place (a quick view) instead of following `href`. */
+  onOpen?: () => void;
   layout?: "grid" | "row";
   className?: string;
   style?: React.CSSProperties;
@@ -71,7 +75,10 @@ interface ProductCardProps {
  * Photo, shop and market, name (2 lines), price, stock and rating, quick-add.
  * The whole card opens the product; the heart and "+" are separate targets.
  */
-export function ProductCard({ product: p, saved, onSave, onAdd, layout = "grid", className, style }: ProductCardProps) {
+const STRETCH =
+  "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-focus";
+
+export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout = "grid", className, style }: ProductCardProps) {
   const soldOut = !p.isService && p.stock <= 0;
   const sale = p.wasPrice ? discountLabel(p.price, p.wasPrice) : null;
   return (
@@ -98,15 +105,26 @@ export function ProductCard({ product: p, saved, onSave, onAdd, layout = "grid",
         <Meta items={[p.shopName, p.marketName]} />
         <h3 className="pk-product-name">
           {/* The link's tap area covers the whole card. */}
-          <Link href={p.href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-focus">
-            {p.name}
-          </Link>
+          {onOpen ? (
+            <button type="button" onClick={onOpen} className={cn(STRETCH, "text-left")}>
+              {p.name}
+            </button>
+          ) : (
+            <Link href={p.href} className={STRETCH}>
+              {p.name}
+            </Link>
+          )}
         </h3>
         <div className="pk-product-foot">
           <div className="flex min-w-0 flex-col gap-1">
             <Price amount={p.price} was={p.wasPrice} />
             <div className="pk-product-sub">
-              {!p.isService && <StockLabel stock={p.stock} />}
+              {/* Deals say when the price goes back; sold out still wins. */}
+              {p.endsAt && (p.isService || p.stock > 0) ? (
+                <span className="pk-stock pk-stock-in">{formatEndsAt(p.endsAt)}</span>
+              ) : (
+                !p.isService && <StockLabel stock={p.stock} />
+              )}
               {p.reviewCount ? <Rating score={p.rating} count={p.reviewCount} /> : null}
             </div>
           </div>

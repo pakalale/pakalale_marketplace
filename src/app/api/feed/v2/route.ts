@@ -74,6 +74,12 @@ export async function GET(request: NextRequest) {
       ...(idParam ? { id: UUID_PATTERN.test(idParam) ? idParam : "00000000-0000-0000-0000-000000000000" } : {}),
       ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };
+    // A Looking-for post comes down when the buyer closes it or after 7 days.
+    // Its own page still opens (id=), to say so.
+    if (!idParam) {
+      const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+      where.AND = [...and, { NOT: { lookingFor: { is: { OR: [{ closedAt: { not: null } }, { expiresAt: { lte: new Date() } }] } } } }];
+    }
     const [candidates, searches, viewer] = await Promise.all([
       prisma.feedPost.findMany({
         where,

@@ -89,6 +89,9 @@ enum OrderPaymentMethod {
   // Paid to the shop's own number at pickup. Pakalale never holds the money.
   MtnMomo      @map("mtn_momo")
   ZamtelKwacha @map("zamtel_kwacha")
+  // The buyer will pay the shop's mobile money number at pickup; which network
+  // is recorded at handover (collectedPaymentMethod).
+  MobileMoney  @map("mobile_money")
 
   @@map("order_payment_method")
 }
@@ -554,6 +557,8 @@ model Order {
   locationSlug                String?            @map("location_slug")
   adminNotes                  String?            @map("admin_notes")
   customerPhone               String?            @map("customer_phone") @db.VarChar(40)
+  // Who will collect, as typed at checkout (it may not be the account holder).
+  customerName                String?            @map("customer_name") @db.VarChar(120)
   deliveryAddress             String?            @map("delivery_address") @db.VarChar(500)
   notes                       String?            @db.VarChar(1000)
   saleRecordedAt              DateTime?          @map("sale_recorded_at")
@@ -621,11 +626,16 @@ model OrderItem {
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId   String  @map("product_id") @db.Uuid
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  // The chosen version (Brown · 40). One order can hold two versions of a
+  // product, so a line is a product plus its variant.
+  variantId    String?         @map("variant_id") @db.Uuid
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variantLabel String?         @map("variant_label")
   quantity    Int
   unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
   productName String  @map("product_name")
 
-  @@unique([orderId, productId])
+  @@index([orderId])
   @@index([productId])
   @@map("order_items")
 }
@@ -1800,6 +1810,7 @@ model ProductVariant {
   stock       Int      @default(0)
   isAvailable Boolean  @default(true) @map("is_available")
   sortOrder   Int      @default(0) @map("sort_order")
+  orderItems  OrderItem[]
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

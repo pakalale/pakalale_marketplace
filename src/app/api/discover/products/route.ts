@@ -58,6 +58,8 @@ export async function GET(request: NextRequest) {
     const verified = params.get("verified") === "1";
     const onSale = params.get("onSale") === "1";
     const dealsOnly = params.get("deals") === "1";
+    // Particular products, in the order given (the empty cart's "You looked at these").
+    const ids = (params.get("ids") ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 12);
     // Deals' "Ending soon": promotions that end within two days.
     const endingSoon = params.get("endingSoon") === "1";
     const requestedSort = params.get("sort") as Sort | null;
@@ -72,6 +74,7 @@ export async function GET(request: NextRequest) {
       isAvailable: true,
       shop: { ...LIVE_SHOP, ...(verified ? { status: "Verified" } : {}) },
       ...(shopId && /^[0-9a-f-]{36}$/i.test(shopId) ? { shopId } : {}),
+      ...(ids.length ? { id: { in: ids } } : {}),
       // Deals filter by category after counting deals per category (below), so
       // the chips keep every category with deals while one is picked.
       ...(category && !dealsOnly ? { categoryId: { in: category.ids } } : {}),
@@ -145,6 +148,8 @@ export async function GET(request: NextRequest) {
       const scored = new Map(list.map((p) => [p.id, bestScore(p, words, q)]));
       list.sort((a, b) => scored.get(b.id)! - scored.get(a.id)! || byNewest(a, b));
     }
+
+    if (ids.length) list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 
     const today = LUSAKA_DAY.format(new Date());
     const total = list.length;

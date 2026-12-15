@@ -70,7 +70,7 @@ export default function OrderPaymentBadge({ escrow, paymentMethod, className }: 
       )}
     >
       <Banknote className="h-3 w-3" />
-      {paymentMethod === "cash" || paymentMethod === "Cash" ? "Cash on pickup" : "Cash"}
+      {paymentMethod === "mobile_money" ? "Mobile money on pickup" : paymentMethod === "cash" || paymentMethod === "Cash" ? "Cash on pickup" : "Cash"}
     </span>
   );
 }

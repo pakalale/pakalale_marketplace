@@ -153,6 +153,8 @@ enum NotificationType {
   Shop    @map("shop")
   Order   @map("order")
   System  @map("system")
+  // A saved product dropped in price or came back in stock (Phase 4b).
+  Saved   @map("saved")
 
   @@map("notification_type")
 }

@@ -5,7 +5,7 @@ import { queuePush } from "@/lib/push";
 import { broadcastToUser } from "@/lib/realtime/server";
 
 const NOTIFICATION_TYPE_FROM_API: Record<
-  "message" | "like" | "comment" | "review" | "shop" | "order" | "system",
+  "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved",
   NotificationType
 > = {
   message: NotificationType.Message,
@@ -15,10 +15,11 @@ const NOTIFICATION_TYPE_FROM_API: Record<
   shop: NotificationType.Shop,
   order: NotificationType.Order,
   system: NotificationType.System,
+  saved: NotificationType.Saved,
 };
 
 interface NotificationContent {
-  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system";
+  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved";
   title: string;
   message: string;
   actionUrl?: string;

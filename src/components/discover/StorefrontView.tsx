@@ -254,7 +254,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
         {shop.cover && <Image src={shop.cover} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />}
       </div>
       <div className="flex flex-col gap-3 px-4 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-6 lg:pb-5">
-        <div className="-mt-8 flex-none lg:-mt-10">
+        <div className="relative z-[1] -mt-8 flex-none lg:-mt-10">
           <Avatar name={shop.name} src={shop.logo} kind="shop" size="xl" className="ring-4 ring-[var(--surface)]" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -368,6 +368,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
                     base={{ shop: shop.id, category: category || undefined }}
                     sorts={["newest", "price_asc", "price_desc"]}
                     filterChips={false}
+                    columns={3}
                     summary={(r) => plural(r.total, "product")}
                     chips={chips}
                     head={({ summary, sort }) => (

@@ -198,7 +198,8 @@ export function ShopCard({ shop: s, following, onFollow, className }: ShopCardPr
           )}
         </div>
         {onFollow && (
-          <Button size="sm" variant={following ? "secondary" : "brand"} onClick={onFollow} className="relative z-[1]" aria-pressed={following}>
+          // In a list of shops Follow is an outline button; the storefront's own Follow is the solid one.
+          <Button size="sm" variant="secondary" onClick={onFollow} className="relative z-[1]" aria-pressed={following}>
             {following ? "Following" : "Follow"}
           </Button>
         )}

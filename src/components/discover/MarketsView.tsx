@@ -173,7 +173,7 @@ export function MarketsView() {
             Check your connection, then try again.
           </Banner>
         ) : !data ? (
-          <div className="grid gap-3 lg:grid-cols-3 lg:gap-4" aria-busy>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4" aria-busy>
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-[88px] rounded-[var(--radius-lg)] lg:h-[286px]" />
             ))}
@@ -197,7 +197,7 @@ export function MarketsView() {
           </EmptyState>
         ) : (
           <>
-            <div className="pk-stagger grid gap-3 lg:hidden">
+            <div className="pk-stagger grid grid-cols-1 gap-3 lg:hidden">
               {withShops.map((m, i) => (
                 <div key={m.slug} style={{ ["--i" as string]: i }}>
                   <MarketCard market={{ ...m, photo: m.image, href: `/markets/${m.slug}` }} />
@@ -216,7 +216,7 @@ export function MarketsView() {
                 <h2 id="no-shops" className="m-0 text-caption text-ink-muted lg:text-title-sm lg:font-semibold lg:text-ink">
                   No shops yet
                 </h2>
-                <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
                   {empty.map((m) => (
                     <MarketCard key={m.slug} market={{ ...m, photo: m.image, href: `/markets/${m.slug}` }} action={sellHere} />
                   ))}

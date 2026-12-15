@@ -61,7 +61,13 @@ export async function GET(request: NextRequest) {
       ...(filter === "promos" ? { OR: [{ isPromotion: true }, { postType: { in: ["Promotion", "PriceDrop"] } }] } : {}),
       ...(filter === "requests" ? { postType: "CustomerRequest" } : {}),
       ...(filter === "reviews" ? { postType: "CustomerReview" } : {}),
-      ...(location ? { locationId: location.id } : effectiveLocation ? { id: "00000000-0000-0000-0000-000000000000" } : {}),
+      // A market's posts: posts tagged with it, and posts by its shops (most
+      // shop posts carry no market of their own).
+      ...(location
+        ? { AND: [{ OR: [{ locationId: location.id }, { author: { shops: { some: { locationId: location.id } } } }] }] }
+        : effectiveLocation
+          ? { id: "00000000-0000-0000-0000-000000000000" }
+          : {}),
       ...(authorParam && UUID_PATTERN.test(authorParam) ? { authorId: authorParam } : {}),
       ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };

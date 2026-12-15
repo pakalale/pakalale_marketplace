@@ -226,7 +226,7 @@ export function MarketView({ slug }: { slug: string }) {
 
                 {tab === "shops" && (
                   <div className="flex flex-col gap-6 px-4 lg:px-0">
-                    <div className="pk-stagger grid gap-3 lg:grid-cols-3 lg:gap-4">
+                    <div className="pk-stagger grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
                       {data.shops.map((s, i) => (
                         <div key={s.id} style={{ ["--i" as string]: i }}>
                           <ShopCard

@@ -58,6 +58,8 @@ interface ProductBrowserProps {
   filterChips?: boolean;
   /** Shown when nothing matches and no filter is on. */
   empty: ReactNode;
+  /** Desktop columns when there's no filter panel: 4, or 3 beside a side column (storefront). */
+  columns?: 3 | 4;
   /** Hide the summary, sort and filter chips while there is nothing at all to browse. */
   bareWhenEmpty?: boolean;
   onResult?: (result: BrowseResult) => void;
@@ -216,7 +218,7 @@ function FilterPanel({ filters, setFilters, markets }: { filters: Filters; setFi
   );
 }
 
-export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, empty, bareWhenEmpty = false, onResult }: ProductBrowserProps) {
+export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, columns = 4, empty, bareWhenEmpty = false, onResult }: ProductBrowserProps) {
   const { filters, setFilters } = useUrlFilters();
 
   const [products, setProducts] = useState<DiscoverProduct[]>([]);
@@ -387,7 +389,7 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
           ) : (
             <DiscoverProductGrid
               products={products}
-              className={filterChips ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4"}
+              className={columns === 3 ? "lg:grid-cols-3" : filterChips ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4"}
               stagger={PAGE}
               trailing={loading && Array.from({ length: products.length ? 4 : 8 }, (_, i) => <ProductCardSkeleton key={`s${i}`} />)}
             />

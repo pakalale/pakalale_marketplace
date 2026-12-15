@@ -127,6 +127,8 @@ export function shortOrderId(id: string): string {
 /** Two initials from the first two words: "BED ROSE" → "BR", "Chanda" → "C". */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
+  // A one-word name ("SUPPERTECH") shows its first two letters, as the design does.
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return words
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")

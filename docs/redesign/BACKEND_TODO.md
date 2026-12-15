@@ -48,3 +48,5 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | save API done (2a); Posts tab in Phase 4 |
 | B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); quick view 2d, cart and checkout 3, product form 5 |
 | B40 | Featured posts: a shop features one product post; it rides at the top of nearby feeds for 48 hours; one at a time, once every 7 days, free for now | 2, 5 | Schema, API | Medium | column and feed ranking ready (2a); compose and limits in Phase 5 |
+| B41 | Shop response time ("Replies in about 1 hour") from how fast shops answer chats | 2, 5 | API (job or on read) | Low | to do |
+| B42 | Shop list checks: one batch availability lookup for lists (search, markets) | 2 | API | Medium | done (2c) |

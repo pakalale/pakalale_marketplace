@@ -67,7 +67,7 @@ Phase 2 has 9 pages, so it ships in four parts (the plan's limit is about 8 page
 - [x] App frame for the storefront and the customer area: sidebar (240, or a 72 rail at 1024–1279), bottom nav per role with counts, one sign-in sheet. Tabs whose page isn't built yet stay hidden: Deals until 2b, public Markets until 2c.
 - [x] Home, logged out (`/`): welcome banner, For you / Promos / Nearby, feed, rail with Near you and Sell on Pakalale
 - [x] Home, signed in (`/customer`): Looking-for composer (desktop), same feed, rail with Near you and Shops to follow
-- [x] Sign-in sheet: opened by Add, Like, Save and Comment when logged out; finishes the tap after sign-in
+- [x] Sign-in sheet: opened by Like, Save and Comment when logged out; finishes the tap after sign-in. (Add opened it too until question 12 was answered; since 2d visitors add freely and sign in at checkout.)
 - [x] Old links: `/feed` → `/`; `/?q=`, `/?category=`… → `/search`, which shows the old product grid until 2b
 - [x] Loading skeletons, empty states per filter, "Choose your market" for Nearby, error with Try again, delete-post dialog
 
@@ -134,29 +134,29 @@ Not carried over: the comment Dislike button (dislikes stay in the database; que
 - The other questions are asked phase by phase, as they come up.
 
 ## Questions for Davy
-1. **Status words.** The DB has 9 order statuses, including the Yango/inDrive delivery stages and "arrived". Is this mapping right: `order_placed` → Awaiting shop, `approved` → Confirmed, new "ready" → Ready for pickup, `en_route`/delivery stages → On the way, `completed`/`delivered` → Collected/Delivered, `cancelled` → Cancelled? What does "arrived" (customer at the shop) become?
-2. **Delivery and online payment.** Yango/inDrive delivery and Airtel Money with escrow work today. The design shows both as "Coming soon". Hide them behind a switch (my suggestion, so nothing is lost) or keep them visible?
-3. ~~Post types~~ (Davy asked me to decide, 15 Dec): `product_arrival` → New arrival; `promotion`, `price_drop` → Promo; `customer_request`, `demand_signal` → Looking for; `general`, `shop_announcement`, `customer_review` → Post (`src/lib/feedKind.ts`). **Featured** is the shop's own choice, as the compose screen says ("Push one product to the top of nearby feeds"): free for now, one featured post at a time, at most once every 7 days, lasting 48 hours (`feed_posts.featured_until`). It ranks first in its own market's feeds. If you later want to charge for it, the column already supports that.
-4. **Pages with no design** (`PAGE_MAP.md`, last section): `/shop/visitors`, post likes/shares lists, `/track/[token]`, `/admin/revenue`, `/admin/opportunities`, `/admin/notifications`, post dislikes, voice messages, subscriptions and rental. Keep and restyle them all? Any to retire?
-5. **Admin roles.** Today: super admin, finance admin, verification officer, support admin. Design: Owner, Admin, Support, Moderator. Replace, or map (and where does finance go)?
-6. **Admin sign-in URL.** Admin sign-in lives at the hidden `/chickenpoop`. Keep that URL for the redesigned sign-in?
-7. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
-8. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
-9. ~~Product sizes~~ (Davy asked me to decide, 15 Dec): real variants. The design needs stock per combination ("Size 46 is sold out in brown", "Sold out in this size" in the cart), which free-form `attributes` can't track. New table `product_variants` (options such as Colour and Size, its own stock and optional price) plus `products.option_names`. A product without variants works as today. Cart and checkout learn about variants in Phase 3, and the product form in Phase 5.
-10. ~~Lucide version~~: upgraded to 1.80.0 as the design pins it (Phase 1). Say if you want it reverted.
-11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). Phase 1 keeps to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
 
-## Questions raised in Phase 2a
-12. **Logged-out Add.** The design asks visitors to sign in before adding to the cart, while today's site lets them fill a cart first. I followed the design: Add opens the sign-in sheet and adds the item once they're in. Anything already in a visitor's cart stays there. OK?
+### Answered 15 Dec 2026 (after 2d)
+1. ~~Status words~~ (Davy asked me to decide): `order_placed` → **Awaiting shop**; `approved` → **Confirmed**; new `ready_for_pickup` → **Ready for pickup**; `en_route` and the courier stages → **On the way**; `arrived` (the buyer is at the shop) → **At the shop**, a step between Ready for pickup and Collected so the shop sees who is waiting (brand tone, like Ready); `completed` → **Collected** for pickup orders and **Delivered** for delivery orders (`delivered` → Delivered); `cancelled` → **Cancelled**. Built in Phase 3.
+2. **Delivery and online payment: keep them visible.** Yango delivery and Airtel Money stay in the flows. Where delivery is switched off (`DELIVERY_INTEGRATION_ENABLED`), it shows as "Coming soon", as the design draws it.
+3. ~~Post types~~: decided earlier (see below).
+4. **Pages with no design: keep them all and design them myself** in the style of the provided screens (shop visitors, `/track/[token]`, likes and shares lists, admin revenue, opportunities and notifications, voice messages, subscriptions and rental). Post dislikes: the button stays off (2d) and the data is kept.
+5. **Admin roles: keep the current four** (super admin, finance admin, verification officer, support admin); the redesigned admin screens use them.
+6. **Admin sign-in stays at `/chickenpoop`.**
+7. **SMS: left out for now.** No phone codes or SMS broadcasts; sign-up stays email-first until a provider is chosen.
+8. **Support number and policies:** written in Phase 7, full versions as a baseline for Davy to edit, with a placeholder number (+260 970 000 000) clearly marked.
+9. ~~Product sizes~~: decided earlier (see below).
+10. ~~Lucide version~~: 1.80.0.
+11. **Motion:** a little more life where it helps, never more than needed, still no bouncing.
+12. **Visitors add to the cart without signing in**, and sign in when they place the order. Done in 2d: Add no longer opens the sign-in sheet; the cart asks at checkout.
+13. **Promotion prices at checkout:** fixed in Phase 3. Agreed.
+14. **Shop response time:** worked out from chat replies later (B41). Agreed.
+15. **Product addresses:** migration `20261215170000_product_slugs` applied on 15 Dec; all 11 products have an address.
 
-## Questions raised in Phase 2b
-13. **Promotion prices at checkout.** Deals show the promotion price, but checkout still charges `products.price`. No shop can create a promotion yet (that's Phase 5), so nobody can hit this today. I'll make checkout honour running promotions in Phase 3. OK?
+### Earlier decisions
+3. Post types (Davy asked me to decide, 15 Dec): `product_arrival` → New arrival; `promotion`, `price_drop` → Promo; `customer_request`, `demand_signal` → Looking for; `general`, `shop_announcement`, `customer_review` → Post (`src/lib/feedKind.ts`). **Featured** is the shop's own choice ("Push one product to the top of nearby feeds"): free for now, one featured post at a time, at most once every 7 days, lasting 48 hours (`feed_posts.featured_until`), ranked first in its own market's feeds.
+9. Product sizes (Davy asked me to decide, 15 Dec): real variants in `product_variants` with stock per choice, plus `products.option_names`. Products without variants work as before. Quick view in 2d, cart and checkout in Phase 3, product form in Phase 5.
 
-## Questions raised in Phase 2c
-14. **Shop response time.** The design shows "Replies in about 1 hour" on the storefront, but `shops.avg_response_time` is never worked out (it's 0 for every shop), so I left the line out. I can compute it from chat replies in a later phase (B41). OK?
-
-## Questions raised in Phase 2d
-15. **Product addresses.** New products get a name address (`/p/hp-laptop-b208e15d`). For the 11 existing products I wrote a migration that fills theirs in the same way (`20261215170000_product_slugs`, it only fills empty slugs). Until it runs, their pages work by id. OK to apply it to the shared database?
+There are no open questions right now.
 
 ## Backend to do
 See `BACKEND_TODO.md`.

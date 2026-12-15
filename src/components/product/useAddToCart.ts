@@ -5,7 +5,6 @@ import { showToast } from "@/components/pk";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore, type CartItem } from "@/store/cartStore";
 import { useQuickView } from "@/store/quickViewStore";
-import { useSignInPrompt } from "@/store/signInPromptStore";
 
 /** What Add needs to know about a product, from a card, a post or the product page. */
 export interface AddableProduct {
@@ -30,16 +29,15 @@ export interface ChosenVariant {
 }
 
 /**
- * Add to cart the same way everywhere: signed-in customers get it at once
- * with a "View cart" toast; guests are asked to sign in and it is added once
- * they're in. A product with options opens the quick view to choose them.
- * Shop owners and admins don't buy, so `canBuy` is false for them.
+ * Add to cart the same way everywhere, with a "View cart" toast. Visitors
+ * add without an account and sign in when they place the order (Davy, 15
+ * Dec). A product with options opens the quick view to choose them. Shop
+ * owners and admins don't buy, so `canBuy` is false for them.
  */
 export function useAddToCart() {
   const router = useRouter();
   const role = useAuthStore((s) => (s.isAuthenticated ? s.user?.role : undefined));
   const addItem = useCartStore((s) => s.addItem);
-  const askToSignIn = useSignInPrompt((s) => s.open);
   const openQuickView = useQuickView((s) => s.open);
   const signedIn = role === "customer";
   const canBuy = !role || role === "customer";
@@ -56,20 +54,9 @@ export function useAddToCart() {
       shopName: p.shopName,
       ...(variant ? { variantId: variant.id, variantLabel: variant.label } : {}),
     };
-    const what = variant ? `${p.name} (${variant.label})` : p.name;
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to add to cart",
-        description: `You'll come straight back to the ${p.name.toLowerCase()}.`,
-        onSignedIn: () => {
-          addItem(line, quantity);
-          showToast(`Added ${what} to your cart`);
-        },
-      });
-      return;
-    }
     addItem(line, quantity);
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/customer/cart") } });
+    // Visitors fill a cart too; the cart asks them to sign in when they order.
+    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push(signedIn ? "/customer/cart" : "/cart") } });
   };
 
   /** Cards and posts: choose options first when the product has them. */

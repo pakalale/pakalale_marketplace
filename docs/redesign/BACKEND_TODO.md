@@ -10,12 +10,12 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 |---|---|---|---|---|---|
 | B1 | Order status mapping: show the 6 design words over today's 9 DB statuses, and add a "ready for pickup" step | 3 | Schema (new enum value or `readyAt`), API | High | tables ready |
 | B2 | 1-hour reply limit: auto-cancel unconfirmed orders, tell the buyer, countdown for the shop, "No reply after 30 minutes" admin queue | 3, 5, 8 | Schema (`confirmBy`), a scheduled job (Vercel Cron or Supabase `pg_cron`), API | High | tables ready |
-| B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | done (2d): page, API, meta tags, slug on new products; backfill migration `20261215170000_product_slugs` written, waiting for approval to apply (pages use ids until then) |
+| B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | tables ready |
 | B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | tables ready |
 | B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | to do |
 | B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | done (feed 2a; cards and search 2b) |
 | B7 | Report a problem (buyer → order/shop), admin reports queue and decisions | 3, 8 | Schema, API | Medium | tables ready |
-| B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | tables ready |
+| B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | done (2d): page, API, meta tags, slug on new products; existing products filled by migration `20261215170000_product_slugs` (applied 15 Dec) |
 | B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | shown on Deals and home (2b); checkout honours promo prices in 3; shops create them in 5, admins in 8 |
 | B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | seeded and used by search, tiles and category pages (2b); admin management in 8 |
 | B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | follow API and feed order done (2a); Saved tab in Phase 4 |

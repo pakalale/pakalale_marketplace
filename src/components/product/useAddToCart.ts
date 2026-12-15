@@ -56,7 +56,7 @@ export function useAddToCart() {
     };
     addItem(line, quantity);
     // Visitors fill a cart too; the cart asks them to sign in when they order.
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push(signedIn ? "/customer/cart" : "/cart") } });
+    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/cart") } });
   };
 
   /** Cards and posts: choose options first when the product has them. */

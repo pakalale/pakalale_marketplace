@@ -145,10 +145,11 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
 
 export type MobileNetwork = "mtn" | "airtel" | "zamtel";
 
+/** The network, as the design's phone field writes it ("Airtel"). */
 const NETWORK_NAMES: Record<MobileNetwork, string> = {
-  mtn: "MTN MoMo",
-  airtel: "Airtel Money",
-  zamtel: "Zamtel Kwacha",
+  mtn: "MTN",
+  airtel: "Airtel",
+  zamtel: "Zamtel",
 };
 
 /**

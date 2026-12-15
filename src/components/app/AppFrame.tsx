@@ -77,9 +77,10 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const notifications = useNotificationStore((s) => s.unreadCount);
   useCountPolling(role === "customer" ? user?.id : undefined);
   // A product or a post pins its own buttons (Add to cart, Write a comment)
-  // where the bottom nav would be, as the design shows.
+  // where the bottom nav would be, as the design shows; so do the cart and
+  // checkout (Checkout, Place orders).
   const pathname = usePathname();
-  const focused = /^\/(p|post)\//.test(pathname ?? "");
+  const focused = /^\/(p|post)\//.test(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout");
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

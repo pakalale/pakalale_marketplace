@@ -32,9 +32,20 @@ interface CartState {
   setQuantity: (productId: string, quantity: number, variantId?: string) => void;
   /** Apply the latest price and stock the server reported at checkout. */
   syncLine: (productId: string, current: { price: number; stock: number }, variantId?: string) => void;
+  /**
+   * Apply the server's check to exact lines (a line with no variant matches
+   * only lines with no variant): today's price and stock, and the quantity
+   * that can be bought when fewer are left.
+   */
+  applyCheck: (updates: { productId: string; variantId: string | null; price: number; stock: number; quantity?: number }[]) => void;
+  /** Remove exact lines, such as the ones just ordered. */
+  removeLines: (lines: { productId: string; variantId: string | null }[]) => void;
   clearCart: () => void;
   clearShop: (shopId: string) => void;
 }
+
+const exactLine = (line: CartItem, productId: string, variantId: string | null) =>
+  line.productId === productId && (line.variantId ?? null) === variantId;
 
 const clampQuantity = (quantity: number, stock: number) => {
   const max = stock > 0 ? stock : 1;
@@ -87,6 +98,18 @@ export const useCartStore = create<CartState>()(
               : line
           ),
         })),
+
+      applyCheck: (updates) =>
+        set((state) => ({
+          items: state.items.map((line) => {
+            const u = updates.find((x) => exactLine(line, x.productId, x.variantId));
+            if (!u) return line;
+            return { ...line, price: u.price, stock: u.stock, quantity: u.quantity ?? line.quantity };
+          }),
+        })),
+
+      removeLines: (lines) =>
+        set((state) => ({ items: state.items.filter((line) => !lines.some((x) => exactLine(line, x.productId, x.variantId))) })),
 
       clearCart: () => set({ items: [] }),
 

@@ -46,7 +46,7 @@ const customerItems: SidebarItem[] = [
   { href: "/customer/search", label: "Search", icon: Search },
   { href: "/customer/chat", label: "Messages", icon: MessageSquare, badge: "chat" },
   { href: "/customer/orders", label: "Orders", icon: Package, badge: "orders" },
-  { href: "/customer/cart", label: "Cart", icon: ShoppingCart, badge: "cart" },
+  { href: "/cart", label: "Cart", icon: ShoppingCart, badge: "cart" },
   { href: "/customer/saved", label: "Saved items", icon: Heart },
 ];
 

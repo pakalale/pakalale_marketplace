@@ -15,7 +15,6 @@ import { cartItemCount, useCartStore } from "@/store/cartStore";
 function accountPageFor(role: string | undefined, pathname: string) {
   if (role === "admin") return "/admin";
   if (role === "shop_owner") return "/shop/feed";
-  if (pathname === "/cart") return "/customer/cart";
   if (pathname === "/saved") return "/customer/saved";
   return "/customer";
 }

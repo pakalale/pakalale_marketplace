@@ -27,15 +27,17 @@ export function StatusPill({ tone = "neutral", children, icon: Icon, className }
 
 /**
  * The design's order statuses and their colours, shared by buyers, shops and
- * admins: Awaiting shop → Confirmed → Ready for pickup → On the way →
- * Collected / Delivered, or Cancelled.
+ * admins: Awaiting shop → Confirmed → Ready for pickup → (At the shop) →
+ * Collected, or On the way → Delivered for delivery, or Cancelled. "At the
+ * shop" is the buyer saying they've arrived (Davy's question 1).
  */
-export type DesignOrderStatus = "awaiting" | "confirmed" | "ready" | "on_the_way" | "collected" | "delivered" | "cancelled";
+export type DesignOrderStatus = "awaiting" | "confirmed" | "ready" | "at_shop" | "on_the_way" | "collected" | "delivered" | "cancelled";
 
 const ORDER_STATUS: Record<DesignOrderStatus, { label: string; tone: PillTone }> = {
   awaiting: { label: "Awaiting shop", tone: "warning" },
   confirmed: { label: "Confirmed", tone: "info" },
   ready: { label: "Ready for pickup", tone: "brand" },
+  at_shop: { label: "At the shop", tone: "brand" },
   on_the_way: { label: "On the way", tone: "info" },
   collected: { label: "Collected", tone: "success" },
   delivered: { label: "Delivered", tone: "success" },
@@ -53,6 +55,36 @@ export function OrderStatusPill({ status, className }: { status: DesignOrderStat
 
 export function orderStatusLabel(status: DesignOrderStatus) {
   return ORDER_STATUS[status].label;
+}
+
+/**
+ * The database's nine statuses in the design's words (question 1). A pickup
+ * order the shop has handed over reads as Collected even before the buyer
+ * confirms it.
+ */
+export function toDesignStatus(status: string, deliveryMethod?: string | null): DesignOrderStatus {
+  const pickup = !deliveryMethod || deliveryMethod === "pickup" || deliveryMethod === "Pickup";
+  switch (status) {
+    case "order_placed":
+      return "awaiting";
+    case "approved":
+      return "confirmed";
+    case "ready_for_pickup":
+      return "ready";
+    case "arrived":
+      return "at_shop";
+    case "en_route":
+    case "agent_assigned":
+    case "delivery_in_progress":
+      return "on_the_way";
+    case "delivered":
+    case "completed":
+      return pickup ? "collected" : "delivered";
+    case "cancelled":
+      return "cancelled";
+    default:
+      return "awaiting";
+  }
 }
 
 /** Stock under a price: a coloured dot and words ("12 in stock", "Only 3 left", "Sold out"), not a pill. */

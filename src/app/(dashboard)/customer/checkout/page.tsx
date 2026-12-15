@@ -1,11 +1,8 @@
-import CheckoutPage from "@/components/checkout/CheckoutPage";
-import Header from "@/components/Header";
+import type { Metadata } from "next";
+import { CheckoutView } from "@/components/buying/CheckoutView";
 
-export default function CustomerCheckoutRoute() {
-  return (
-    <>
-      <Header activeTab="cart" />
-      <CheckoutPage />
-    </>
-  );
+export const metadata: Metadata = { title: "Checkout · Pakalale" };
+
+export default function CheckoutPage() {
+  return <CheckoutView />;
 }

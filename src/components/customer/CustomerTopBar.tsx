@@ -15,7 +15,7 @@ import Logo from "@/components/brand/Logo";
 const LINKS = [
   { href: "/customer", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/customer/orders", label: "Orders", icon: Package },
-  { href: "/customer/cart", label: "Cart", icon: ShoppingCart },
+  { href: "/cart", label: "Cart", icon: ShoppingCart },
   { href: "/customer/chat", label: "Messages", icon: MessageSquare },
   { href: "/customer/saved", label: "Saved", icon: Heart },
 ];

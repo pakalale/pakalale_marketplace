@@ -16,7 +16,7 @@ export default function CartButton() {
 
   return (
     <Link
-      href="/customer/cart"
+      href="/cart"
       aria-label={`Cart${cartCount ? `, ${cartCount} items` : ", empty"}`}
       className="relative flex h-9 w-9 items-center justify-center rounded-lg text-brand transition-colors hover:bg-muted"
     >

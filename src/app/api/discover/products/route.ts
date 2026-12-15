@@ -56,6 +56,8 @@ export async function GET(request: NextRequest) {
     const verified = params.get("verified") === "1";
     const onSale = params.get("onSale") === "1";
     const dealsOnly = params.get("deals") === "1";
+    // Deals' "Ending soon": promotions that end within two days.
+    const endingSoon = params.get("endingSoon") === "1";
     const requestedSort = params.get("sort") as Sort | null;
     const sort: Sort = requestedSort && SORTS.includes(requestedSort) ? requestedSort : dealsOnly ? "ending" : q ? "best" : "newest";
     const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
@@ -67,7 +69,9 @@ export async function GET(request: NextRequest) {
     const where: Prisma.ProductWhereInput = {
       isAvailable: true,
       shop: { ...LIVE_SHOP, ...(verified ? { status: "Verified" } : {}) },
-      ...(category ? { categoryId: { in: category.ids } } : {}),
+      // Deals filter by category after counting deals per category (below), so
+      // the chips keep every category with deals while one is picked.
+      ...(category && !dealsOnly ? { categoryId: { in: category.ids } } : {}),
       ...(words.length
         ? {
             AND: words.map((w) => ({
@@ -97,7 +101,28 @@ export async function GET(request: NextRequest) {
       .map((r) => toDiscoverProduct(r, promos.get(r.id)))
       .filter((p) => (min === null || p.price >= min) && (max === null || p.price <= max))
       .filter((p) => !inStock || p.isService || p.stock > 0)
-      .filter((p) => !(onSale || dealsOnly) || p.wasPrice !== null);
+      .filter((p) => !(onSale || dealsOnly) || p.wasPrice !== null)
+      .filter((p) => !endingSoon || (p.endsAt !== null && new Date(p.endsAt).getTime() - Date.now() < 48 * 3_600_000));
+
+    let dealCategories: { slug: string; name: string; count: number }[] | undefined;
+    if (dealsOnly) {
+      const counts = new Map<string, { slug: string; name: string; count: number }>();
+      const kept = new Set(list.map((p) => p.id));
+      for (const r of rows) {
+        if (!kept.has(r.id)) continue;
+        const top = r.categoryRef?.parent ?? r.categoryRef;
+        if (!top || top.slug === "other") continue;
+        const entry = counts.get(top.slug) ?? { slug: top.slug, name: top.name, count: 0 };
+        entry.count += 1;
+        counts.set(top.slug, entry);
+      }
+      dealCategories = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      if (category) {
+        const ids = new Set(category.ids);
+        const inCategory = new Set(rows.filter((r) => r.categoryId && ids.has(r.categoryId)).map((r) => r.id));
+        list = list.filter((p) => inCategory.has(p.id));
+      }
+    }
 
     const marketCounts = new Map<string, { slug: string; name: string; count: number }>();
     for (const p of list) {
@@ -129,6 +154,7 @@ export async function GET(request: NextRequest) {
       shopCount: new Set(list.map((p) => p.shopId)).size,
       marketCount: new Set(list.map((p) => p.marketSlug).filter(Boolean)).size,
       endingToday: list.filter((p) => p.endsAt && LUSAKA_DAY.format(new Date(p.endsAt)) === today).length,
+      dealCategories,
       markets: [...marketCounts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       category: category
         ? { name: category.name, slug: category.slug, parent: category.parent, children: category.children.map(({ name, slug }) => ({ name, slug })) }

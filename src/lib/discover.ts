@@ -16,6 +16,7 @@ export function activePromotionWhere(now = new Date()): Prisma.PromotionWhereInp
 export const PRODUCT_CARD_SELECT = {
   id: true,
   name: true,
+  description: true,
   price: true,
   originalPrice: true,
   stock: true,
@@ -27,6 +28,8 @@ export const PRODUCT_CARD_SELECT = {
   slug: true,
   createdAt: true,
   soldCount: true,
+  categoryId: true,
+  categoryRef: { select: { slug: true, name: true, parent: { select: { slug: true, name: true } } } },
   shop: {
     select: {
       id: true,
@@ -53,6 +56,9 @@ export interface DiscoverProduct {
   stock: number;
   isService: boolean;
   photo: string | null;
+  /** Every photo, for the product view. */
+  photos: string[];
+  description: string;
   rating: number | null;
   reviewCount: number;
   shopId: string;
@@ -91,6 +97,8 @@ export function toDiscoverProduct(row: CardRow, promo?: PromoRow): DiscoverProdu
     stock: row.isAvailable ? row.stock : 0,
     isService: row.isService,
     photo: row.imagesUrl[0] ?? null,
+    photos: row.imagesUrl,
+    description: row.description,
     rating: row.rating === null ? null : Number(row.rating),
     reviewCount: row.reviews,
     shopId: row.shop.id,

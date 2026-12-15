@@ -43,6 +43,10 @@ export interface FeedPostData {
   likes: number;
   comments: number;
   href: string;
+  /** Replaces "2 replies" on the right of the counts: "3 shop replies". */
+  countLabel?: string | null;
+  /** The comment button's word, when the kind's default doesn't fit. */
+  commentLabel?: string;
 }
 
 interface FeedPostProps {
@@ -157,7 +161,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
         </div>
       )}
 
-      {(p.likes > 0 || p.comments > 0) && (
+      {(p.likes > 0 || p.comments > 0 || p.countLabel) && (
         <div className="pk-post-stats">
           {p.likes > 0 && likesHref ? (
             <Link href={likesHref} className="hover:underline">
@@ -166,7 +170,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
           ) : (
             <span>{p.likes > 0 ? plural(p.likes, "like") : ""}</span>
           )}
-          <span>{p.comments > 0 ? plural(p.comments, p.kind === "looking_for" ? "reply" : "comment", p.kind === "looking_for" ? "replies" : "comments") : ""}</span>
+          <span>{p.countLabel ? p.countLabel : p.comments > 0 ? plural(p.comments, p.kind === "looking_for" ? "reply" : "comment", p.kind === "looking_for" ? "replies" : "comments") : ""}</span>
         </div>
       )}
 
@@ -177,7 +181,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
         </button>
         <button type="button" className="pk-act" onClick={onComment}>
           <MessageSquare className="pk-ico" aria-hidden />
-          {p.kind === "looking_for" ? "Reply" : "Comment"}
+          {p.commentLabel ?? (p.kind === "looking_for" ? "Reply" : "Comment")}
         </button>
         <button type="button" className="pk-act" onClick={onShare}>
           <Share className="pk-ico" aria-hidden />

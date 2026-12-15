@@ -27,6 +27,8 @@ import { DesktopBar } from "@/components/discover/shared";
 import { HomeRail } from "@/components/home/HomeRail";
 import { toCard, usePostActions, type ApiPost, type PostState } from "@/components/home/HomeFeed";
 import EditPostDialog from "@/components/post/EditPostDialog";
+import { ClosedNotice, ShopReplies, ShopReplyPanel, YourPostCard, editValues, useLooking } from "@/components/post/LookingParts";
+import { LookingForSheet } from "@/components/home/LookingForComposer";
 import ImageViewerModal from "@/components/ImageViewerModal";
 import { addFeedComment, deleteFeedComment, editFeedComment, reactToFeedComment } from "@/hooks/useApi";
 import { formatRelative, plural } from "@/lib/format";
@@ -283,6 +285,8 @@ export function PostView({ postId }: { postId: string }) {
   const [editOpen, setEditOpen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
+  const [lookingEdit, setLookingEdit] = useState(false);
+  const [closing, setClosing] = useState(false);
   const phoneInput = useRef<HTMLTextAreaElement>(null);
   const deskInput = useRef<HTMLTextAreaElement>(null);
   const handled = useRef<string | null>(null);
@@ -322,6 +326,31 @@ export function PostView({ postId }: { postId: string }) {
     }, 120);
     return () => window.clearTimeout(timer);
   }, [target, state]);
+
+  // Looking-for posts carry a request: the buyer sees the shops' replies and
+  // can edit or close it; a shop sees its own reply.
+  const { looking, reload: reloadLooking } = useLooking(postId, Boolean(post && isLookingFor(post)), user?.id);
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!looking || looking.viewer === "author" || !signedIn || seen.current) return;
+    seen.current = true;
+    // "Seen by" on the buyer's page counts people who opened it.
+    void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "feed_view", targetId: postId }) }).catch(() => {});
+  }, [looking, signedIn, postId]);
+
+  const reloadPost = () => setAttempt((n) => n + 1);
+
+  const closeLooking = async () => {
+    setClosing(false);
+    try {
+      const res = await fetch(`/api/looking/${postId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ close: true }) });
+      if (!res.ok) throw new Error("close");
+      showToast("Post closed. Shops can't reply any more.");
+      reloadLooking();
+    } catch {
+      showToast("Couldn't close the post. Try again.");
+    }
+  };
 
   const patch = (_id: string, change: Partial<PostState>) => setPost((p) => (p ? { ...p, ...change } : p));
   const home = user?.role === "shop_owner" ? "/shop/feed" : user?.role === "admin" ? "/admin" : signedIn ? "/customer" : "/";
@@ -484,15 +513,27 @@ export function PostView({ postId }: { postId: string }) {
     );
   }
 
-  const card = toCard(post, signedIn && user?.role === "customer" ? "/customer/profile" : null);
+  const mine = looking?.viewer === "author";
+  const baseCard = toCard(post, signedIn && user?.role === "customer" ? "/customer/profile" : null);
+  // The buyer's own request: "3 shop replies", and comments are comments.
+  const card = mine ? { ...baseCard, countLabel: looking.replyCount > 0 ? plural(looking.replyCount, "shop reply", "shop replies") : null, commentLabel: "Comment" } : baseCard;
   const product = post.product && post.product.name ? post.product : null;
-  const word = isLookingFor(post) ? "reply" : "comment";
-  const words = isLookingFor(post) ? "replies" : "comments";
-  const menuExtra = isAuthor ? [{ label: "Edit post", icon: Icons.edit, onSelect: () => setEditOpen(true) }] : [];
+  const word = isLookingFor(post) && !mine ? "reply" : "comment";
+  const words = isLookingFor(post) && !mine ? "replies" : "comments";
+  const menuExtra = mine
+    ? looking.state === "open"
+      ? [
+          { label: "Edit post", icon: Icons.edit, onSelect: () => setLookingEdit(true) },
+          { label: "Close post", icon: Icons.close, onSelect: () => setClosing(true) },
+        ]
+      : []
+    : isAuthor && !looking
+      ? [{ label: "Edit post", icon: Icons.edit, onSelect: () => setEditOpen(true) }]
+      : [];
 
   const thread: ReactNode =
     roots.length === 0 ? (
-      <p className="m-0 py-2 text-body-sm text-ink-muted">{isLookingFor(post) ? "No replies yet. Know a shop that has it? Say so here." : "No comments yet. Ask about sizes, price or pickup."}</p>
+      <p className="m-0 py-2 text-body-sm text-ink-muted">{mine ? "No comments yet." : isLookingFor(post) ? "No replies yet. Know a shop that has it? Say so here." : "No comments yet. Ask about sizes, price or pickup."}</p>
     ) : (
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {roots.map((c) => (
@@ -547,7 +588,9 @@ export function PostView({ postId }: { postId: string }) {
     />
   );
 
-  const rail = (
+  const rail = mine ? (
+    <YourPostCard looking={looking} onEdit={() => setLookingEdit(true)} onClose={() => setClosing(true)} />
+  ) : (
     <>
       {product && (
         <RailSection title="In this post">
@@ -574,14 +617,18 @@ export function PostView({ postId }: { postId: string }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar title="Post" backHref={home} actions={menuFor(post, menuExtra)} />
+      <TopBar title={mine ? "Your post" : "Post"} backHref={home} actions={menuFor(post, menuExtra)} />
       <DesktopBar />
       <ShellColumns className="flex-1 pt-0 lg:pt-6" rail={rail}>
         <div className="flex flex-col gap-0 lg:gap-3">
           <Link href={home} className="hidden h-11 items-center gap-1 self-start text-body-sm font-semibold text-ink-brand lg:inline-flex">
             <Icons.back className="pk-ico-sm" aria-hidden />
-            Back to feed
+            {mine ? "Home" : "Back to feed"}
           </Link>
+          {mine && <h1 className="m-0 hidden text-headline text-ink lg:block">Your Looking for post</h1>}
+          {looking && looking.state !== "open" && (
+            <ClosedNotice looking={looking} mine={mine} className="mx-4 mt-3 lg:mx-0 lg:mt-0" />
+          )}
           {detail.unavailableMessage && (
             <Banner tone="warning" title="This shop isn't trading right now" className="mx-4 mt-3 lg:mx-0 lg:mt-0">
               {detail.unavailableMessage}
@@ -603,9 +650,14 @@ export function PostView({ postId }: { postId: string }) {
             onPhoto={setViewer}
           />
 
+          {mine && <ShopReplies looking={looking} returnTo={`/post/${post.id}`} />}
+          {looking?.viewer === "shop" && (
+            <ShopReplyPanel looking={looking} postId={post.id} buyerName={post.author.name.split(" ")[0] || post.author.name} onSent={reloadLooking} className="px-4 pt-4 lg:px-0 lg:pt-0" />
+          )}
+
           <section id="comments" className="flex flex-col gap-4 px-4 py-4 lg:rounded-[var(--radius-lg)] lg:border lg:border-line lg:bg-surface" aria-labelledby="comments-title">
             <h2 id="comments-title" className="m-0 text-body font-semibold text-ink">
-              {post.commentsCount > 0 ? plural(post.commentsCount, word, words) : isLookingFor(post) ? "Replies" : "Comments"}
+              {post.commentsCount > 0 ? plural(post.commentsCount, word, words) : isLookingFor(post) && !mine ? "Replies" : "Comments"}
             </h2>
             {thread}
             <div className="hidden border-t border-line pt-4 lg:block">{composer(true)}</div>
@@ -616,6 +668,33 @@ export function PostView({ postId }: { postId: string }) {
       <div className="pk-actionbar flex-col">{composer(false)}</div>
 
       {deleteDialog}
+      {mine && (
+        <>
+          <LookingForSheet
+            open={lookingEdit}
+            onOpenChange={setLookingEdit}
+            editing={{ postId: post.id, values: editValues(looking) }}
+            onSaved={() => {
+              reloadLooking();
+              reloadPost();
+            }}
+          />
+          <Dialog
+            open={closing}
+            onOpenChange={setClosing}
+            title="Close this post?"
+            description="It leaves the feed and shops stop replying. The replies you have stay here."
+            actions={
+              <>
+                <Button onClick={() => setClosing(false)}>Keep it open</Button>
+                <Button variant="danger" onClick={() => void closeLooking()}>
+                  Close post
+                </Button>
+              </>
+            }
+          />
+        </>
+      )}
       {viewer !== null && <ImageViewerModal isOpen onClose={() => setViewer(null)} images={post.images} initialIndex={viewer} alt={`Photos from ${post.author.name}`} />}
       <Dialog
         open={Boolean(deleting)}

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { countsStock } from "@/lib/stockCount";
 import { shortOrderId } from "@/lib/format";
 import { readShopWeek, shopStatus } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
@@ -193,7 +194,7 @@ const ORDER_STATUS: Record<string, string> = { OrderPlaced: "order_placed", Appr
 
 export const ABOUT_SELECT = {
   order: { select: { id: true, status: true, total: true, items: { select: { productName: true, quantity: true, product: { select: { imagesUrl: true } } } } } },
-  product: { select: { id: true, slug: true, name: true, price: true, imagesUrl: true, stock: true, isService: true, isAvailable: true } },
+  product: { select: { id: true, slug: true, name: true, price: true, imagesUrl: true, stock: true, isService: true, trackStock: true, isAvailable: true } },
 } satisfies Prisma.ChatSelect;
 
 type AboutRow = Prisma.ChatGetPayload<{ select: typeof ABOUT_SELECT }>;
@@ -214,7 +215,7 @@ export function aboutOf(chat: AboutRow): ChatAbout | null {
   }
   if (chat.product) {
     const p = chat.product;
-    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: p.isService ? null : p.stock, available: p.isAvailable };
+    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: countsStock(p) ? p.stock : null, available: p.isAvailable };
   }
   return null;
 }

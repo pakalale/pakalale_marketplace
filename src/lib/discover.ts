@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { countsStock } from "@/lib/stockCount";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -21,6 +22,8 @@ export const PRODUCT_CARD_SELECT = {
   originalPrice: true,
   stock: true,
   isService: true,
+  trackStock: true,
+  pickupNote: true,
   isAvailable: true,
   imagesUrl: true,
   rating: true,
@@ -60,6 +63,8 @@ export interface DiscoverProduct {
   endsAt: string | null;
   stock: number;
   isService: boolean;
+  /** The shop's note for collecting it: "Ready the same day. Ask at the front desk." */
+  pickupNote: string | null;
   photo: string | null;
   /** Every photo, for the product view. */
   photos: string[];
@@ -102,7 +107,9 @@ export function toDiscoverProduct(row: CardRow, promo?: PromoRow): DiscoverProdu
     wasPrice: normal !== null && normal > price ? normal : null,
     endsAt: promo ? promo.endsAt.toISOString() : null,
     stock: row.isAvailable ? row.stock : 0,
-    isService: row.isService,
+    // Uncounted products read as services: no stock line, never sold out.
+    isService: row.isAvailable && !countsStock(row),
+    pickupNote: row.pickupNote,
     photo: row.imagesUrl[0] ?? null,
     photos: row.imagesUrl,
     description: row.description,

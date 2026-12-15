@@ -18,8 +18,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 4a Messages and chat | redesign-04a-messages | #17 | merged |
 | 4b Notifications and saved | redesign-04b-notifications | #18 | merged |
 | 4c Looking for | redesign-04c-looking | #19 | merged |
-| 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | in review |
-| 5b Products, add and edit a product | redesign-05b-products | | to do |
+| 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | merged |
+| 5b Products, add and edit a product | redesign-05b-products | | in review |
 | 5c Shop orders | redesign-05c-orders | | to do |
 | 5d My shop and analytics | redesign-05d-my-shop | | to do |
 | 5e Sales book and smart products | redesign-05e-sales | | to do |
@@ -265,7 +265,29 @@ Not carried over (Davy to confirm):
 - Save draft keeps the draft on this device only.
 - Shop views start counting from this release; earlier days read 0.
 
+### 5b Products, add and edit a product
+Migration `20261217090000_product_stock_options` (Davy said yes on 15 Dec; applied the same day): products get `track_stock` (default on), `pickup_note` and `service_mode`. Existing products are unchanged.
+
+- [x] Products `/shop/products`: phone list (photo, name, price and the stock line: "6 in stock", "Only 4 left", "Sold out", "Book a date", "Walk-in service", or "Customers can't see it") with a … menu; desktop table with Price, Stock, Sold in the last 30 days (Pakalale orders and walk-in sales), an In shop switch, Edit and …. Search, and All / Low stock / Sold out / Hidden with counts. The … menu: Edit, Change stock, Hide or Show, View in shop, Reviews, Delete
+- [x] No products yet: "Add your first product" with Tips for good photos. Loading, error, no-match and no-shop states
+- [x] Add a product `/shop/products/new`: on phones three steps (Photos, Details, Stock) with Save draft and Back/Next; on desktop one page like the edit page. Edit `/shop/products/<id>`: one page on phones (Save changes pinned at the bottom), two columns on desktop with View in shop and Save changes
+- [x] Photos: up to 6, take one or pick from the gallery; the first is the cover; drag (mouse) or tap a photo to make it the cover, move or remove it
+- [x] Details: A product / A service, name, category (the admin list), price, old price (shown crossed out; must be higher), what you paid (only the shop sees it; the sales book uses it), description
+- [x] Stock: Track stock (off: never sells out, checkout doesn't count it), how many, sizes or colours (up to two kinds, up to 12 each, stock per version; versions that stay keep their id so carts and orders stay right), pickup note, Show in my shop, and "Also post it as a New arrival" when adding
+- [x] Services: Book a date or Walk in, a note for buyers; no stock count. Buyers see no stock line and can always order one
+- [x] Delete asks first and offers Hide instead; a product that has been ordered can only be hidden
+- [x] Buyers: the product page shows the pickup note under "Collect at …"; old prices and versions show as before
+- [x] Fixed on the way: a cancelled order put a hidden product back in the shop (restock no longer touches "Show in my shop"); the composer's product list showed hidden products
+
+Not carried over (Davy to confirm):
+- Tags on a product (the old form's "phone, apple, flagship"). Search uses the name, description and category.
+- Videos as product media: the new form takes photos only. Existing videos stay on their products.
+- The old page's category filter and the per-card rating link (reviews are in the … menu now).
+- The old add and edit dialogs (`AddProductModal`, `EditProductModal`): replaced by the pages.
+- A product with orders can't be deleted, only hidden (the database keeps orders pointing at their product).
+
 ## Notes for later phases
+- Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`. Shop order pages (5c) should show `pickup_note` with the order.
 - Shop home data comes from `src/lib/shopHome.ts` (`/api/shop/home`); posting from `src/lib/shopPosts.ts` (`/api/shop/posts`). `stopPostPromotion` ends a post's promotion; call it from anything new that removes a promotion post.
 - `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.

@@ -1,4 +1,5 @@
 import { invalidateCache } from "@/lib/cache";
+import { countsStock } from "@/lib/stockCount";
 import { emitFeedUpdated } from "@/lib/feedRealtime";
 import { formatDate, formatMoney } from "@/lib/format";
 import { lusakaNow } from "@/lib/openingHours";
@@ -78,7 +79,7 @@ export async function createShopPost(ownerId: string, input: ShopPostInput): Pro
   const product = input.productId
     ? await prisma.product.findFirst({
         where: { id: input.productId, shopId: shop.id },
-        select: { id: true, slug: true, name: true, price: true, stock: true, isAvailable: true, isService: true, imagesUrl: true },
+        select: { id: true, slug: true, name: true, price: true, stock: true, isAvailable: true, isService: true, trackStock: true, imagesUrl: true },
       })
     : null;
   if (input.productId && !product) return { error: "Choose a product from your shop.", status: 400 };
@@ -126,7 +127,7 @@ export async function createShopPost(ownerId: string, input: ShopPostInput): Pro
   await emitFeedUpdated({ type: "post_created", postId: post.id });
   if (input.kind === "promotion" && product) {
     // People who saved it hear about the lower price (4b's alert, once a day).
-    const shelf = { stock: product.isService ? 1 : product.stock, isAvailable: product.isAvailable };
+    const shelf = { stock: countsStock(product) ? product.stock : 1, isAvailable: product.isAvailable };
     void alertSavers(product, { ...shelf, price: product.price }, { ...shelf, price: input.promoPrice! });
   }
   return { postId: post.id };

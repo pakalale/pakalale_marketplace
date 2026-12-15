@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { countsStock } from "@/lib/stockCount";
 import { Prisma } from "@prisma/client";
 import { activePromotions } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
           author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, locationId: true, status: true, specialties: true, location: { select: { name: true } } } } } },
           likes: session ? { where: { userId: session.id }, select: { userId: true } } : false,
           _count: { select: { likes: true, comments: true } },
-          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true, stock: true, isService: true, isAvailable: true, slug: true, optionNames: true } },
+          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true, stock: true, isService: true, trackStock: true, isAvailable: true, slug: true, optionNames: true } },
           location: { select: { slug: true, name: true } },
           savedBy: session && homeView ? { where: { userId: session.id }, select: { id: true } } : false,
         },
@@ -120,7 +121,7 @@ export async function GET(request: NextRequest) {
         shopId: post.relatedProduct.shopId,
         // Live stock, never the snapshot taken when the post was written.
         stock: post.relatedProduct.stock,
-        isService: post.relatedProduct.isService,
+        isService: !countsStock(post.relatedProduct),
         isAvailable: post.relatedProduct.isAvailable,
         slug: post.relatedProduct.slug,
         hasOptions: post.relatedProduct.optionNames.length > 0,

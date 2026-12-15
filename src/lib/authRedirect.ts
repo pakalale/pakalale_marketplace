@@ -1,7 +1,7 @@
 /** Default landing page for each role after signing in. */
 export function homeForRole(role?: string) {
   if (role === "admin") return "/admin";
-  if (role === "shop_owner") return "/shop/feed";
+  if (role === "shop_owner") return "/shop";
   return "/customer";
 }
 

@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
         type: "review",
         title: "New review on your shop",
         message: `${rating}/5 stars${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
-        actionUrl: "/shop/feed",
+        actionUrl: "/shop",
       });
     }
     invalidateCache("shops:");

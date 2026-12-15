@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { closeLookingForPost } from "@/lib/lookingFor";
+import { stopPostPromotion } from "@/lib/shopPosts";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
@@ -215,6 +216,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     await closeLookingForPost(postId);
+    await stopPostPromotion(postId);
     await prisma.feedPost.delete({ where: { id: postId } });
     invalidateCache("feed:");
     return NextResponse.json({ deleted: true, id: postId });

@@ -14,7 +14,7 @@ import { cartItemCount, useCartStore } from "@/store/cartStore";
 /** Signed-in visitors use the same pages inside their own account area. */
 function accountPageFor(role: string | undefined, pathname: string) {
   if (role === "admin") return "/admin";
-  if (role === "shop_owner") return "/shop/feed";
+  if (role === "shop_owner") return "/shop";
   if (pathname === "/saved") return "/customer/saved";
   return "/customer";
 }

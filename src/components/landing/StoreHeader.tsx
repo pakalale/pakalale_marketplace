@@ -41,7 +41,7 @@ interface StoreHeaderProps {
 
 function dashboardPath(role?: string) {
   if (role === "admin") return "/admin";
-  if (role === "shop_owner") return "/shop/feed";
+  if (role === "shop_owner") return "/shop";
   return "/customer";
 }
 

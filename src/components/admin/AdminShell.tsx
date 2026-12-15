@@ -115,7 +115,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (hasCheckedSession && isAuthenticated && user && user.role !== "admin") {
-      router.replace(user.role === "shop_owner" ? "/shop/feed" : "/customer");
+      router.replace(user.role === "shop_owner" ? "/shop" : "/customer");
     }
   }, [hasCheckedSession, isAuthenticated, user, router]);
 

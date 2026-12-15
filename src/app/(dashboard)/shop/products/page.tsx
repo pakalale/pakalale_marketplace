@@ -21,7 +21,8 @@ import { productPlaceholder } from "@/lib/placeholders";
 export default function ProductsPage() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const [searchQuery, setSearchQuery] = useState("");
+  // The shop bar's search lands here with ?search=.
+  const [searchQuery, setSearchQuery] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("search") ?? ""));
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [adjustingStock, setAdjustingStock] = useState<string | null>(null);
   // Restocks are tracked per product and can overlap: the shelf count shown is
@@ -71,7 +72,7 @@ export default function ProductsPage() {
   const handleProductAdded = async (product: ProductData) => {
     sessionStorage.setItem("shopFeedProductDraft", JSON.stringify(product));
     await refetch();
-    router.push("/shop/feed");
+    router.push("/shop");
   };
 
   const handleToggleStock = async (product: ProductData) => {

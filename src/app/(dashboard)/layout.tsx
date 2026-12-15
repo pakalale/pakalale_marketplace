@@ -4,9 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useGlobalSocket } from "@/hooks/useGlobalSocket";
-import AccountSidebar from "@/components/dashboard/AccountSidebar";
 import { AppFrame } from "@/components/app/AppFrame";
-import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 export default function DashboardLayout({
@@ -67,7 +65,7 @@ export default function DashboardLayout({
 
   // Role-based route protection
   if (isCustomer && user.role === "shop_owner") {
-    router.replace("/shop/feed");
+    router.replace("/shop");
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-brand" />
@@ -84,18 +82,14 @@ export default function DashboardLayout({
     );
   }
 
-  // Customers use the redesigned frame (Phase 2). Shop owners keep the old
-  // sidebar until their pages are redesigned in Phase 5.
+  // Customers use the redesigned frame (Phase 2), shops theirs (Phase 5a).
   if (isCustomer) {
     return <AppFrame role="customer">{children}</AppFrame>;
   }
+  if (isShop) {
+    return <AppFrame role="shop_owner">{children}</AppFrame>;
+  }
 
-  return (
-    <div className="min-h-screen bg-background">
-      {isShop && <AccountSidebar variant="shop" />}
-      <div className={cn("min-h-screen", isShop && "lg:pl-64")}>
-        <main>{children}</main>
-      </div>
-    </div>
-  );
+  // Anything else under the dashboard group (the shared /post pages) stands alone.
+  return <main className="min-h-screen bg-background">{children}</main>;
 }

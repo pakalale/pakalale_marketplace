@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FeedEventType, PostType, Prisma } from "@prisma/client";
 import { closeLookingForPost } from "@/lib/lookingFor";
+import { stopPostPromotion } from "@/lib/shopPosts";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { createNotification } from "@/lib/notifications";
@@ -264,6 +265,7 @@ export async function PUT(request: NextRequest) {
         where: { id },
         data: { isPromotion: false, postType: PostType.General, ...(nextSnapshot ? { productSnapshot: nextSnapshot } : {}) },
       });
+      await stopPostPromotion(id);
       invalidateCache("feed:");
       await emitFeedUpdated({ type: "post_updated", postId: id });
       return NextResponse.json({ ended: true });
@@ -379,6 +381,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await closeLookingForPost(id);
+    await stopPostPromotion(id);
     await prisma.feedPost.delete({ where: { id } });
     invalidateCache("feed:");
     await emitFeedUpdated({ type: "post_deleted", postId: id });

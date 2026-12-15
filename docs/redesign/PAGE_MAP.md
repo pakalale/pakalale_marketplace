@@ -21,7 +21,7 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | Screen | What it shows | Size | Route and file today | Notes |
 |---|---|---|---|---|
 | `Home-out-phone` | Home · logged out | phone | `/` · `(landing)/page.tsx` → `landing/Storefront` | Today a product-grid storefront with hero and trust badges. Becomes the shared feed with the welcome banner (correction 7). `/feed` holds today's public feed. |
-| `Home-in-phone` | Home · signed in | phone | `/customer` · `customer/page.tsx`; shop owners `/shop/feed` | Today a dashboard (profile checklist, trending shops). Becomes the same feed as logged out. Followed shops first needs follows (backend). |
+| `Home-in-phone` | Home · signed in | phone | `/customer` · `customer/page.tsx`; shop owners `/shop` (5a) | Today a dashboard (profile checklist, trending shops). Becomes the same feed as logged out. Followed shops first needs follows (backend). |
 | `Signin-sheet-phone` | Sign-in sheet (logged out, after tapping Add) | phone | new (closest: `landing/GuestAccountPrompt`) | Sheet opened by Add/like/save when logged out; must return to the same place. |
 | `Home-out-desktop` | Home · logged out | desktop | `/` | Sidebar 240 + feed 600 + rail 320. |
 | `Home-in-desktop` | Home · signed in | desktop | `/customer` | Same layout as logged out. |
@@ -107,12 +107,12 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 
 | Screen | What it shows | Size | Route and file today | Notes |
 |---|---|---|---|---|
-| `Owner-home-phone` | Shop home | phone | `/shop/feed` (and `/shop/overview`) | Needs-you-now block, today's numbers, composer, last post with results. |
-| `Owner-home-desktop` | Shop home | desktop | `/shop/feed` |  |
-| `Compose-type-phone` | Post · choose a type | phone | composer in `/shop/feed` | 4 post types map onto today's 8 DB types (question). |
-| `Compose-promo-phone` | Post · promotion | phone | composer in `/shop/feed` | Promo end date is new (backend). |
+| `Owner-home-phone` | Shop home | phone | `/shop` (5a; `/shop/feed` redirects; `/shop/overview` still separate) | Needs-you-now block, today's numbers, composer, last post with results. |
+| `Owner-home-desktop` | Shop home | desktop | `/shop` (5a) |  |
+| `Compose-type-phone` | Post · choose a type | phone | composer in `/shop` (5a) | 4 post types map onto today's 8 DB types (question). |
+| `Compose-promo-phone` | Post · promotion | phone | composer in `/shop` (5a) | Promo end date is new (backend). |
 | `Compose-preview-phone` | Post · preview | phone | new step |  |
-| `Compose-desktop` | Post · promotion (dialog) | desktop | composer in `/shop/feed` |  |
+| `Compose-desktop` | Post · promotion (dialog) | desktop | composer in `/shop` (5a) |  |
 | `Products-phone` | Products | phone | `/shop/products` |  |
 | `Products-empty-phone` | Products · none yet | phone | `/shop/products` empty |  |
 | `Products-desktop` | Products | desktop | `/shop/products` | Table component. |

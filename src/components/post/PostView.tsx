@@ -353,7 +353,7 @@ export function PostView({ postId }: { postId: string }) {
   };
 
   const patch = (_id: string, change: Partial<PostState>) => setPost((p) => (p ? { ...p, ...change } : p));
-  const home = user?.role === "shop_owner" ? "/shop/feed" : user?.role === "admin" ? "/admin" : signedIn ? "/customer" : "/";
+  const home = user?.role === "shop_owner" ? "/shop" : user?.role === "admin" ? "/admin" : signedIn ? "/customer" : "/";
   const { like, save, share, add, canAdd, menuFor, deleteDialog } = usePostActions({
     signedIn,
     patch,

@@ -17,8 +17,13 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 3b My orders, order details, cancel, report, review | redesign-03b-orders | #16 | merged |
 | 4a Messages and chat | redesign-04a-messages | #17 | merged |
 | 4b Notifications and saved | redesign-04b-notifications | #18 | merged |
-| 4c Looking for | redesign-04c-looking | #19 | in review |
-| 5 Shop owner tools | redesign-05-shop-owner | | to do |
+| 4c Looking for | redesign-04c-looking | #19 | merged |
+| 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | in review |
+| 5b Products, add and edit a product | redesign-05b-products | | to do |
+| 5c Shop orders | redesign-05c-orders | | to do |
+| 5d My shop and analytics | redesign-05d-my-shop | | to do |
+| 5e Sales book and smart products | redesign-05e-sales | | to do |
+| 5f Shop setup and verification | redesign-05f-setup | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
 | 8 Admin | redesign-08-admin | | to do |
@@ -217,7 +222,7 @@ Not carried over (Davy to confirm):
 - Deleting a single notification (the bin on each row).
 - The old page's shortcut cards (Messages, Locations, "Explore products").
 - The quick view on the old Saved page: cards open the product page, as everywhere else.
-- Price-drop alerts don't yet come from a promotion starting; they come from the shop changing the price. Promotions are created in Phase 5, which should call the same alert.
+- Price-drop alerts come from the shop changing the price and, since 5a, from a promotion starting.
 
 ### 4c Looking for
 Migration `20261216090000_looking_for` (Davy said yes on 15 Dec; applied the same day): the demand record links to its feed post (set to null if the post is deleted, so shops' insights keep the request) and keeps the category and the budget; new requests come down after 7 days (B14). Existing rows keep their own dates.
@@ -235,12 +240,38 @@ Not carried over (Davy to confirm):
 - Editing a Looking-for post with the general post editor (text and photos only). It now edits with its own form, so the budget and market stay right; the general editor refuses these posts.
 - The old composer's "Your request" text box: the new form has the design's fields.
 
+## Phase 5: Shop owner tools
+Split into 5a–5f (table above). No migration in 5a.
+
+### 5a Shop frame, shop home and posting
+- [x] Shop owners get the app frame: on desktop a sidebar (Home, Orders, Products, Messages, Notifications, Analytics, Sales book, Smart products, My shop, Settings) with the shop's name and logo, and the owner's name under it; on phones the bottom bar (Home, Orders, Products, Messages, My shop). Badges count new orders, unread chats and notifications
+- [x] Shop home `/shop` (new; `/shop/feed` redirects here, and signing in lands here): phone header with the shop, its market, the store and bell icons; desktop greeting with the date and today's hours, a search box for the shop's products, View my shop, the bell and New post
+- [x] Tiles: Sales today (Pakalale orders plus walk-in sales), Orders today with how many are new, Shop views (last 7 days, with the change on the 7 before) and, on desktop, Sales this week
+- [x] Needs you now: new orders with buyer names and how long they have waited, unread messages with the latest one, sold-out products that people are still viewing, and open Looking-for requests in the shop's market the shop hasn't replied to. Says so when nothing is waiting
+- [x] Finish setting up: profile, location, hours, at least 3 products, verification, first promotion; on desktop it sits in the rail under Today's sales (Pakalale orders, walk-in, total, Open sales book)
+- [x] Your last post with Seen by, Opened product and Orders under it
+- [x] Posting (`POST /api/shop/posts`): New arrival, Promotion, Featured, Just a post. Phones: choose the type in a sheet, fill a full-screen form, preview ("This is how buyers will see your post in the feed"), Post now. Desktop: one dialog with type tabs and a live preview, Save draft, Cancel, Post
+- [x] Promotion: pick the product, promo price under the normal price ("20% off K7,500"), ends next Sunday / in 1 week / in 2 weeks / a date up to 60 days out ("The price goes back to K7,500 at the end of Tue 22 Dec."). The feed, the post and Discover deals show the promo price with the old one crossed out and the end date; people who saved the product are told (B12)
+- [x] Featured: one at a time, at most once every 7 days, lasts 48 hours (decided 15 Dec); the form says when the next one is allowed
+- [x] Deleting or ending a promotion post stops its price (before, the lower price kept running until its end date)
+- [x] Shop views now count each signed-in visitor once a day (the owner isn't counted)
+- [x] Older shop pages (orders, products, analytics, settings…) sit inside the new frame until their own part is redesigned; their old tab bars are gone
+
+Not carried over (Davy to confirm):
+- The old shop feed page (`/shop/feed`: community feed, welcome card, quick links). It now redirects to the shop home; the community feed is still on Home for everyone.
+- The old shop tab bar and sidebar (`ShopNav` tabs, `ShopBottomNav`, `AccountSidebar`): replaced by the frame.
+- Changing the normal price inside a promotion: it is shown read-only and changed on the product.
+- The desktop search box searches the shop's products only; orders and buyers join it in 5c.
+- Save draft keeps the draft on this device only.
+- Shop views start counting from this release; earlier days read 0.
+
 ## Notes for later phases
+- Shop home data comes from `src/lib/shopHome.ts` (`/api/shop/home`); posting from `src/lib/shopPosts.ts` (`/api/shop/posts`). `stopPostPromotion` ends a post's promotion; call it from anything new that removes a promotion post.
 - `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
 - Buyers' chats read `/api/chat/<id>` (`src/lib/chatThreads.ts`); the list and sending still use `/api/chat`. `emitOrderStatusChanged` in `src/lib/orderRealtime.ts` also writes the order step into the chat, so any new place that changes an order's step gets the line by calling it.
-- `alertSavers` in `src/lib/savedProducts.ts` sends the saved-item alerts; the product edit route calls it. Anything else that lowers a price or restocks (promotions in Phase 5, stock top-ups) should call it too.
+- `alertSavers` in `src/lib/savedProducts.ts` sends the saved-item alerts; the product edit route calls it. Promotions call it (5a); stock top-ups should too.
 - Checkout no longer reports an error when something after the orders are saved fails (a notification, realtime). Before, the buyer was told to try again and could place the same orders twice.
 - An admin who also owns a shop types the buyer's pickup code at their own shop like any owner; only an admin settling another shop's order skips it.
 - The customer area's layout sends anyone with no saved login in the browser to `/login`, even when their session cookie is still good (CLAUDE.md says the cookie restores it; it doesn't). Phase 6 (accounts) should restore it.

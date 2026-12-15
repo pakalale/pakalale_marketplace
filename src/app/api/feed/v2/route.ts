@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { activePromotions } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { feedKind } from "@/lib/feedKind";
@@ -101,15 +102,19 @@ export async function GET(request: NextRequest) {
       ? new Set((await prisma.shopFollow.findMany({ where: { userId: session.id }, select: { shopId: true } })).map((f) => f.shopId))
       : new Set<string>();
     const interests = searches.map((entry) => entry.query);
+    // A running promotion sets the price shown on the post, as everywhere else.
+    const promos = await activePromotions(candidates.flatMap((post) => (post.relatedProduct ? [post.relatedProduct.id] : [])));
     // Ranked for the home feed; a storefront's or market's own list (sort=new) reads newest first.
     const scored = candidates.map((post) => {
       const shop = post.author.shops[0];
       const authorName = post.author.role === "ShopOwner" ? shop?.name : `${post.author.firstName} ${post.author.lastName}`.trim();
+      const promo = post.relatedProduct ? promos.get(post.relatedProduct.id) : undefined;
       const product = post.relatedProduct ? {
         id: post.relatedProduct.id,
         name: post.relatedProduct.name,
-        price: Number(post.relatedProduct.price),
-        originalPrice: post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
+        price: promo ? Number(promo.promoPrice) : Number(post.relatedProduct.price),
+        originalPrice: promo ? Number(promo.normalPrice) : post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
+        endsAt: promo ? promo.endsAt.toISOString() : null,
         discount: post.relatedProduct.discount === null ? undefined : Number(post.relatedProduct.discount),
         image: post.relatedProduct.imagesUrl[0],
         shopId: post.relatedProduct.shopId,

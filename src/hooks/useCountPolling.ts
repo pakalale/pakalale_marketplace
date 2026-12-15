@@ -8,7 +8,7 @@ import { useOrderStore } from "@/store/orderStore";
 const POLL_INTERVAL = 30_000; // 30 seconds
 
 /** Polls for unread notifications, chats, and active orders. */
-export function useCountPolling(userId?: string) {
+export function useCountPolling(userId?: string, { newOrders = false }: { newOrders?: boolean } = {}) {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
   const setActiveOrderCount = useOrderStore((s) => s.setActiveOrderCount);
@@ -24,7 +24,7 @@ export function useCountPolling(userId?: string) {
         fetch(`/api/chat?userId=${userId}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
-        fetch("/api/orders?countOnly=true", { cache: "no-store" })
+        fetch(`/api/orders?countOnly=true${newOrders ? "&new=true" : ""}`, { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ]);
@@ -70,5 +70,5 @@ export function useCountPolling(userId?: string) {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("order-status-changed", handleOrderStatusChanged);
     };
-  }, [userId, setUnreadCount, setChatUnread, setActiveOrderCount]);
+  }, [userId, newOrders, setUnreadCount, setChatUnread, setActiveOrderCount]);
 }

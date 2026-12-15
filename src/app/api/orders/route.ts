@@ -283,7 +283,8 @@ export async function GET(request: NextRequest) {
       const count = await prisma.order.count({
         where: {
           ...where,
-          status: { notIn: ["Completed", "Cancelled"] },
+          // Shops' badge counts the orders still waiting for their reply.
+          status: searchParams.get("new") === "true" ? "OrderPlaced" : { notIn: ["Completed", "Cancelled"] },
         },
       });
       return NextResponse.json({ count });

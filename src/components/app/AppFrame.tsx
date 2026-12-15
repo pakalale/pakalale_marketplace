@@ -15,8 +15,9 @@ import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useChatStore } from "@/store/chatStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useOrderStore } from "@/store/orderStore";
+import { useOwnShop } from "@/components/shop/useOwnShop";
 
-export type FrameRole = "guest" | "customer";
+export type FrameRole = "guest" | "customer" | "shop_owner";
 
 function customerSidebar(counts: { orders: number; messages: number; notifications: number }): SidebarGroup[] {
   return [
@@ -33,6 +34,25 @@ function customerSidebar(counts: { orders: number; messages: number; notificatio
       ],
     },
     { items: [{ key: "settings", label: "Settings", href: "/customer/settings", icon: Icons.settings }] },
+  ];
+}
+
+function shopSidebar(counts: { orders: number; messages: number; notifications: number }): SidebarGroup[] {
+  return [
+    {
+      items: [
+        { key: "home", label: "Home", href: "/shop", icon: Icons.home },
+        { key: "orders", label: "Orders", href: "/shop/orders", icon: Icons.ordersShop, count: counts.orders },
+        { key: "products", label: "Products", href: "/shop/products", icon: Icons.products },
+        { key: "messages", label: "Messages", href: "/shop/chat", icon: Icons.messages, count: counts.messages },
+        { key: "notifications", label: "Notifications", href: "/shop/notifications", icon: Icons.notifications, count: counts.notifications },
+        { key: "analytics", label: "Analytics", href: "/shop/analytics", icon: Icons.analytics },
+        { key: "sales", label: "Sales book", href: "/shop/sales", icon: Icons.salesBook },
+        { key: "smart", label: "Smart products", href: "/shop/smart-products", icon: Icons.smartProducts },
+        { key: "myshop", label: "My shop", href: "/shop/overview", icon: Icons.shop, match: ["/shop/virtual-shop"] },
+      ],
+    },
+    { items: [{ key: "settings", label: "Settings", href: "/shop/settings", icon: Icons.settings }] },
   ];
 }
 
@@ -76,7 +96,8 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const messages = useChatStore((s) => s.totalUnread);
   const orders = useOrderStore((s) => s.activeOrderCount);
   const notifications = useNotificationStore((s) => s.unreadCount);
-  useCountPolling(role === "customer" ? user?.id : undefined);
+  useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: role === "shop_owner" });
+  const shop = useOwnShop(role === "shop_owner" ? user?.id : undefined);
   // Hearts follow the account: merge this browser's once, then show the account's.
   useSavedSync();
   // A product or a post pins its own buttons (Add to cart, Write a comment)
@@ -97,8 +118,15 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
             : item
     );
 
+  const ownerName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : "";
   const sidebar =
-    role === "customer" ? (
+    role === "shop_owner" ? (
+      <Sidebar
+        homeHref="/shop"
+        groups={shopSidebar({ orders: n(orders), messages: n(messages), notifications: n(notifications) })}
+        user={user ? { name: shop?.name ?? ownerName, subtitle: shop ? ownerName : undefined, avatar: shop?.logo, isShop: Boolean(shop), href: "/shop/overview" } : undefined}
+      />
+    ) : role === "customer" ? (
       <Sidebar
         homeHref="/customer"
         groups={customerSidebar({ orders: n(orders), messages: n(messages), notifications: n(notifications) })}

@@ -46,6 +46,8 @@ export interface ApiPost {
     name: string;
     price: number;
     originalPrice?: number;
+    /** A running promotion's end. */
+    endsAt?: string | null;
     image?: string;
     shopId?: string;
     stock?: number;
@@ -95,6 +97,7 @@ export function toCard(p: PostState, profileBase: string | null): FeedPostData {
           stock: product.isAvailable === false ? 0 : (product.stock ?? 0),
           isService: product.isService || product.stock === undefined,
           photo: product.image,
+          endsAt: product.endsAt ?? null,
           // Live products have their own page; old snapshots only the post.
           href: product.id ? productHref({ id: product.id, slug: product.slug }) : `/post/${p.id}`,
         }

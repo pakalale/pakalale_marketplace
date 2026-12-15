@@ -48,10 +48,10 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
   const pathname = usePathname();
   const role = user?.role;
   const otherRole = checked && isAuthenticated && role !== undefined && role !== "customer";
-  // Posts and products are for everyone: shop owners open posts from their
-  // notifications and share product links. They read them without the
-  // customer frame until their own frame is redesigned (Phase 5).
-  const openToAll = /^\/(p|post)\//.test(pathname ?? "");
+  // Posts, products and storefronts are for everyone: shop owners open posts
+  // from their notifications, share product links and check "View my shop".
+  // They read them in their own frame (Phase 5a); admins in a bare page.
+  const openToAll = /^\/(p|post|s)\//.test(pathname ?? "");
   const elsewhere = otherRole && !openToAll;
   useEffect(() => {
     if (elsewhere && role) router.replace(homeForRole(role));
@@ -70,6 +70,7 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
     );
   }
 
+  if (otherRole && role === "shop_owner") return <AppFrame role="shop_owner">{children}</AppFrame>;
   if (otherRole) return <div className="min-h-dvh bg-bg">{children}</div>;
   return <AppFrame role={isAuthenticated && role === "customer" ? "customer" : "guest"}>{children}</AppFrame>;
 }

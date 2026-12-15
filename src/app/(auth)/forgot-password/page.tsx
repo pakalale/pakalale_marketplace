@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Mail, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import Logo from "@/components/brand/Logo";
 
 export default function ForgotPasswordPage() {
   return (
@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Image src="/logo.png" alt="Pakalale Market" className="h-11 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+            <Logo height={44} priority />
           </Link>
           <h1 className="text-2xl font-bold">Reset Password</h1>
           <p className="text-sm text-muted-foreground mt-1">

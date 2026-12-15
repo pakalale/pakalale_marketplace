@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, Home, MapPin, MessageSquare, Settings, Menu, ShoppingCart, Package, Heart, UserRound } from "lucide-react";
@@ -21,6 +20,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
 import { useOrderStore } from "@/store/orderStore";
 import { cn } from "@/lib/utils";
+import Logo from "@/components/brand/Logo";
 
 interface HeaderProps {
   activeTab?: string;
@@ -76,7 +76,7 @@ export default function Header({ activeTab = "home", userId, title }: HeaderProp
           <SheetContent side="left" className="w-80 max-w-[88vw] gap-0 overflow-hidden p-0 duration-300 ease-out">
             <SheetTitle className="flex items-center border-b border-border px-4 py-4 pr-12 text-left">
               <Link href="/customer" onClick={() => setOpen(false)} aria-label="Pakalale home" className="flex items-center gap-2">
-                <Image src="/logo.png" alt="Pakalale Market" width={1536} height={1024} className="h-8 w-auto object-contain shrink-0" priority />
+                <Logo height={32} priority />
               </Link>
             </SheetTitle>
 

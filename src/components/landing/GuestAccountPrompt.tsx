@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import Logo from "@/components/brand/Logo";
 
 const BENEFITS = [
   { icon: PackageCheck, label: "Track every order from checkout to delivery" },
@@ -38,11 +39,8 @@ export default function GuestAccountPrompt({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-md">
         <div className="relative bg-gradient-to-br from-[#002583] via-[#002583] to-[#0b3bb8] px-6 pb-7 pt-6 text-white">
-          <img
-            src="/logo.png"
-            alt="Pakalale Market"
-            className="h-9 w-auto object-contain shrink-0 rounded-md bg-white px-1.5 py-1"
-          />
+          {/* On the navy band the on-dark mark is used as it is: no white box around it. */}
+          <Logo height={36} ground="dark" />
           <DialogTitle className="mt-4 text-xl font-bold leading-snug">
             Create an account to check out
           </DialogTitle>

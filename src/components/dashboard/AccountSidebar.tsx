@@ -26,6 +26,7 @@ import { useChatStore } from "@/store/chatStore";
 import { useOrderStore } from "@/store/orderStore";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useHydrated } from "@/hooks/useHydrated";
+import Logo from "@/components/brand/Logo";
 
 type BadgeKind = "unread" | "cart" | "chat" | "orders";
 
@@ -138,14 +139,7 @@ export default function AccountSidebar({ variant }: { variant: "shop" | "custome
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card lg:flex">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
-        <Image
-          src="/logo.png"
-          alt="Pakalale Market"
-          width={1536}
-          height={1024}
-          priority
-          className="h-8 w-auto object-contain shrink-0"
-        />
+        <Logo height={32} priority />
       </div>
 
       <div className="shrink-0 px-4 pt-4">

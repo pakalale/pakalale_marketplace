@@ -10,6 +10,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
+import Logo from "@/components/brand/Logo";
 
 const LINKS = [
   { href: "/customer", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -41,7 +42,7 @@ export default function CustomerTopBar() {
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-lg">
       <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 lg:px-6">
         <Link href="/customer" aria-label="My account" className="flex shrink-0 items-center gap-2">
-          <Image src="/logo.png" alt="Pakalale Market" className="h-8 w-auto object-contain shrink-0" width={1536} height={1024} priority />
+          <Logo height={32} priority />
           <span className="hidden text-sm font-bold text-brand sm:inline">My account</span>
         </Link>
 

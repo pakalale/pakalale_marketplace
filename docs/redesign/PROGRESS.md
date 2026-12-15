@@ -7,9 +7,12 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | Phase | Branch | Pull request | Status |
 |---|---|---|---|
 | 0 Set up and survey | redesign-00-setup | #8 | merged |
-| 1a Database tables | redesign-01-schema | #9 | in review (migration already applied) |
-| 1 Foundations | redesign-01-foundations | #10 | in review |
-| 2 Discovery | redesign-02-discovery | | to do |
+| 1a Database tables | redesign-01-schema | #9 | merged |
+| 1 Foundations | redesign-01-foundations | #10 | merged |
+| 2a Home and app frame | redesign-02a-home | #11 | in review |
+| 2b Search, category, deals | redesign-02b-search | | to do |
+| 2c Markets, market page, storefront | redesign-02c-markets | | to do |
+| 2d Product page, quick view, post | redesign-02d-product | | to do |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
@@ -57,7 +60,20 @@ Git can't have a branch called `redesign` and also branches called `redesign/00-
 - [ ] Emoji removed from the UI: done page by page as each page is redesigned. Files with emoji today: `admin/page.tsx`, `login/page.tsx`, `shop/feed/page.tsx`, `AdminLoginClient`, `ChatListSimple`, `ContactModal`, `FeedPost`, `Feed`, `SearchOverlay`, `VerificationSection`, `useGlobalSocket`
 
 ## Current phase: pages
-None yet. Phase 1 changes no page layouts; existing pages only pick up the new colours, font, logo and toasts.
+
+Phase 2 has 9 pages, so it ships in four parts (the plan's limit is about 8 pages per pull request).
+
+### 2a Home and the app frame
+- [x] App frame for the storefront and the customer area: sidebar (240, or a 72 rail at 1024–1279), bottom nav per role with counts, one sign-in sheet. Tabs whose page isn't built yet stay hidden: Deals until 2b, public Markets until 2c.
+- [x] Home, logged out (`/`): welcome banner, For you / Promos / Nearby, feed, rail with Near you and Sell on Pakalale
+- [x] Home, signed in (`/customer`): Looking-for composer (desktop), same feed, rail with Near you and Shops to follow
+- [x] Sign-in sheet: opened by Add, Like, Save and Comment when logged out; finishes the tap after sign-in
+- [x] Old links: `/feed` → `/`; `/?q=`, `/?category=`… → `/search`, which shows the old product grid until 2b
+- [x] Loading skeletons, empty states per filter, "Choose your market" for Nearby, error with Try again, delete-post dialog
+
+Not carried over from the old customer dashboard: the "Complete your profile" card goes to the Account page in Phase 6. Its quick links are now the sidebar, and trending shops became "Shops to follow".
+
+Shop owners keep the old frame and `/shop/feed` until Phase 5 (Owner home has its own design).
 
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
@@ -77,15 +93,18 @@ None yet. Phase 1 changes no page layouts; existing pages only pick up the new c
 ## Questions for Davy
 1. **Status words.** The DB has 9 order statuses, including the Yango/inDrive delivery stages and "arrived". Is this mapping right: `order_placed` → Awaiting shop, `approved` → Confirmed, new "ready" → Ready for pickup, `en_route`/delivery stages → On the way, `completed`/`delivered` → Collected/Delivered, `cancelled` → Cancelled? What does "arrived" (customer at the shop) become?
 2. **Delivery and online payment.** Yango/inDrive delivery and Airtel Money with escrow work today. The design shows both as "Coming soon". Hide them behind a switch (my suggestion, so nothing is lost) or keep them visible?
-3. **Post types.** Map today's 8 types to the design's 5: `product_arrival` → New arrival, `promotion`/`price_drop` → Promo, Featured → ?, `customer_request`/`demand_signal` → Looking for, `general`/`shop_announcement`/`customer_review` → Post. What makes a post "Featured": paid by the shop, picked by admin, or the shop's own pin?
+3. ~~Post types~~ (Davy asked me to decide, 15 Dec): `product_arrival` → New arrival; `promotion`, `price_drop` → Promo; `customer_request`, `demand_signal` → Looking for; `general`, `shop_announcement`, `customer_review` → Post (`src/lib/feedKind.ts`). **Featured** is the shop's own choice, as the compose screen says ("Push one product to the top of nearby feeds"): free for now, one featured post at a time, at most once every 7 days, lasting 48 hours (`feed_posts.featured_until`). It ranks first in its own market's feeds. If you later want to charge for it, the column already supports that.
 4. **Pages with no design** (`PAGE_MAP.md`, last section): `/shop/visitors`, post likes/shares lists, `/track/[token]`, `/admin/revenue`, `/admin/opportunities`, `/admin/notifications`, post dislikes, voice messages, subscriptions and rental. Keep and restyle them all? Any to retire?
 5. **Admin roles.** Today: super admin, finance admin, verification officer, support admin. Design: Owner, Admin, Support, Moderator. Replace, or map (and where does finance go)?
 6. **Admin sign-in URL.** Admin sign-in lives at the hidden `/chickenpoop`. Keep that URL for the redesigned sign-in?
 7. **SMS provider.** Phone-first sign-up, codes and SMS broadcasts need one (for example Africa's Talking or Twilio). Which one, and who holds the account?
 8. **Support phone number** (correction 5) and **policy texts** (correction 8). Not needed until Phase 7; noting them now.
-9. **Product sizes.** Quick view lets the buyer choose a size, but products have no variants today (free-form `attributes` only). Add real variants (schema), or read sizes from `attributes`?
+9. ~~Product sizes~~ (Davy asked me to decide, 15 Dec): real variants. The design needs stock per combination ("Size 46 is sold out in brown", "Sold out in this size" in the cart), which free-form `attributes` can't track. New table `product_variants` (options such as Colour and Size, its own stock and optional price) plus `products.option_names`. A product without variants works as today. Cart and checkout learn about variants in Phase 3, and the product form in Phase 5.
 10. ~~Lucide version~~: upgraded to 1.80.0 as the design pins it (Phase 1). Say if you want it reverted.
 11. **Motion versus "lively".** The spec asks for quiet motion (no bouncing). Phase 1 keeps to it: fades and slides for sheets, toasts and lists, skeleton shimmer, pressed states, counters that tick up. Say if you want more than that.
+
+## Questions raised in Phase 2a
+12. **Logged-out Add.** The design asks visitors to sign in before adding to the cart, while today's site lets them fill a cart first. I followed the design: Add opens the sign-in sheet and adds the item once they're in. Anything already in a visitor's cart stays there. OK?
 
 ## Backend to do
 See `BACKEND_TODO.md`.

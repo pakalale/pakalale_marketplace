@@ -38,10 +38,15 @@ export default function GoogleButton({
   onError,
   intent = "signin",
   label,
+  onSignedIn,
+  className,
 }: {
   onError?: (message: string) => void;
   intent?: "signin" | "signup";
   label?: string;
+  /** Sign-in sheet: finish in place (run the pending action) instead of navigating. */
+  onSignedIn?: (user: { role: string }) => void;
+  className?: string;
 }) {
   const router = useRouter();
   const login = useAuthStore((state) => state.login);
@@ -66,7 +71,8 @@ export default function GoogleButton({
         if (!response.ok || !result.user) throw new Error("Session missing");
         login(result.user);
         sessionStorage.removeItem("redirectAfterLogin");
-        router.replace(destinationAfterLogin(result.user.role, targetRef.current));
+        if (onSignedIn) onSignedIn(result.user);
+        else router.replace(destinationAfterLogin(result.user.role, targetRef.current));
       } catch {
         onError?.(GOOGLE_ERRORS.google_failed);
       }
@@ -87,7 +93,7 @@ export default function GoogleButton({
       channel?.close();
       window.removeEventListener("message", onMessage);
     };
-  }, [login, onError, router]);
+  }, [login, onError, onSignedIn, router]);
 
   const start = () => {
     const params = new URLSearchParams(window.location.search);
@@ -125,7 +131,7 @@ export default function GoogleButton({
       type="button"
       onClick={start}
       disabled={waiting}
-      className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-70"
+      className={className ?? "flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-70"}
     >
       {waiting ? <Loader2 className="h-[18px] w-[18px] animate-spin text-brand" /> : <GoogleMark />}
       {waiting ? "Waiting for Google..." : label || (intent === "signup" ? "Create customer account with Google" : "Sign in with Google")}

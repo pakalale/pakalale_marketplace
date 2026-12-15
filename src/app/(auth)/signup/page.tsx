@@ -136,6 +136,16 @@ export default function SignupPage() {
     setAlreadyRegistered(false);
   };
 
+  // "Open a shop" links arrive with ?as=shop and skip the account-type step.
+  // Read after mount: the server render can't see the query string here, and
+  // starting on the form during hydration would mismatch.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("as") !== "shop") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL after hydration
+    setSelectedType("shop_owner");
+    setStep("form");
+  }, []);
+
   const goToSignIn = (email: string) => {
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     const search = new URLSearchParams({ email });

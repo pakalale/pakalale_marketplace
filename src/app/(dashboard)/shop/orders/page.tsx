@@ -563,17 +563,26 @@ export default function ShopOrdersPage() {
                         type="button"
                         disabled={busyOrder === order.id}
                         className="w-full"
-                        onClick={() =>
-                          updateOrder(
+                        onClick={() => {
+                          // Handover checks the buyer's pickup code (until the Phase 5 handover screen).
+                          let pickupCode: string | undefined;
+                          if (next === "completed" && isPickup) {
+                            const typed = window.prompt("Ask the customer for their 4-digit pickup code");
+                            if (typed === null) return;
+                            pickupCode = typed.replace(/\D/g, "");
+                          }
+                          void updateOrder(
                             order,
-                            { status: next },
-                            next === "delivered" && isPickup
-                              ? "Goods handed over. Waiting for the customer to confirm."
-                              : next === "delivery_in_progress"
-                                ? "Order dispatched. The customer can follow the courier now."
-                                : undefined
-                          )
-                        }
+                            { status: next, ...(pickupCode !== undefined ? { pickupCode } : {}) },
+                            next === "completed" && isPickup
+                              ? "Handed over. The sale is recorded."
+                              : next === "ready_for_pickup"
+                                ? "Marked ready. The customer has been told."
+                                : next === "delivery_in_progress"
+                                  ? "Order dispatched. The customer can follow the courier now."
+                                  : undefined
+                          );
+                        }}
                       >
                         {busyOrder === order.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {shopActionLabel(next, order.deliveryMethod)}

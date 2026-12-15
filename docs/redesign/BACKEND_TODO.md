@@ -1,0 +1,45 @@
+# Backend to do
+
+Davy decided (15 Dec 2026) that the redesign also builds the backend a page needs. If the backend already exists, we only restyle the page. If it's new, we build it with the page and improve the workflow where it helps. Every item marked **Schema** or **Ask** waits for Davy's yes before any migration or change to sign-in, payments or user data, because the preview and production may share one database (see `SURVEY.md`).
+
+Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext** = outside service or key · **Ask** = needs a decision from Davy first.
+
+| # | Item | Phase | Needs | Priority (spec §11) | Status |
+|---|---|---|---|---|---|
+| B1 | Order status mapping: show the 6 design words over today's 9 DB statuses, and add a "ready for pickup" step | 3 | Schema (new enum value or `readyAt`), API | High | to do |
+| B2 | 1-hour reply limit: auto-cancel unconfirmed orders, tell the buyer, countdown for the shop, "No reply after 30 minutes" admin queue | 3, 5, 8 | Schema (`confirmBy`), a scheduled job (Vercel Cron or Supabase `pg_cron`), API | High | to do |
+| B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | to do |
+| B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | to do |
+| B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | to do |
+| B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | to do |
+| B7 | Report a problem (buyer → order/shop), admin reports queue and decisions | 3, 8 | Schema, API | Medium | to do |
+| B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | to do |
+| B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | to do |
+| B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | to do |
+| B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | to do |
+| B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | to do |
+| B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | to do |
+| B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | to do |
+| B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | to do |
+| B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | to do |
+| B17 | Services (products without a stock count) | 5 | Schema (`kind`), Ask | — | to do |
+| B18 | Shop payment numbers (cash, Airtel Money, MTN MoMo, Zamtel Kwacha) shown to buyers | 5, 6 | Schema, Ask (payments) | — | to do |
+| B19 | Special opening days (holidays) | 6 | Schema (`hours` JSON shape) | — | to do |
+| B20 | Shop location loads into settings and is required | 6 | API/front end | High | to do |
+| B21 | Working password reset (the page exists, nothing behind it; `AuthTokenPurpose.PasswordReset` already exists) | 6 | API, Ask (sign-in) | Medium | to do |
+| B22 | Phone-first sign-up and sign-in with 6-digit SMS codes, call fallback, lockout after 5 tries | 6 | Schema, Ext (SMS provider), Ask | High | to do |
+| B23 | Change password, devices list with sign out, download my data | 6 | Schema (sessions/devices), API, Ask | Medium | to do |
+| B24 | Delete account with 30 days to undo; blocked while an order is open | 6 | Schema, job, Ask | Medium | to do |
+| B25 | Notification settings per kind (push, SMS, email) | 6 | Schema, API | — | to do |
+| B26 | Theme "Same as phone" and "Save data" preference | 1, 6 | front end (localStorage) | — | to do |
+| B27 | Maintenance switch that still lets shops hand over orders; error codes on error pages | 7 | Schema (`PlatformConfig`), API | Low | to do |
+| B28 | Help articles and policy pages as content admins can edit | 7, 8 | Schema, API, Ask (or static files first) | — | to do |
+| B29 | Admin 2-step code (authenticator), roles Owner/Admin/Support/Moderator, append-only audit log including "opened papers" and "revealed phone" | 8 | Schema, API, Ask (sign-in) | High | to do |
+| B30 | Masked phone numbers in admin with logged reveal | 8 | API | Medium | to do |
+| B31 | Moderation: automatic flags (phone numbers in text, test content, price outliers, duplicate photos, pay-first posts) | 8 | Schema, job | Medium | to do |
+| B32 | Disputes | 8 | Schema, API, Ask | — | to do |
+| B33 | Broadcasts (push now, SMS later) | 8 | API, Ext (SMS) | — | to do |
+| B34 | Verification papers kept private, deleted 90 days after a decision; reasons for rejection | 5, 8 | Cloudinary private delivery, job | Medium | to do |
+| B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | to do |
+| B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
+| B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |

@@ -2,7 +2,7 @@
 
 Davy decided (15 Dec 2026) that the redesign also builds the backend a page needs. If the backend already exists, we only restyle the page. If it's new, we build it with the page and improve the workflow where it helps. Every item marked **Schema** or **Ask** waits for Davy's yes before any migration or change to sign-in, payments or user data, because the preview and production share one database (rules in `PROGRESS.md` under "Decisions").
 
-Migration `20261215090000_redesign_tables` (applied 15 Dec 2026) holds the tables for most items. "Tables ready" means the database part exists; the API and screens come with each item's phase.
+Migration `20261215090000_redesign_tables` (applied 15 Dec 2026) holds the tables for most items. Migration `20261215120000_variants_saved_posts_featured` (Phase 2a) adds product variants, saved posts and the Featured end time. "Tables ready" means the database part exists; the API and screens come with each item's phase.
 
 Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext** = outside service or key · **Ask** = needs a decision from Davy first.
 
@@ -13,12 +13,12 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | tables ready |
 | B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | tables ready |
 | B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | to do |
-| B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | to do |
+| B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | feed done (2a); cards and search with 2b |
 | B7 | Report a problem (buyer → order/shop), admin reports queue and decisions | 3, 8 | Schema, API | Medium | tables ready |
 | B8 | Product slug and public `/p/<slug>` page with meta tags | 2 | Schema (`slug` + backfill), API | Medium | tables ready |
 | B9 | Deals: start/end times on promotions, "Ending soon" sort, end-time wording; admin deals and live banners | 2, 8 | Schema, API | High (correction 3) | tables ready |
 | B10 | One categories table managed by admins, used by tiles, filters, search, add product, sign-up; hide empty ones | 2, 8 | Schema + data migration from `lib/storeCategories.ts`, API | High | tables ready |
-| B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | tables ready |
+| B11 | Follow shops; followed shops first in the feed; Saved → shops you follow | 2, 4 | Schema, API | Medium | follow API and feed order done (2a); Saved tab in Phase 4 |
 | B12 | Saved products stored server-side (today localStorage), price-drop and back-in-stock alerts | 4 | Schema, API, job | Low | tables ready |
 | B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | tables ready |
 | B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | tables ready |
@@ -45,3 +45,6 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | to do |
 | B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |
+| B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | save API done (2a); Posts tab in Phase 4 |
+| B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); quick view 2d, cart and checkout 3, product form 5 |
+| B40 | Featured posts: a shop features one product post; it rides at the top of nearby feeds for 48 hours; one at a time, once every 7 days, free for now | 2, 5 | Schema, API | Medium | column and feed ranking ready (2a); compose and limits in Phase 5 |

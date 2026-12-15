@@ -10,7 +10,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 |---|---|---|---|---|---|
 | B1 | Order status mapping: show the 6 design words over today's 9 DB statuses, and add a "ready for pickup" step | 3 | Schema (new enum value or `readyAt`), API | High | tables ready |
 | B2 | 1-hour reply limit: auto-cancel unconfirmed orders, tell the buyer, countdown for the shop, "No reply after 30 minutes" admin queue | 3, 5, 8 | Schema (`confirmBy`), a scheduled job (Vercel Cron or Supabase `pg_cron`), API | High | tables ready |
-| B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | tables ready |
+| B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | done (2d): page, API, meta tags, slug on new products; backfill migration `20261215170000_product_slugs` written, waiting for approval to apply (pages use ids until then) |
 | B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | tables ready |
 | B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | to do |
 | B6 | One stock source: posts and cards read product stock live (stop using `productSnapshot` stock) | 2 | API | High | done (feed 2a; cards and search 2b) |
@@ -46,7 +46,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |
 | B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | save API done (2a); Posts tab in Phase 4 |
-| B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); quick view 2d, cart and checkout 3, product form 5 |
+| B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); product page and quick view choice, cart line with variant done (2d); checkout reservation 3, product form 5 |
 | B40 | Featured posts: a shop features one product post; it rides at the top of nearby feeds for 48 hours; one at a time, once every 7 days, free for now | 2, 5 | Schema, API | Medium | column and feed ranking ready (2a); compose and limits in Phase 5 |
 | B41 | Shop response time ("Replies in about 1 hour") from how fast shops answer chats | 2, 5 | API (job or on read) | Low | to do |
 | B42 | Shop list checks: one batch availability lookup for lists (search, markets) | 2 | API | Medium | done (2c) |

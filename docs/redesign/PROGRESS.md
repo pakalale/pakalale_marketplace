@@ -11,8 +11,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 1 Foundations | redesign-01-foundations | #10 | merged |
 | 2a Home and app frame | redesign-02a-home | #11 | in review |
 | 2b Search, category, deals | redesign-02b-search | #12 | in review |
-| 2c Markets, market page, storefront | redesign-02c-markets | #13 | in review |
-| 2d Product page, quick view, post | redesign-02d-product | | to do |
+| 2c Markets, market page, storefront | redesign-02c-markets | #13 | merged |
+| 2d Product page, quick view, post | redesign-02d-product | | in review |
 | 3 Buying | redesign-03-buying | | to do |
 | 4 Talking | redesign-04-talking | | to do |
 | 5 Shop owner tools | redesign-05-shop-owner | | to do |
@@ -106,6 +106,18 @@ Shop owners and admins can't open the public storefront yet (the discovery pages
 
 "Sell here" shows only to visitors: there is no way yet for a signed-in customer to open a shop (Phase 6, "Open your shop").
 
+### 2d Product page, quick view and post
+- [x] Product page (`/p/<slug>`), public: photos (swipe with dots and 1/4 on phones, thumbnails on desktop), price, stock, rating, colour and size, shop row, "Collect at", "Pay at pickup", "Delivery coming soon" (delivery is switched off at checkout today), about, details (brand, category, listed), reviews, more from the shop. Phones pin Message and "Add to cart · K…" in place of the bottom nav; the name moves into the top bar as you scroll. Share-preview tags (photo, name, price, shop)
+- [x] Quick view ("Choose size"): sheet on phones, dialog with View details on desktop. Opens from Add on any product with options (cards, posts); sold-out choices struck through and said in words ("Size 46 is sold out in brown"); sizes are never picked for the buyer
+- [x] Cart lines carry the chosen version ("Brown · 40"); existing cart pages keep working
+- [x] Post with comments (`/post/<id>`), public now: the post in full, comments oldest first with one level of replies, Like · Reply, "Shop" on shops' comments, edit and delete your own, the post author or an admin can remove comments, a deep link from a notification scrolls to and lights the comment, tap a photo to see them all full screen. Desktop: "In this post" and shops to follow beside it. Guests are asked to sign in to like, save or comment
+- [x] Product cards everywhere open the product page (the old product window is gone from the discovery pages); post product strips link to it
+- [x] Old links: `/customer/locations/<market>?productId=` → that product page; product ids → the name address
+- [x] Shop owners and admins can open posts and products (their notifications link to posts) without ordering buttons
+- [x] Dialogs that are tasks (quick view, filters) have a close button
+
+Not carried over: the comment Dislike button (dislikes stay in the database; question 4). Products have no "Condition" field, so the details table leaves it out.
+
 ## Notes for later phases
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
 - Until Phase 3 ships the "Ready for pickup" step, the new `ready_for_pickup` status reads as `approved` everywhere (`src/lib/orderStatus.ts`).
@@ -142,6 +154,9 @@ Shop owners and admins can't open the public storefront yet (the discovery pages
 
 ## Questions raised in Phase 2c
 14. **Shop response time.** The design shows "Replies in about 1 hour" on the storefront, but `shops.avg_response_time` is never worked out (it's 0 for every shop), so I left the line out. I can compute it from chat replies in a later phase (B41). OK?
+
+## Questions raised in Phase 2d
+15. **Product addresses.** New products get a name address (`/p/hp-laptop-b208e15d`). For the 11 existing products I wrote a migration that fills theirs in the same way (`20261215170000_product_slugs`, it only fills empty slugs). Until it runs, their pages work by id. OK to apply it to the shared database?
 
 ## Backend to do
 See `BACKEND_TODO.md`.

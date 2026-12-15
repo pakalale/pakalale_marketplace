@@ -1,19 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, IconButton, ListRowSkeleton, Rating, Skeleton, Tabs, TopBar, VerifiedTick, useIsWide } from "@/components/pk";
+import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, IconButton, Rating, Skeleton, Tabs, TopBar, VerifiedTick, useIsWide } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { HomeFeed } from "@/components/home/HomeFeed";
-import { createChat } from "@/hooks/useApi";
-import { formatDate, plural } from "@/lib/format";
+import { plural } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 import { ProductBrowser } from "./ProductBrowser";
-import { DesktopBar, directionsUrl, shareLink, useFollowShops, useSignedInCustomer } from "./shared";
+import { Reviews } from "./Reviews";
+import { DesktopBar, directionsUrl, shareLink, useFollowShops, useMessageShop, useSignedInCustomer } from "./shared";
 
 interface Shop {
   id: string;
@@ -42,72 +41,8 @@ interface Shop {
   following: boolean;
 }
 
-interface Review {
-  id: string;
-  customerName: string;
-  customerAvatar?: string;
-  productName?: string;
-  rating: number;
-  comment: string | null;
-  createdAt: string;
-}
-
 type Tab = "products" | "posts" | "reviews" | "about";
 const TONE: Record<string, string> = { success: "text-success", warning: "text-warning", muted: "text-ink-muted" };
-
-function Stars({ value }: { value: number }) {
-  return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} className={`h-3.5 w-3.5 ${i < value ? "fill-[var(--mustard)] text-[var(--mustard)]" : "text-line-strong"}`} aria-hidden />
-      ))}
-    </span>
-  );
-}
-
-/** The shop's reviews, newest first. Only customers who collected an order can leave one. */
-function Reviews({ shopId, limit, compact }: { shopId: string; limit: number; compact?: boolean }) {
-  const [data, setData] = useState<{ reviews: Review[]; total: number } | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/reviews?shopId=${shopId}&limit=${limit}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
-      .then((d) => active && setData(d))
-      .catch(() => active && setFailed(true));
-    return () => {
-      active = false;
-    };
-  }, [shopId, limit]);
-
-  if (failed) return <p className="m-0 text-body-sm text-ink-muted">Reviews didn&rsquo;t load. Try again later.</p>;
-  if (!data)
-    return (
-      <div aria-busy>
-        <ListRowSkeleton />
-        <ListRowSkeleton />
-      </div>
-    );
-  if (data.reviews.length === 0) return <p className="m-0 text-body-sm text-ink-muted">No reviews yet. Reviews appear after a completed pickup.</p>;
-  return (
-    <ul className="m-0 flex list-none flex-col gap-4 p-0">
-      {data.reviews.map((r) => (
-        <li key={r.id} className="flex gap-3">
-          {!compact && <Avatar name={r.customerName} src={r.customerAvatar} size="md" />}
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
-              <span className="font-semibold text-ink">{r.customerName}</span>
-              <Stars value={r.rating} />
-              <span>{formatDate(r.createdAt)}</span>
-            </div>
-            {r.productName && <span className="text-caption text-ink-muted">Bought {r.productName}</span>}
-            {r.comment && <p className="m-0 text-body-sm text-ink">{r.comment}</p>}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function AboutRow({ icon: Icon, children }: { icon: typeof Icons.time; children: ReactNode }) {
   return (
@@ -167,7 +102,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const [data, setData] = useState<{ shop: Shop; categories: { slug: string; name: string; count: number }[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [messaging, setMessaging] = useState(false);
+  const { messaging, message } = useMessageShop();
   const tracked = useRef(false);
 
   // On desktop About is the card beside the products, not a tab.
@@ -205,23 +140,6 @@ export function StorefrontView({ shopId }: { shopId: string }) {
     tracked.current = true;
     void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "shop_view", targetId: shopId }) }).catch(() => {});
   }, [data, shopId]);
-
-  const message = async (shop: Shop) => {
-    if (!signedIn || !userId) {
-      askToSignIn({ title: "Sign in to message shops", description: `Ask ${shop.name} about a product before you order.`, onSignedIn: () => `/s/${shop.id}` });
-      return;
-    }
-    setMessaging(true);
-    try {
-      // Carry on an existing conversation rather than start a second one.
-      const chats = await fetch(`/api/chat?userId=${userId}`).then((r) => (r.ok ? r.json() : { chats: [] }));
-      const existing = (chats.chats ?? []).find((c: { participants: { id: string }[] }) => c.participants.some((p) => p.id === shop.ownerId));
-      const chatId = existing?.id ?? (await createChat({ type: "general", participants: [userId, shop.ownerId] }))?.chat?.id;
-      router.push(chatId ? `/customer/chat?chatId=${chatId}` : "/customer/chat");
-    } catch {
-      setMessaging(false);
-    }
-  };
 
   const call = (shop: Shop) => {
     if (!signedIn) {
@@ -294,7 +212,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           <Button variant={following ? "secondary" : "brand"} className="flex-1 lg:flex-none" aria-pressed={following} onClick={() => void follow.toggle(shop)}>
             {following ? "Following" : "Follow"}
           </Button>
-          <Button icon={Icons.messages} className="flex-1 lg:flex-none" loading={messaging} onClick={() => void message(shop)}>
+          <Button icon={Icons.messages} className="flex-1 lg:flex-none" loading={messaging} onClick={() => void message(shop, `/s/${shop.id}`)}>
             Message
           </Button>
           {shop.hasPhone &&

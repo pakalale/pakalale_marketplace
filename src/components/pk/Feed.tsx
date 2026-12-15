@@ -57,6 +57,12 @@ interface FeedPostProps {
   onAdd?: () => void;
   /** The "…" button; usually a Menu trigger. */
   menu?: ReactNode;
+  /** The post page: the whole text, never cut to 3 lines. */
+  detail?: boolean;
+  /** "12 likes" opens who liked it. */
+  likesHref?: string;
+  /** The post page: tapping a photo opens every photo full screen. */
+  onPhoto?: (index: number) => void;
   className?: string;
 }
 
@@ -64,10 +70,10 @@ interface FeedPostProps {
  * Header, the author's own words (3 lines, then "more"), square photos, the
  * product strip (so people can buy without opening the post), counts, actions.
  */
-export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, className }: FeedPostProps) {
+export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, className }: FeedPostProps) {
   const [expanded, setExpanded] = useState(false);
   const kind = KIND[p.kind];
-  const long = p.text.length > 180;
+  const long = !detail && p.text.length > 180;
   const photos = p.photos ?? [];
   const isPromo = p.kind === "promo";
 
@@ -109,9 +115,16 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
 
       {photos.length > 0 && (
         <div className={cn("pk-post-media relative", photos.length > 1 && "pk-post-media-2")}>
-          {photos.slice(0, 2).map((src, i) => (
-            <Picture key={src + i} src={src} alt={p.product?.name ?? `Photo ${i + 1} from ${p.author.name}`} sizes="(min-width: 600px) 300px, 50vw" />
-          ))}
+          {photos.slice(0, 2).map((src, i) => {
+            const pic = <Picture key={src + i} src={src} alt={p.product?.name ?? `Photo ${i + 1} from ${p.author.name}`} sizes="(min-width: 600px) 300px, 50vw" />;
+            return onPhoto ? (
+              <button key={src + i} type="button" className="block w-full cursor-zoom-in" aria-label={`Open photo ${i + 1} of ${photos.length}`} onClick={() => onPhoto(i)}>
+                {pic}
+              </button>
+            ) : (
+              pic
+            );
+          })}
           {photos.length > 2 && <span className="pk-post-count">1/{photos.length}</span>}
         </div>
       )}
@@ -146,7 +159,13 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
 
       {(p.likes > 0 || p.comments > 0) && (
         <div className="pk-post-stats">
-          <span>{p.likes > 0 ? plural(p.likes, "like") : ""}</span>
+          {p.likes > 0 && likesHref ? (
+            <Link href={likesHref} className="hover:underline">
+              {plural(p.likes, "like")}
+            </Link>
+          ) : (
+            <span>{p.likes > 0 ? plural(p.likes, "like") : ""}</span>
+          )}
           <span>{p.comments > 0 ? plural(p.comments, p.kind === "looking_for" ? "reply" : "comment", p.kind === "looking_for" ? "replies" : "comments") : ""}</span>
         </div>
       )}

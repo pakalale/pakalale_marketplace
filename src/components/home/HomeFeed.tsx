@@ -22,13 +22,14 @@ import {
   type PostKind,
 } from "@/components/pk";
 import { useAuthStore } from "@/store/authStore";
-import { useCartStore } from "@/store/cartStore";
+import { useAddToCart } from "@/components/product/useAddToCart";
+import { productHref } from "@/lib/productLink";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 
 export type FeedFilter = "for_you" | "promos" | "nearby";
 
 /** One post as /api/feed/v2?view=home returns it. */
-interface ApiPost {
+export interface ApiPost {
   id: string;
   content: string;
   images: string[];
@@ -50,11 +51,13 @@ interface ApiPost {
     stock?: number;
     isService?: boolean;
     isAvailable?: boolean;
+    slug?: string | null;
+    hasOptions?: boolean;
   } | null;
   createdAt: string;
 }
 
-interface PostState extends ApiPost {
+export interface PostState extends ApiPost {
   liked: boolean;
 }
 
@@ -66,7 +69,7 @@ const FILTERS: { value: FeedFilter; label: string; icon?: typeof Icons.promo }[]
   { value: "nearby", label: "Nearby", icon: Icons.marketLocation },
 ];
 
-function toCard(p: PostState, profileBase: string | null): FeedPostData {
+export function toCard(p: PostState, profileBase: string | null): FeedPostData {
   const product = p.product && p.product.name ? p.product : null;
   return {
     id: p.id,
@@ -92,7 +95,8 @@ function toCard(p: PostState, profileBase: string | null): FeedPostData {
           stock: product.isAvailable === false ? 0 : (product.stock ?? 0),
           isService: product.isService || product.stock === undefined,
           photo: product.image,
-          href: `/post/${p.id}`,
+          // Live products have their own page; old snapshots only the post.
+          href: product.id ? productHref({ id: product.id, slug: product.slug }) : `/post/${p.id}`,
         }
       : null,
     likes: p.likes,
@@ -124,7 +128,6 @@ interface HomeFeedProps {
 export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, scope }: HomeFeedProps) {
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
-  const addItem = useCartStore((s) => s.addItem);
   const askToSignIn = useSignInPrompt((s) => s.open);
 
   const [filter, setFilter] = useState<FeedFilter>("for_you");
@@ -138,7 +141,6 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [needsLocation, setNeedsLocation] = useState(false);
-  const [deleting, setDeleting] = useState<PostState | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   // Answers that arrive after the filter changed belong to the old filter.
   const requestId = useRef(0);
@@ -201,50 +203,6 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
 
   const patch = (id: string, change: Partial<PostState>) => setPosts((list) => list.map((p) => (p.id === id ? { ...p, ...change } : p)));
 
-  const like = async (p: PostState) => {
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to like posts",
-        description: "You'll come straight back to the feed.",
-        onSignedIn: async () => {
-          await sendLike(p.id);
-        },
-      });
-      return;
-    }
-    // Show it at once; put it back if the server says no.
-    patch(p.id, { liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1) });
-    try {
-      const result = await sendLike(p.id);
-      patch(p.id, { liked: result.liked, likes: result.likesCount });
-    } catch {
-      patch(p.id, { liked: p.liked, likes: p.likes });
-      showToast("Couldn't like the post. Try again.");
-    }
-  };
-
-  const save = async (p: PostState) => {
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to save posts",
-        description: "Saved posts wait for you on the Saved page.",
-        onSignedIn: async () => {
-          await fetch(`/api/feed/${p.id}/save`, { method: "POST" });
-        },
-      });
-      return;
-    }
-    patch(p.id, { saved: !p.saved });
-    try {
-      const res = await fetch(`/api/feed/${p.id}/save`, { method: p.saved ? "DELETE" : "POST" });
-      if (!res.ok) throw new Error("save");
-      showToast(p.saved ? "Removed from Saved" : "Saved");
-    } catch {
-      patch(p.id, { saved: p.saved });
-      showToast("Couldn't save the post. Try again.");
-    }
-  };
-
   const comment = (p: PostState) => {
     if (!signedIn) {
       askToSignIn({
@@ -257,72 +215,11 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     router.push(`/post/${p.id}`);
   };
 
-  const share = async (p: PostState) => {
-    const url = `${window.location.origin}/post/${p.id}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: p.author.name, text: p.content.slice(0, 120), url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      showToast("Link copied");
-    } catch {
-      // Closing the share sheet throws too; nothing to tell the person.
-    }
-  };
-
-  const add = (p: PostState) => {
-    const product = p.product;
-    if (!product?.id || !product.shopId) return;
-    const line = {
-      productId: product.id,
-      name: product.name,
-      image: product.image,
-      price: product.price,
-      originalPrice: product.originalPrice,
-      stock: product.isService ? 1 : (product.stock ?? 0),
-      shopId: product.shopId,
-      shopName: p.author.name,
-    };
-    if (!signedIn) {
-      askToSignIn({
-        title: "Sign in to add to cart",
-        description: `You'll come straight back to the ${product.name.toLowerCase()}.`,
-        onSignedIn: () => {
-          addItem(line);
-          showToast(`Added ${product.name} to your cart`);
-        },
-      });
-      return;
-    }
-    addItem(line);
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/customer/cart") } });
-  };
-
-  const confirmDelete = async () => {
-    const p = deleting;
-    if (!p) return;
-    setDeleting(null);
-    try {
-      const res = await fetch(`/api/feed/${p.id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("delete");
-      setPosts((list) => list.filter((item) => item.id !== p.id));
-      showToast("Post deleted");
-    } catch {
-      showToast("Couldn't delete the post. Try again.");
-    }
-  };
-
-  const menuFor = (p: PostState) => {
-    const items: MenuAction[] = [{ label: "Share", icon: Icons.share, onSelect: () => void share(p) }];
-    if (userId && p.authorId === userId) {
-      items.push({ label: "Delete post", icon: Icons.delete, danger: true, onSelect: () => setDeleting(p) });
-    }
-    return <Menu trigger={<IconButton icon={Icons.more} label="Post options" />} items={items} />;
-  };
-
-  const canAdd = (p: PostState) =>
-    Boolean(p.product?.id && p.product.shopId && p.product.isAvailable !== false && (p.product.isService || (p.product.stock ?? 0) > 0));
+  const { like, save, share, add, canAdd, menuFor, deleteDialog } = usePostActions({
+    signedIn,
+    patch,
+    onDeleted: (id) => setPosts((list) => list.filter((item) => item.id !== id)),
+  });
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
@@ -421,22 +318,152 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       {!hasMore && posts.length > 0 && <p className="m-0 py-6 text-center text-caption text-ink-muted">You&rsquo;re all caught up</p>}
       <div ref={sentinel} aria-hidden />
 
-      <Dialog
-        open={Boolean(deleting)}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this post?"
-        description="It disappears from the feed for everyone. You can't undo this."
-        actions={
-          <>
-            <Button onClick={() => setDeleting(null)}>Keep post</Button>
-            <Button variant="danger" onClick={() => void confirmDelete()}>
-              Delete post
-            </Button>
-          </>
-        }
-      />
+      {deleteDialog}
     </div>
   );
+}
+
+/**
+ * What a post's buttons do, the same in the feed and on the post page: Like
+ * and Save (guests sign in first, then it happens), Share, Add (the quick view
+ * for products with options) and the "…" menu with Delete for the author.
+ */
+export function usePostActions({
+  signedIn,
+  patch,
+  onDeleted,
+}: {
+  /** Anyone signed in can like and save; only customers buy. */
+  signedIn: boolean;
+  patch: (id: string, change: Partial<PostState>) => void;
+  onDeleted: (id: string) => void;
+}) {
+  const userId = useAuthStore((s) => s.user?.id);
+  const role = useAuthStore((s) => s.user?.role);
+  const askToSignIn = useSignInPrompt((s) => s.open);
+  const { addOrChoose, canBuy } = useAddToCart();
+  const [deleting, setDeleting] = useState<PostState | null>(null);
+
+  const like = async (p: PostState) => {
+    if (!signedIn) {
+      askToSignIn({
+        title: "Sign in to like posts",
+        description: "You'll come straight back to the feed.",
+        onSignedIn: async () => {
+          await sendLike(p.id);
+        },
+      });
+      return;
+    }
+    // Show it at once; put it back if the server says no.
+    patch(p.id, { liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1) });
+    try {
+      const result = await sendLike(p.id);
+      patch(p.id, { liked: result.liked, likes: result.likesCount });
+    } catch {
+      patch(p.id, { liked: p.liked, likes: p.likes });
+      showToast("Couldn't like the post. Try again.");
+    }
+  };
+
+  const save = async (p: PostState) => {
+    if (!signedIn) {
+      askToSignIn({
+        title: "Sign in to save posts",
+        description: "Saved posts wait for you on the Saved page.",
+        onSignedIn: async () => {
+          await fetch(`/api/feed/${p.id}/save`, { method: "POST" });
+        },
+      });
+      return;
+    }
+    patch(p.id, { saved: !p.saved });
+    try {
+      const res = await fetch(`/api/feed/${p.id}/save`, { method: p.saved ? "DELETE" : "POST" });
+      if (!res.ok) throw new Error("save");
+      showToast(p.saved ? "Removed from Saved" : "Saved");
+    } catch {
+      patch(p.id, { saved: p.saved });
+      showToast("Couldn't save the post. Try again.");
+    }
+  };
+
+  const share = async (p: PostState) => {
+    const url = `${window.location.origin}/post/${p.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: p.author.name, text: p.content.slice(0, 120), url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied");
+    } catch {
+      // Closing the share sheet throws too; nothing to tell the person.
+    }
+  };
+
+  const add = (p: PostState) => {
+    const product = p.product;
+    if (!product?.id || !product.shopId) return;
+    addOrChoose({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      price: product.price,
+      wasPrice: product.originalPrice,
+      photo: product.image,
+      stock: product.isService ? 1 : (product.stock ?? 0),
+      isService: product.isService,
+      shopId: product.shopId,
+      shopName: p.author.name,
+      hasOptions: product.hasOptions,
+    });
+  };
+
+  const confirmDelete = async () => {
+    const p = deleting;
+    if (!p) return;
+    setDeleting(null);
+    try {
+      const res = await fetch(`/api/feed/${p.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("delete");
+      onDeleted(p.id);
+      showToast("Post deleted");
+    } catch {
+      showToast("Couldn't delete the post. Try again.");
+    }
+  };
+
+  const menuFor = (p: PostState, extra: MenuAction[] = []) => {
+    const items: MenuAction[] = [{ label: "Share", icon: Icons.share, onSelect: () => void share(p) }, ...extra];
+    if (userId && (p.authorId === userId || role === "admin")) {
+      items.push({ label: "Delete post", icon: Icons.delete, danger: true, onSelect: () => setDeleting(p) });
+    }
+    return <Menu trigger={<IconButton icon={Icons.more} label="Post options" />} items={items} />;
+  };
+
+  const canAdd = (p: PostState) =>
+    canBuy &&
+    Boolean(p.product?.id && p.product.shopId && p.product.isAvailable !== false && (p.product.isService || (p.product.stock ?? 0) > 0));
+
+  const deleteDialog = (
+    <Dialog
+      open={Boolean(deleting)}
+      onOpenChange={(open) => !open && setDeleting(null)}
+      title="Delete this post?"
+      description="It disappears from the feed for everyone. You can't undo this."
+      actions={
+        <>
+          <Button onClick={() => setDeleting(null)}>Keep post</Button>
+          <Button variant="danger" onClick={() => void confirmDelete()}>
+            Delete post
+          </Button>
+        </>
+      }
+    />
+  );
+
+  return { like, save, share, add, canAdd, menuFor, deleteDialog };
 }
 
 async function sendLike(postId: string): Promise<{ liked: boolean; likesCount: number }> {

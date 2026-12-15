@@ -34,6 +34,13 @@ const nextConfig: NextConfig = {
       // Markets and storefronts are public now. A market link that named a shop
       // (notifications still carry these) opens that shop's storefront.
       { source: "/customer/locations", destination: "/markets", permanent: false },
+      // …and one that named a product opens the product page.
+      {
+        source: "/customer/locations/:market",
+        has: [{ type: "query" as const, key: "productId", value: "(?<product>[0-9a-fA-F-]{36})" }],
+        destination: "/p/:product",
+        permanent: false,
+      },
       {
         source: "/customer/locations/:market",
         has: [{ type: "query" as const, key: "shopId", value: "(?<shop>[0-9a-fA-F-]{36})" }],

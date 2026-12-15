@@ -404,3 +404,39 @@ a.pk-market:hover, .pk-market-tile:hover { border-color: var(--line-strong); }
 .pk-table tbody tr:last-child td { border-bottom: 0; }
 .pk-table tfoot td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 600; background: var(--fill-muted); }
 .pk-table tbody tr:hover td { background: var(--fill-muted); }
+
+/* ---------------------------------------------------------------- Product page (2d) */
+/* A choice of colour or size: outlined pill, navy when chosen, struck through when sold out. */
+.pk-chip-option { position: relative; height: 36px; padding: 0 var(--space-4); background: var(--surface); border-color: var(--line); }
+.pk-chip-option::after { content: ""; position: absolute; inset: -4px 0; }
+.pk-chip-option[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.pk-chip-option[aria-disabled="true"] { color: var(--ink-disabled); text-decoration: line-through; border-color: var(--line); cursor: not-allowed; }
+.pk-chip-option[aria-disabled="true"]:hover { background: var(--surface); }
+/* Phones: the page's own buttons pinned at the bottom in place of the bottom nav. */
+.pk-actionbar { position: sticky; bottom: 0; z-index: var(--z-nav); display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+@media (min-width: 1024px) { .pk-actionbar { display: none; } }
+/* Photos: swipe on phones, with dots and a 1/4 count. */
+.pk-gallery { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--fill-muted); }
+.pk-gallery::-webkit-scrollbar { display: none; }
+.pk-gallery > * { flex: 0 0 100%; scroll-snap-align: start; }
+.pk-gallery-dots { display: flex; justify-content: center; gap: 6px; }
+.pk-gallery-dots span { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--line-strong); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-fast) ease; }
+.pk-gallery-dots span[data-on="true"] { width: 16px; background: var(--brand); }
+.pk-thumb { width: 72px; height: 72px; border-radius: var(--radius-md); overflow: hidden; border: 2px solid transparent; background: var(--fill-muted); flex: none; cursor: pointer; }
+.pk-thumb[aria-pressed="true"] { border-color: var(--brand); }
+/* Facts table on the product page: label left, value right, hairlines between. */
+.pk-facts { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 0 var(--space-4); }
+.pk-facts > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; font-size: 14px; line-height: 20px; }
+.pk-facts > div + div { border-top: 1px solid var(--line); }
+.pk-facts dt { color: var(--ink-muted); }
+.pk-facts dd { margin: 0; font-weight: 500; text-align: right; }
+/* Comments: a grey bubble, then time · Like · Reply under it. */
+.pk-comment-bubble { border-radius: var(--radius-lg); background: var(--fill-muted); padding: var(--space-2) var(--space-3); }
+.pk-comment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-3) 0; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-comment-meta button { position: relative; font-weight: 600; color: var(--ink-muted); }
+.pk-comment-meta button::after { content: ""; position: absolute; inset: -14px -6px; }
+.pk-comment-meta button:hover { color: var(--ink); }
+.pk-comment-meta > * + *::before { content: "·"; margin-right: var(--space-1); font-weight: 400; color: var(--ink-muted); }
+.pk-comment-meta button[aria-pressed="true"] { color: var(--ink-brand); }
+.pk-comment-flash { animation: pk-comment-flash 2.4s var(--ease-out); }
+@keyframes pk-comment-flash { 0%, 40% { background: var(--primary-soft); } 100% { background: transparent; } }

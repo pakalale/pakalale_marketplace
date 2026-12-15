@@ -14,17 +14,19 @@ interface ChatBubbleProps {
   children: ReactNode;
   sentAt?: string | Date;
   read?: boolean;
+  /** Mine and not read yet: "· Sent". */
+  sent?: boolean;
   className?: string;
 }
 
-export function ChatBubble({ mine, children, sentAt, read, className }: ChatBubbleProps) {
+export function ChatBubble({ mine, children, sentAt, read, sent, className }: ChatBubbleProps) {
   return (
     <div className={cn("pk-bubble pk-anim-rise", mine ? "pk-bubble-out" : "pk-bubble-in", className)}>
       <div className="whitespace-pre-line break-words">{children}</div>
       {sentAt && (
         <span className="pk-bubble-time">
           {formatTime(sentAt)}
-          {mine && read ? " · Read" : ""}
+          {mine && read ? " · Read" : mine && sent ? " · Sent" : ""}
         </span>
       )}
     </div>

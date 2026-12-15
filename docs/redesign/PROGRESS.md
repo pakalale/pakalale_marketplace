@@ -6,7 +6,7 @@ Redesign preview: waiting for Davy to turn on preview deploys for `redesign`
 
 | Phase | Branch | Pull request | Status |
 |---|---|---|---|
-| 0 Set up and survey | redesign-00-setup | (opened at the end of Phase 0) | in review |
+| 0 Set up and survey | redesign-00-setup | #8 | in review |
 | 1 Foundations | redesign-01-foundations | | to do |
 | 2 Discovery | redesign-02-discovery | | to do |
 | 3 Buying | redesign-03-buying | | to do |

@@ -208,7 +208,8 @@ export function Sidebar({ groups, user, footer, homeHref = "/" }: SidebarProps) 
       {user && (
         <Link href={user.href ?? "#"} className="pk-side-user hover:bg-[var(--fill-hover)]" title={user.name}>
           <Avatar name={user.name} src={user.avatar} kind={user.isShop ? "shop" : "person"} size="md" />
-          <span className="pk-side-user-text flex min-w-0 flex-col">
+          {/* Layout lives in the stylesheet: a Tailwind display class here would beat the icon rail's display: none. */}
+          <span className="pk-side-user-text">
             <span className="truncate text-sm font-semibold">{user.name}</span>
             {user.subtitle && <span className="truncate text-caption text-ink-muted">{user.subtitle}</span>}
           </span>

@@ -23,6 +23,7 @@ interface MyShopData {
   hidden: number;
   salesWeek: number;
   setup: { done: number; total: number };
+  ideas: number;
 }
 
 const VERIFY: Record<Verification, { text: string; pill: string; tone: PillTone }> = {
@@ -157,7 +158,7 @@ export function MyShop() {
           <Row first icon={Icons.shop} title="View my shop" text="See it as buyers do" href={`/s/${s.id}`} />
           <Row icon={Icons.analytics} title="Analytics" text={`${formatMoney(data.salesWeek)} in the last 7 days`} href="/shop/analytics" />
           <Row icon={Icons.salesBook} title="Sales book" text="Every sale, online and walk-in" href="/shop/sales" />
-          <Row icon={Icons.smartProducts} title="Smart products" text="Ideas from what buyers look at" href="/shop/smart-products" />
+          <Row icon={Icons.smartProducts} title="Smart products" text={data.ideas ? `${data.ideas} ${data.ideas === 1 ? "idea" : "ideas"} for your shop` : "Ideas from your sales and nearby searches"} href="/shop/smart-products" />
           {setupLeft && <Row icon={ListChecks} title="Finish setting up" text={`${data.setup.done} of ${data.setup.total} done`} href="/shop/settings" />}
           <Row icon={ShieldCheck} title="Verification" text={v.text} href="/shop/settings" pill={{ label: v.pill, tone: v.tone }} />
           <Row icon={Icons.settings} title="Shop settings" text="Name, location, hours, payments" href="/shop/settings" />

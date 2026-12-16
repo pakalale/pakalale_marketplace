@@ -242,7 +242,7 @@ export function ShopHome() {
         {phoneBar}
         <ShopDesktopBar shop={shop} />
         <ShellColumns className="pt-6">
-          <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/settings">Set up my shop</Button>}>
+          <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/open">Open my shop</Button>}>
             Add your shop&rsquo;s name and market, and buyers can start ordering.
           </EmptyState>
         </ShellColumns>

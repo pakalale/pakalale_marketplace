@@ -86,6 +86,8 @@ export default function DashboardLayout({
   if (isCustomer) {
     return <AppFrame role="customer">{children}</AppFrame>;
   }
+  // Opening a shop is its own full-screen flow, with its own header.
+  if (pathname === "/shop/open") return <>{children}</>;
   if (isShop) {
     return <AppFrame role="shop_owner">{children}</AppFrame>;
   }

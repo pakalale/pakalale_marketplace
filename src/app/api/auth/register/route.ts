@@ -6,22 +6,45 @@ import { createEmailToken, normalizeEmail, MIN_PASSWORD_LENGTH, EMAIL_PATTERN } 
 import { appUrl, emailVerificationEnabled, sendVerificationEmail } from "@/lib/email";
 import { safeNextPath } from "@/lib/authRedirect";
 
+import { MARKET_WHERE } from "@/lib/markets";
+
+/** "Dee Classic" → ["Dee", "Classic"]; one word leaves the last name empty. */
+function splitName(name: string): [string, string] {
+  const parts = name.trim().replace(/\s+/g, " ").split(" ");
+  return [parts[0] ?? "", parts.slice(1).join(" ")];
+}
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { password, firstName, lastName, role, phone, location, shop } = body;
+    const { password, role, phone, shop } = body;
     const email = normalizeEmail(body.email);
+    // The redesigned form asks for one "Your name"; older clients send both parts.
+    const [firstName, lastName] = typeof body.name === "string"
+      ? splitName(body.name)
+      : [typeof body.firstName === "string" ? body.firstName.trim() : "", typeof body.lastName === "string" ? body.lastName.trim() : ""];
+    let location = typeof body.location === "string" ? body.location : "";
 
     if (!EMAIL_PATTERN.test(email)) {
       return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
     }
-    if (!email || typeof password !== "string" || !firstName || !lastName || !["customer", "shop_owner"].includes(role)) {
+    if (!firstName) return NextResponse.json({ error: "Enter your name" }, { status: 400 });
+    if (firstName.length > 60 || lastName.length > 60) return NextResponse.json({ error: "Use a shorter name" }, { status: 400 });
+    if (!email || typeof password !== "string" || !["customer", "shop_owner"].includes(role)) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
+    // Nearest market: saved as its slug, which the Near me feed reads.
+    if (typeof body.marketSlug === "string" && body.marketSlug) {
+      const market = await prisma.location.findFirst({ where: { ...MARKET_WHERE, slug: body.marketSlug }, select: { slug: true } });
+      if (!market) return NextResponse.json({ error: "Pick a market from the list" }, { status: 400 });
+      location = market.slug;
+    }
+    // A seller can sign up first and open the shop in the next steps
+    // (/shop/open). Older clients still send the shop with the account.
     if (
-      role === "shop_owner" &&
+      role === "shop_owner" && shop !== undefined && shop !== null &&
       (!shop ||
         typeof shop !== "object" ||
         typeof shop.name !== "string" ||
@@ -56,8 +79,8 @@ export async function POST(request: NextRequest) {
           firstName,
           lastName,
           role: role === "shop_owner" ? "ShopOwner" : "Customer",
-          phone: typeof phone === "string" ? phone : "",
-          location: typeof location === "string" ? location : "",
+          phone: typeof phone === "string" ? phone.trim().slice(0, 20) : "",
+          location,
           authProvider: "email",
           emailVerifiedAt: verificationRequired ? null : now,
           ...(verification ? { emailVerificationSentAt: now } : {}),
@@ -76,7 +99,7 @@ export async function POST(request: NextRequest) {
       }
 
       let shopData: { id: string; name: string } | null = null;
-      if (role === "shop_owner" && shop) {
+      if (role === "shop_owner" && shop && typeof shop === "object") {
         const requestedLocation = typeof shop.locationId === "string" ? shop.locationId.trim() : "";
         const locationRecord = requestedLocation
           ? await tx.location.findFirst({
@@ -144,9 +167,11 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             type: "System",
-            title: "Shop Owner Welcome!",
-            message: `Welcome ${firstName}! Your shop is being reviewed. You'll be notified once verified. Start adding products right away.`,
-            actionUrl: "/shop",
+            title: "Welcome to Pakalale",
+            message: shopData
+              ? `Welcome ${firstName}! Your shop is open. Add products so buyers can order.`
+              : `Welcome ${firstName}! Open your shop to start selling.`,
+            actionUrl: shopData ? "/shop/products/new" : "/shop/open",
           },
         });
       }

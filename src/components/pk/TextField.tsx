@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
-import { CircleAlert, Search } from "lucide-react";
+import { ChevronDown, CircleAlert, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoSlot } from "./LogoSlot";
 
@@ -73,6 +73,49 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           {...rest}
         />
         {suffix}
+      </div>
+    </FieldShell>
+  );
+});
+
+interface SelectFieldProps extends ComponentPropsWithoutRef<"select"> {
+  label: string;
+  optional?: boolean;
+  help?: ReactNode;
+  error?: string | null;
+  /** First, empty option: "Choose a market". */
+  placeholder?: string;
+  options: { value: string; label: string }[];
+}
+
+/** A short list in the native picker (the phone's own wheel or sheet). */
+export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(function SelectField(
+  { label, optional, help, error, placeholder, options, className, id, disabled, ...rest },
+  ref
+) {
+  const autoId = useId();
+  const selectId = id ?? autoId;
+  const helpId = `${selectId}-help`;
+  return (
+    <FieldShell label={label} optional={optional} help={help} error={error} htmlFor={selectId} helpId={helpId} className={className}>
+      <div className={cn("pk-input relative", error && "pk-input-error", disabled && "pk-input-disabled")}>
+        <select
+          ref={ref}
+          id={selectId}
+          disabled={disabled}
+          className="appearance-none pr-8"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || help ? helpId : undefined}
+          {...rest}
+        >
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pk-ico pointer-events-none absolute right-3 text-ink-muted" aria-hidden />
       </div>
     </FieldShell>
   );

@@ -132,7 +132,7 @@ export function ShopOrders() {
     );
   } else if (state === "none") {
     phoneBody = deskBody = (
-      <EmptyState icon={Icons.shop} title="Open your shop first" action={<Button variant="primary" href="/shop/settings">Set up my shop</Button>}>
+      <EmptyState icon={Icons.shop} title="Open your shop first" action={<Button variant="primary" href="/shop/open">Open my shop</Button>}>
         Add your shop&rsquo;s name and market, then buyers can order.
       </EmptyState>
     );

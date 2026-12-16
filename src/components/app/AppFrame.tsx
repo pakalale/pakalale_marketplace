@@ -16,6 +16,7 @@ import { useChatStore } from "@/store/chatStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useOrderStore } from "@/store/orderStore";
 import { useOwnShop } from "@/components/shop/useOwnShop";
+import { rememberSitePage } from "@/lib/authRedirect";
 import { notePage } from "@/lib/viewSource";
 
 export type FrameRole = "guest" | "customer" | "shop_owner";
@@ -106,9 +107,12 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list; Notifications and Saved open with a back arrow too.
   const pathname = usePathname();
   // Remember each page so a product page can tell where the buyer came from.
+  // A guest's page is also where closing sign-in goes back to.
   useEffect(() => {
-    if (pathname) notePage(pathname);
-  }, [pathname]);
+    if (!pathname) return;
+    notePage(pathname);
+    if (role === "guest") rememberSitePage(pathname + window.location.search);
+  }, [pathname, role]);
   const focused =
     /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify";
 

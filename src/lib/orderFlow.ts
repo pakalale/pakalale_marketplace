@@ -79,7 +79,7 @@ export async function expireUnconfirmed(where: Prisma.OrderWhereInput = {}, now 
         type: "order",
         title: `Order cancelled ${ref}`,
         message: "This order cancelled itself because it wasn't confirmed within an hour. Confirm new orders sooner so buyers don't miss out.",
-        actionUrl: "/shop/orders",
+        actionUrl: `/shop/orders/${order.id}`,
         relatedId: order.id,
       }),
     ]).catch((error) => console.error("No-reply notifications failed:", error));

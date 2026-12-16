@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ElementType } from "react";
 import { Icons } from "@/components/icons";
 import {
@@ -107,6 +107,10 @@ export function ShopDesktopBar({ shop, onNewPost }: { shop: OwnShopInfo | null |
   const mounted = useHydrated();
   const unread = useNotificationStore((s) => s.unreadCount);
   const [q, setQ] = useState("");
+  // On the order pages it finds orders and buyers; everywhere else, products.
+  const onOrders = (usePathname() ?? "").startsWith("/shop/orders");
+  const target = onOrders ? "/shop/orders" : "/shop/products";
+  const hint = onOrders ? "Search your orders and buyers" : "Search your products";
   return (
     <TopBarDesktop
         search={
@@ -115,12 +119,12 @@ export function ShopDesktopBar({ shop, onNewPost }: { shop: OwnShopInfo | null |
             className="flex-1"
             onSubmit={(e) => {
               e.preventDefault();
-              if (q.trim()) router.push(`/shop/products?search=${encodeURIComponent(q.trim())}`);
+              if (q.trim()) router.push(`${target}?search=${encodeURIComponent(q.trim())}`);
             }}
           >
             <label className="pk-search max-w-[480px]">
               <Icons.search className="pk-ico flex-none" aria-hidden />
-              <input type="search" aria-label="Search your products" placeholder="Search your products" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input type="search" aria-label={hint} placeholder={hint} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
           </form>
         }

@@ -105,7 +105,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list; Notifications and Saved open with a back arrow too.
   const pathname = usePathname();
   const focused =
-    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/products\/[^/]+/.test(pathname ?? "");
+    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "");
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

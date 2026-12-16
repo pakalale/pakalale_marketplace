@@ -658,7 +658,7 @@ export async function PUT(request: NextRequest) {
             type: "order",
             title: `Order cancelled ${orderRef}`,
             message: `The customer cancelled this order. Reason: ${cancellationReason}.${deliveryCancelled ? " The courier booking was cancelled." : ""}${refunded ? " The escrow payment was refunded." : ""}`,
-            actionUrl: "/shop/orders",
+            actionUrl: `/shop/orders/${existing.id}`,
             relatedId: existing.id,
           });
         }
@@ -705,7 +705,7 @@ export async function PUT(request: NextRequest) {
             message: `Handed over and paid. The sale of K${Number(existing.total).toLocaleString()} is recorded.`,
             // The shop did this itself a moment ago.
             pushMessage: false,
-            actionUrl: "/shop/orders",
+            actionUrl: `/shop/orders/${existing.id}`,
             relatedId: existing.id,
           });
         }
@@ -715,7 +715,7 @@ export async function PUT(request: NextRequest) {
           type: "order",
           title: `Customer started off ${orderRef}`,
           message: `The customer opened directions to ${shopName} and is on the way to collect this order.`,
-          actionUrl: "/shop/orders",
+          actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
       } else if (next === "arrived" && shopOwnerId) {
@@ -724,7 +724,7 @@ export async function PUT(request: NextRequest) {
           type: "order",
           title: `Customer at the shop ${orderRef}`,
           message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
-          actionUrl: "/shop/orders",
+          actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
       } else if (next === "delivery_in_progress" && existing.customerId) {
@@ -760,7 +760,7 @@ export async function PUT(request: NextRequest) {
               : "The courier completed this trip. Waiting for the customer to confirm receipt.",
             // For pickups the shop did this itself a moment ago.
             pushMessage: pickup ? false : undefined,
-            actionUrl: "/shop/orders",
+            actionUrl: `/shop/orders/${existing.id}`,
             relatedId: existing.id,
           });
         }
@@ -777,7 +777,7 @@ export async function PUT(request: NextRequest) {
           type: "order",
           title: `Order completed ${orderRef}`,
           message: `The customer confirmed receipt. Sale of K${Number(existing.total).toLocaleString()} recorded, stock updated. ${payoutNote}`.trim(),
-          actionUrl: "/shop/orders",
+          actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
       }

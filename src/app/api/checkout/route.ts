@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
             title: `New order ${ref}`,
             message: `${name} ordered ${plural(order.itemCount, "item")} for ${formatMoney(order.total)}, to collect and pay by ${PAY_WORDS[payment]}. Confirm it within 1 hour or it cancels.`,
             pushMessage: `${plural(order.itemCount, "item")} for ${formatMoney(order.total)}. Confirm within 1 hour.`,
-            actionUrl: "/shop/orders",
+            actionUrl: `/shop/orders/${order.id}`,
             relatedId: order.id,
           }),
           createNotification({

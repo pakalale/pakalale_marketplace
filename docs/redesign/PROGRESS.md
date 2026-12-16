@@ -19,8 +19,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 4b Notifications and saved | redesign-04b-notifications | #18 | merged |
 | 4c Looking for | redesign-04c-looking | #19 | merged |
 | 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | merged |
-| 5b Products, add and edit a product | redesign-05b-products | #21 | in review |
-| 5c Shop orders | redesign-05c-orders | | to do |
+| 5b Products, add and edit a product | redesign-05b-products | #21 | merged |
+| 5c Shop orders | redesign-05c-orders | | in review |
 | 5d My shop and analytics | redesign-05d-my-shop | | to do |
 | 5e Sales book and smart products | redesign-05e-sales | | to do |
 | 5f Shop setup and verification | redesign-05f-setup | | to do |
@@ -286,12 +286,33 @@ Not carried over (Davy to confirm):
 - The old add and edit dialogs (`AddProductModal`, `EditProductModal`): replaced by the pages.
 - A product with orders can't be deleted, only hidden (the database keeps orders pointing at their product).
 
+### 5c Shop orders
+No migration.
+
+- [x] Orders `/shop/orders`: on phones Open / Completed / Cancelled tabs, a reminder to reply within the hour, then New and Active cards (buyer, order number, when, items, total, status, what to do next, and Decline/Confirm, Mark ready or Hand over on the card). On desktop a heading with the new and active counts, All / New / Active / Completed / Cancelled chips with counts, a search, and a table (Buyer, Items, Total, Status, the next step). Refreshes every 30 seconds, when the tab comes back, and when an order changes
+- [x] One order `/shop/orders/<id>` (new; shop notifications about an order now open it): status card with what to do now, the reply countdown and the step tracker; the buyer (orders with this shop, year joined, Message, Call); the items, collect day, payment, the buyer's note, the product's pickup note, and what the shop gets at pickup. The buyer's phone shows only while the order is open
+- [x] Confirm, Mark ready (the buyer gets the pickup code), Decline or Cancel. The card changes as soon as a step saves
+- [x] Decline (new order) / Cancel (confirmed or ready): pick a reason (it goes on the order and in the buyer's chat), optionally mark the product sold out, and write a message that goes to the buyer's chat with the order attached (`POST /api/shop/orders/<id>/declined`)
+- [x] Hand over: pick how the buyer paid (Cash, Airtel Money, MTN MoMo, Zamtel Kwacha), type the buyer's 4-digit code (paste works), Mark as collected. A wrong code says how many tries are left; too many locks it
+- [x] The desktop search box searches orders and buyers on the orders pages (products elsewhere)
+- [x] Tested on the shared database with four test orders from Maloz Dev to Technology Space (notes start "Test 5c"): confirmed, readied, declined with sold out and a message, wrong code, right code. They stay as completed or cancelled (orders can't be deleted); Mini Cameras stock is back to 8
+
+Not carried over (Davy to confirm):
+- The delivery tracker and rider location link on the old page (delivery is "coming soon"; pickup only).
+- The live pickup map (`PickupJourney`): buyers stopped sharing their location in 3b.
+- The Refresh button: the list refreshes by itself.
+- The old status chips (Customer started off, Courier assigned…): now New / Active / Completed / Cancelled.
+- One search box for everything: on desktop it searches orders on the orders pages and products elsewhere.
+- "Collect today by 17:00": the card shows the day only; the shop's closing time isn't joined in yet.
+- Old test orders placed before the reply limit existed have no reply-by time, so they stay "New" until someone confirms or declines them.
+
 ## Notes for later phases
-- Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`. Shop order pages (5c) should show `pickup_note` with the order.
+- Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.
+- Shop orders: `src/lib/shopOrders.ts` with `/api/shop/orders` and `/api/shop/orders/<id>` (read only; steps still change through `PUT /api/orders`). `afterDecline` sends the shop's message and the sold-out mark after a decline or cancel. Analytics and the sales book (5d, 5e) can reuse `shopOrderList`.
 - Shop home data comes from `src/lib/shopHome.ts` (`/api/shop/home`); posting from `src/lib/shopPosts.ts` (`/api/shop/posts`). `stopPostPromotion` ends a post's promotion; call it from anything new that removes a promotion post.
 - `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.
-- The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's still read `/api/orders`.
+- The design's status words come from `toDesignStatus` in `src/components/pk/StatusPill.tsx` (question 1). Buyers' order pages read `/api/customer/orders` (`src/lib/buyerOrders.ts`); the shop's read `/api/shop/orders` (5c).
 - Buyers' chats read `/api/chat/<id>` (`src/lib/chatThreads.ts`); the list and sending still use `/api/chat`. `emitOrderStatusChanged` in `src/lib/orderRealtime.ts` also writes the order step into the chat, so any new place that changes an order's step gets the line by calling it.
 - `alertSavers` in `src/lib/savedProducts.ts` sends the saved-item alerts; the product edit route calls it. Promotions call it (5a); stock top-ups should too.
 - Checkout no longer reports an error when something after the orders are saved fails (a notification, realtime). Before, the buyer was told to try again and could place the same orders twice.

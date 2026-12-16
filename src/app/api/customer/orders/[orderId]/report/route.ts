@@ -74,7 +74,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         type: "order",
         title: "A customer reported a problem",
         message: `Order #${shortId} was reported. We'll look into it and may contact you.`,
-        actionUrl: "/shop/orders",
+        actionUrl: `/shop/orders/${order.id}`,
         relatedId: order.id,
       }),
       createBulkNotifications(admins.map((a) => a.id).filter((id) => id !== user.id), {

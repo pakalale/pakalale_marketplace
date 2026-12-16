@@ -120,11 +120,11 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Product-add-details-phone` | Add product · 2 details | phone | `/shop/products/new` (5b) | Category from the one admin list (backend). |
 | `Product-add-stock-phone` | Add product · 3 stock | phone | `/shop/products/new` (5b) |  |
 | `Product-edit-desktop` | Edit product | desktop | `/shop/products/<id>` (5b) |  |
-| `Sorders-phone` | Shop orders · new | phone | `/shop/orders` | 1-hour countdown (correction 1, backend auto-cancel). |
-| `Sorder-new-phone` | Shop order · new | phone | `/shop/orders` (expanded row) |  |
-| `Sorder-decline-phone` | Shop order · decline sheet | phone | decline/cancel in `/shop/orders` | Reason sent to buyer as a message. |
-| `Sorder-handover-phone` | Shop order · hand over with code | phone | new | Pickup code + payment method at handover (backend). |
-| `Sorders-desktop` | Shop orders | desktop | `/shop/orders` |  |
+| `Sorders-phone` | Shop orders · new | phone | `/shop/orders` | 1-hour countdown (correction 1, backend auto-cancel). Built in 5c. |
+| `Sorder-new-phone` | Shop order · new | phone | `/shop/orders/<id>` (new page) | Built in 5c; notifications open it. |
+| `Sorder-decline-phone` | Shop order · decline sheet | phone | decline/cancel in `/shop/orders` and `/shop/orders/<id>` | Reason on the order; optional message to the buyer's chat; optional sold out. Built in 5c. |
+| `Sorder-handover-phone` | Shop order · hand over with code | phone | `/shop/orders/<id>` when ready | Pickup code + payment method at handover. Built in 5c. |
+| `Sorders-desktop` | Shop orders | desktop | `/shop/orders` | Built in 5c. |
 | `Myshop-phone` | My shop | phone | new hub (today `/shop/overview` + `ShopNav` links) | Overview, Storefront, Analytics, Sales book, Smart products, Settings. |
 | `Analytics-phone` | Analytics | phone | `/shop/analytics` | Top shops → Top products. |
 | `Analytics-desktop` | Analytics | desktop | `/shop/analytics` |  |

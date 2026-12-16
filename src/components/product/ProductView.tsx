@@ -25,6 +25,7 @@ import { Reviews } from "@/components/discover/Reviews";
 import { DELIVERY_INTEGRATION_ENABLED } from "@/lib/delivery/config";
 import { formatDate, formatMoney } from "@/lib/format";
 import { productHref } from "@/lib/productLink";
+import { cameFrom } from "@/lib/viewSource";
 import { cn } from "@/lib/utils";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { OptionPicker, useOptionChoice } from "./OptionPicker";
@@ -285,7 +286,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   // remember it for the empty cart's "You looked at these".
   const remember = useRecentlyViewed((s) => s.viewed);
   useEffect(() => {
-    fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "product_view", targetId: p.id, source: "direct" }) }).catch(() => {});
+    fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "product_view", targetId: p.id, source: cameFrom(window.location.pathname) }) }).catch(() => {});
     remember(p.id);
   }, [p.id, remember]);
 

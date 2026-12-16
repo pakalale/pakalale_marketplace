@@ -42,7 +42,7 @@ export function navItems(role: NavRole): NavItem[] {
         { key: "products", label: "Products", href: "/shop/products", icon: Icons.products },
         { key: "messages", label: "Messages", href: "/shop/chat", icon: Icons.messages },
         // Phones reach the rest of the shop's tools from My shop.
-        { key: "myshop", label: "My shop", href: "/shop/overview", icon: Icons.shop, match: ["/shop/analytics", "/shop/sales", "/shop/smart-products", "/shop/virtual-shop", "/shop/settings", "/shop/visitors"] },
+        { key: "myshop", label: "My shop", href: "/shop/my-shop", icon: Icons.shop, match: ["/shop/analytics", "/shop/sales", "/shop/smart-products", "/shop/settings", "/shop/visitors"] },
       ];
     case "guest":
       return [

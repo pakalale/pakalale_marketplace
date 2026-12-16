@@ -9,7 +9,7 @@ import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/ope
 
 const DAY = 86_400_000;
 // Lusaka has no daylight saving: midnight there is always 22:00 UTC.
-function lusakaMidnight(now = new Date()) {
+export function lusakaMidnight(now = new Date()) {
   return new Date(`${lusakaNow(now).date}T00:00:00+02:00`);
 }
 
@@ -69,7 +69,7 @@ const SETUP_NEXT: Record<SetupStep["key"], string> = {
   promotion: "make your first promotion. Shops that post often get more views.",
 };
 
-async function setupSteps(shop: OwnShop, productCount: number): Promise<SetupStep[]> {
+export async function setupSteps(shop: OwnShop, productCount: number): Promise<SetupStep[]> {
   const promotions = await prisma.promotion.count({ where: { shopId: shop.id } });
   const week = readShopWeek(shop.hours);
   const openDays = week?.filter((d) => !d.closed).length ?? 0;

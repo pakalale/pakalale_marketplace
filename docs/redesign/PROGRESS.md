@@ -21,7 +21,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | merged |
 | 5b Products, add and edit a product | redesign-05b-products | #21 | merged |
 | 5c Shop orders | redesign-05c-orders | #22 | merged |
-| 5d My shop and analytics | redesign-05d-my-shop | | in review |
+| 5d My shop and analytics | redesign-05d-my-shop | #23 | in review |
 | 5e Sales book and smart products | redesign-05e-sales | | to do |
 | 5f Shop setup and verification | redesign-05f-setup | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |

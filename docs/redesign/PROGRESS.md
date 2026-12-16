@@ -21,8 +21,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | merged |
 | 5b Products, add and edit a product | redesign-05b-products | #21 | merged |
 | 5c Shop orders | redesign-05c-orders | #22 | merged |
-| 5d My shop and analytics | redesign-05d-my-shop | #23 | in review |
-| 5e Sales book and smart products | redesign-05e-sales | | to do |
+| 5d My shop and analytics | redesign-05d-my-shop | #23 | merged |
+| 5e Sales book and smart products | redesign-05e-sales | #24 | in review |
 | 5f Shop setup and verification | redesign-05f-setup | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
@@ -324,9 +324,27 @@ Not carried over (Davy to confirm):
 - Finish setting up and Verification open Shop settings until their own pages come in 5f.
 - Smart products says "Ideas from what buyers look at" rather than a count of ideas, until 5e.
 
+### 5e Sales book and smart products
+No migration.
+
+- [x] Sales book `/shop/sales`: the month so far (total, number of sales, cash, mobile money, from Pakalale orders); Today / This week (from Monday) / the month / Pick dates; on phones the sales grouped by day with the time, item, how it was paid, Walk-in or the order (opens it) and the amount; on desktop a table with All / Orders / Walk-in and a total row. Download gives the chosen sales as a CSV file
+- [x] Record a walk-in sale (new; the `walk_in_sales` table had no way in before): pick one of the shop's products (or "Something else" by name), which size or colour when it has them, how many, the total (filled from the price, can be changed) and how they paid. Counted stock goes down; more than is in stock is refused. Undo from the toast or the row for 10 minutes puts the stock back
+- [x] Smart products `/shop/smart-products`: ideas worked out from the shop's own numbers each time the page opens: restock (selling out within 3 weeks at the last 4 weeks' pace), sold out but people still looked this week, many views but few sales (try a promotion), and searches by 3 or more people in the shop's market that match none of its products. Not now hides an idea for a week on this device. My shop shows how many ideas there are
+- [x] The sidebar's profile picture no longer spills out when the sidebar shrinks to icons (1024 to 1279px): the name next to it now hides there as meant
+- [x] Tested on the shared database: walk-ins recorded and undone through the API and the page (stock back to 8 and 11), refused over stock, wrong payment refused, CSV checked (cells starting with = are made safe). Undone test sales stay in the table marked undone and count nowhere
+
+Not carried over (Davy to confirm):
+- Profit and capital on the sales book (the design has none). Cost prices are still saved with each walk-in sale, so they can come back.
+- The old sales search box and month dropdown: the range chips and Pick dates replace them.
+- The old smart products tabs (Demand, Promote, Restock) and notices: one list of ideas now. Open Looking-for requests stay on the shop home.
+- "Updated every Monday" from the design: ideas are worked out each time the page opens instead.
+- Not now is remembered on this device only.
+- Ideas could only be checked with little data on the test shop (it shows "Nothing to do right now"); the rules are written from the design's four examples.
+- Walk-in sales of a size or colour keep the version in the item name; undo finds it by that name.
+
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.
-- Shop orders: `src/lib/shopOrders.ts` with `/api/shop/orders` and `/api/shop/orders/<id>` (read only; steps still change through `PUT /api/orders`). `afterDecline` sends the shop's message and the sold-out mark after a decline or cancel. The sales book (5e) can reuse `shopOrderList`.
+- Shop orders: `src/lib/shopOrders.ts` with `/api/shop/orders` and `/api/shop/orders/<id>` (read only; steps still change through `PUT /api/orders`). `afterDecline` sends the shop's message and the sold-out mark after a decline or cancel. Sales book: `src/lib/salesBook.ts` (`/api/shop/sales`, `/api/shop/sales/<id>` to undo); smart products: `src/lib/smartProducts.ts` (`/api/shop/smart-products`).
 - Analytics and My shop: `src/lib/shopAnalytics.ts` (`/api/shop/analytics?days=`, `/api/shop/my-shop`). A sale is an order with `saleRecordedAt` or a walk-in sale that wasn't undone, as on the shop home. Product views carry their source from `src/lib/viewSource.ts`.
 - Shop home data comes from `src/lib/shopHome.ts` (`/api/shop/home`); posting from `src/lib/shopPosts.ts` (`/api/shop/posts`). `stopPostPromotion` ends a post's promotion; call it from anything new that removes a promotion post.
 - `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.

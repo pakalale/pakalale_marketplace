@@ -128,10 +128,10 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Myshop-phone` | My shop | phone | `/shop/my-shop` (new; `/shop/overview` and `/shop/virtual-shop` redirect) | Built in 5d. |
 | `Analytics-phone` | Analytics | phone | `/shop/analytics` | Top shops → Top products. Built in 5d. |
 | `Analytics-desktop` | Analytics | desktop | `/shop/analytics` | Built in 5d. |
-| `Salesbook-phone` | Sales book | phone | `/shop/sales` | K0 capital → "Add cost prices to see profit". |
-| `Salesbook-add-phone` | Sales book · record a sale | phone | new | Walk-in sales lowering stock, 10-minute undo (backend). |
-| `Smart-phone` | Smart products | phone | `/shop/smart-products` |  |
-| `Salesbook-desktop` | Sales book | desktop | `/shop/sales` | CSV export exists (`lib/csvExport.ts`). |
+| `Salesbook-phone` | Sales book | phone | `/shop/sales` | Built in 5e (no profit or capital in the design). |
+| `Salesbook-add-phone` | Sales book · record a sale | phone | sheet on `/shop/sales` | Walk-in sales lowering stock, 10-minute undo. Built in 5e. |
+| `Smart-phone` | Smart products | phone | `/shop/smart-products` | Built in 5e. |
+| `Salesbook-desktop` | Sales book | desktop | `/shop/sales` | Built in 5e; Download is a CSV of the chosen sales. |
 | `Setup-phone` | Setup checklist | phone | `ShopCompletionCard` | Hours-done check is wrong today (spec 11). |
 | `Verify-upload-phone` | Verification · upload | phone | `VerificationSection` + `api/shops/documents` | NRC front/back, shop sign, owner in shop: check which documents are collected today. |
 | `Verify-pending-phone` | Verification · being checked | phone | `VerificationSection` |  |

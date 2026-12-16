@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { lusakaNow } from "@/lib/openingHours";
 import { formatMoney } from "@/lib/format";
 import { lusakaMidnight, ownShop, setupSteps } from "@/lib/shopHome";
+import { smartIdeas } from "@/lib/smartProducts";
 
 /**
  * The shop's analytics (Phase 5d) and the My shop hub's numbers. Read-only;
@@ -244,6 +245,7 @@ export interface MyShopData {
   hidden: number;
   salesWeek: number;
   setup: { done: number; total: number };
+  ideas: number;
 }
 
 /** The My shop hub: who the shop is, and one line for each place it leads. */
@@ -258,7 +260,7 @@ export async function myShopData(ownerId: string): Promise<MyShopData | null> {
     prisma.product.count({ where: { shopId: shop.id, isAvailable: false } }),
     salesIn(shop.id, new Date(end.getTime() - 7 * DAY), end),
   ]);
-  const steps = await setupSteps(shop, products);
+  const [steps, smart] = await Promise.all([setupSteps(shop, products), smartIdeas(ownerId)]);
   const docs = extra?.verificationDocuments;
   const sentDocs = Boolean(docs && typeof docs === "object" && Object.keys(docs).length);
   const verification: Verification =
@@ -280,5 +282,6 @@ export async function myShopData(ownerId: string): Promise<MyShopData | null> {
     hidden,
     salesWeek: week.reduce((n, s) => n + s.total, 0),
     setup: { done: steps.filter((s) => s.done).length, total: steps.length },
+    ideas: smart?.ideas.length ?? 0,
   };
 }

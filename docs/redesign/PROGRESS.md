@@ -22,8 +22,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5b Products, add and edit a product | redesign-05b-products | #21 | merged |
 | 5c Shop orders | redesign-05c-orders | #22 | merged |
 | 5d My shop and analytics | redesign-05d-my-shop | #23 | merged |
-| 5e Sales book and smart products | redesign-05e-sales | #24 | in review |
-| 5f Shop setup and verification | redesign-05f-setup | | to do |
+| 5e Sales book and smart products | redesign-05e-sales | #24 | merged |
+| 5f Shop setup and verification | redesign-05f-setup | | in review |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
 | 8 Admin | redesign-08-admin | | to do |
@@ -341,6 +341,24 @@ Not carried over (Davy to confirm):
 - Not now is remembered on this device only.
 - Ideas could only be checked with little data on the test shop (it shows "Nothing to do right now"); the rules are written from the design's four examples.
 - Walk-in sales of a size or colour keep the version in the item name; undo finds it by that name.
+
+### 5f Shop setup and verification
+No migration. New photos live in the shop's existing verification documents column.
+
+- [x] Finish setting up `/shop/setup` (new; My shop opens it, and the shop home's Continue still goes straight to the next step, now including Verify your shop): six steps with how far along the shop is. Each step says what is left (for example "2 products so far", "Mon to Sat, 08:00 to 18:00") and opens the page that does it; the first step left gets the yellow Start. Verify shows "In review" while the photos are being checked
+- [x] Verify your shop `/shop/verify` (new): NRC front and back, the shop front with its sign, the owner inside the shop, and PACRA or council papers if they have them (optional, photo or PDF). Each photo saves as soon as it is added (large photos are made smaller on the phone first), can be changed before sending, and the page remembers them if the owner leaves. Send for checking once the four photos are in
+- [x] Being checked: when the photos were sent, then "Being checked", then the blue tick. Selling carries on meanwhile. Needs new photos: the admin's reason and Send new photos (the earlier photos stay, so only the bad one needs changing). Verified, and suspended, have their own screens. On desktop the setup list sits beside it
+- [x] Verification photos are now private: new uploads are Cloudinary "authenticated" files and open only through `/api/shops/documents` for the owner and admins. The saved link opens nothing on its own. Before, ID photos were public links
+- [x] The old way of sending papers (through Shop settings) is closed with a message pointing to Verify your shop; Shop settings now links there. Admin review accepts either the new photo set or the old papers set, and its decision notification opens Verify your shop
+- [x] Tested on the shared database with placeholder images: wrong file type and unknown photo refused, sending with a photo missing refused, sent while being checked refused, sent again after a rejection (back to pending, reason cleared), owner can open the photos through the proxy, a buyer cannot, the Cloudinary link alone gets 401. The test shop, its history and the test uploads were put back afterwards. The admin decision itself was not run against the new set in this test
+
+Not carried over (Davy to confirm):
+- From the design, as decided: "within 2 working days", the SMS promise, "deleted 90 days after we decide", and the Help link. The page says "We'll send you a notification when we've checked" instead.
+- "Finish the last 2 steps to show up higher in search" and "3 times more views": no ranking or numbers back these.
+- A reason per photo when photos are refused: the admin's one reason is shown.
+- The old documents (business licence, tax certificate, national ID scan) are no longer asked for. Shops verified with them stay verified, and admins can still open them.
+- Photos not yet sent are kept per shop on the server, not per device.
+- Deleting papers 90 days after a decision is still B34 (a scheduled job).
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

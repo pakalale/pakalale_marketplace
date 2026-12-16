@@ -41,7 +41,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B31 | Moderation: automatic flags (phone numbers in text, test content, price outliers, duplicate photos, pay-first posts) | 8 | Schema, job | Medium | tables ready |
 | B32 | Disputes | 8 | Schema, API, Ask | — | tables ready (reports with kind = dispute) |
 | B33 | Broadcasts (push now, SMS later) | 8 | API, Ext (SMS) | — | tables ready |
-| B34 | Verification papers kept private, deleted 90 days after a decision; reasons for rejection | 5, 8 | Cloudinary private delivery, job | Medium | to do |
+| B34 | Verification papers kept private, deleted 90 days after a decision; reasons for rejection | 5, 8 | Cloudinary private delivery, job | Medium | partly done in 5f: new uploads private, one rejection reason shown; the 90-day deletion job is still to do |
 | B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | done (2b): also skips half-typed words |
 | B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |

@@ -132,11 +132,11 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Salesbook-add-phone` | Sales book · record a sale | phone | sheet on `/shop/sales` | Walk-in sales lowering stock, 10-minute undo. Built in 5e. |
 | `Smart-phone` | Smart products | phone | `/shop/smart-products` | Built in 5e. |
 | `Salesbook-desktop` | Sales book | desktop | `/shop/sales` | Built in 5e; Download is a CSV of the chosen sales. |
-| `Setup-phone` | Setup checklist | phone | `ShopCompletionCard` | Hours-done check is wrong today (spec 11). |
-| `Verify-upload-phone` | Verification · upload | phone | `VerificationSection` + `api/shops/documents` | NRC front/back, shop sign, owner in shop: check which documents are collected today. |
-| `Verify-pending-phone` | Verification · being checked | phone | `VerificationSection` |  |
-| `Verify-rejected-phone` | Verification · needs a new photo | phone | `VerificationSection` (`rejectedReason`) |  |
-| `Verify-desktop` | Setup and verification | desktop | `/shop/settings` |  |
+| `Setup-phone` | Setup checklist | phone | `/shop/setup` | Built in 5f; the hours step now checks real opening hours. |
+| `Verify-upload-phone` | Verification · upload | phone | `/shop/verify` | Built in 5f: NRC front/back, shop sign, owner in shop, optional papers; private uploads. |
+| `Verify-pending-phone` | Verification · being checked | phone | `/shop/verify` | Built in 5f. |
+| `Verify-rejected-phone` | Verification · needs a new photo | phone | `/shop/verify` (`rejectedReason`) | Built in 5f; one reason, not per photo. |
+| `Verify-desktop` | Setup and verification | desktop | `/shop/verify` with the setup rail | Built in 5f. |
 
 ### 5-accounts Accounts and settings (28 screens)
 

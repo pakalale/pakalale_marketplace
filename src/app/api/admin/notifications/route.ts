@@ -1,3 +1,4 @@
+import { hasSentDocuments } from "@/lib/shopVerification";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -81,10 +82,7 @@ export async function GET(request: NextRequest) {
     }> = [];
 
     for (const s of pendingShops) {
-      const documents = s.verificationDocuments && typeof s.verificationDocuments === "object" && !Array.isArray(s.verificationDocuments)
-        ? s.verificationDocuments as Record<string, unknown>
-        : {};
-      const hasDocs = Boolean(documents.businessLicense || documents.taxCertificate || documents.nationalId || (Array.isArray(documents.other) && documents.other.length));
+      const hasDocs = hasSentDocuments(s.verificationDocuments);
       alerts.push({
         id: `shop-${s.id}`,
         kind: hasDocs ? "shop_verification" : "new_shop",

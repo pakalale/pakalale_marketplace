@@ -2,23 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import cloudinary from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { documentUrls, signedDocumentUrl } from "@/lib/shopVerification";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function collectShopDocUrls(value: unknown): string[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-  const docs = value as Record<string, unknown>;
-  const urls: string[] = [];
-  for (const key of ["businessLicense", "taxCertificate", "nationalId"]) {
-    if (typeof docs[key] === "string" && docs[key]) urls.push(docs[key] as string);
-  }
-  if (Array.isArray(docs.other)) {
-    for (const u of docs.other) {
-      if (typeof u === "string" && u) urls.push(u);
-    }
-  }
-  return urls;
-}
 
 function sniffContentType(buf: Buffer, headerType: string | null, url: string): string {
   if (buf.length >= 4 && buf.subarray(0, 4).toString("ascii") === "%PDF") {
@@ -218,7 +204,7 @@ async function createStreamedDocumentResponse(
   const headers = new Headers({
     "Content-Type": contentType,
     "Content-Disposition": `${download ? "attachment" : "inline"}; filename="verification-document.${extension}"`,
-    "Cache-Control": "private, max-age=300",
+    "Cache-Control": "private, no-store",
   });
 
   for (const header of ["content-range", "accept-ranges", "etag", "last-modified"]) {
@@ -267,14 +253,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const allowedUrls = collectShopDocUrls(shop.verificationDocuments);
+    const allowedUrls = documentUrls(shop.verificationDocuments);
     if (!allowedUrls.includes(docUrl)) {
       return NextResponse.json({ error: "Document not found on shop" }, { status: 404 });
     }
 
     const range = request.headers.get("range");
     const ifRange = request.headers.get("if-range");
-    const upstream = await fetchDocumentWithCloudinaryFallback(docUrl, range, ifRange);
+    // Private (authenticated) uploads open only through a freshly signed link.
+    const signed = signedDocumentUrl(docUrl);
+    const upstream = signed ? await fetch(signed, documentFetchOptions(range, ifRange)) : await fetchDocumentWithCloudinaryFallback(docUrl, range, ifRange);
     if (!upstream.ok) {
       return NextResponse.json(
         { error: `Could not retrieve document (${upstream.status})` },

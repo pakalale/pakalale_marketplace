@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/openingHours";
+import { hasSentDocuments } from "@/lib/shopVerification";
 
 /**
  * The shop owner's home (Phase 5a): today's numbers, what needs them now,
@@ -69,10 +70,32 @@ const SETUP_NEXT: Record<SetupStep["key"], string> = {
   promotion: "make your first promotion. Shops that post often get more views.",
 };
 
+const DAY_SHORT: Record<string, string> = { monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat", sunday: "Sun" };
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** "Mon to Sat, 08:00 to 18:00": runs of days with the same hours, joined. */
+export function weekSummary(week: { day: string; open: number; close: number; closed: boolean }[] | null): string | null {
+  if (!week) return null;
+  const runs: { from: string; to: string; open: number; close: number }[] = [];
+  for (const d of week) {
+    if (d.closed) continue;
+    const last = runs[runs.length - 1];
+    const prevIndex = last ? week.findIndex((w) => w.day === last.to) : -2;
+    if (last && last.open === d.open && last.close === d.close && week.indexOf(d) === prevIndex + 1) last.to = d.day;
+    else runs.push({ from: d.day, to: d.day, open: d.open, close: d.close });
+  }
+  if (!runs.length) return null;
+  return runs.map((r) => `${DAY_SHORT[r.from] ?? r.from}${r.to !== r.from ? ` to ${DAY_SHORT[r.to] ?? r.to}` : ""}, ${clock(r.open)} to ${clock(r.close)}`).join("; ");
+}
+
 export async function setupSteps(shop: OwnShop, productCount: number): Promise<SetupStep[]> {
-  const promotions = await prisma.promotion.count({ where: { shopId: shop.id } });
+  const [promotions, sent] = await Promise.all([
+    prisma.promotion.count({ where: { shopId: shop.id } }),
+    prisma.shop.findUnique({ where: { id: shop.id }, select: { verificationDocuments: true, infoRequestedAt: true } }),
+  ]);
   const week = readShopWeek(shop.hours);
   const openDays = week?.filter((d) => !d.closed).length ?? 0;
+  const checking = shop.status === "Pending" && !sent?.infoRequestedAt && hasSentDocuments(sent?.verificationDocuments);
   return [
     { key: "profile", label: "Shop name, logo and cover", done: Boolean(shop.name && shop.profileImageUrl && shop.coverImageUrl), detail: null, href: "/shop/settings" },
     {
@@ -82,9 +105,9 @@ export async function setupSteps(shop: OwnShop, productCount: number): Promise<S
       detail: [shop.physicalAddress, shop.location?.name].filter(Boolean).join(", ") || null,
       href: "/shop/settings",
     },
-    { key: "hours", label: "Opening hours", done: openDays > 0, detail: null, href: "/shop/settings" },
+    { key: "hours", label: "Opening hours", done: openDays > 0, detail: weekSummary(week), href: "/shop/settings" },
     { key: "products", label: "Add 3 products", done: productCount >= 3, detail: productCount ? `${productCount} product${productCount === 1 ? "" : "s"}` : null, href: "/shop/products" },
-    { key: "verify", label: "Verify your shop", done: shop.status === "Verified", detail: null, href: "/shop/settings" },
+    { key: "verify", label: "Verify your shop", done: shop.status === "Verified", detail: checking ? "Being checked" : null, href: "/shop/verify" },
     { key: "promotion", label: "Make your first promotion", done: promotions > 0, detail: null, href: "/shop?post=promotion" },
   ];
 }

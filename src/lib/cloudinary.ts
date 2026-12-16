@@ -21,9 +21,11 @@ export async function uploadToCloudinary(
     transformation?: Record<string, unknown>;
     filename?: string;
     mimeType?: string;
+    /** "authenticated" files open only through a signed link (ID documents). */
+    deliveryType?: "upload" | "authenticated";
   } = {}
 ): Promise<{ url: string; publicId: string; format: string; resourceType: string }> {
-  const { folder = "pakalale", resourceType = "auto", publicId, transformation, filename, mimeType } = options;
+  const { folder = "pakalale", resourceType = "auto", publicId, transformation, filename, mimeType, deliveryType } = options;
 
   // Convert buffer to base64 data URI for serverless compatibility
   const base64 = buffer.toString("base64");
@@ -40,6 +42,7 @@ export async function uploadToCloudinary(
     ...(publicId ? { public_id: publicId } : {}),
     ...(transformation ? { transformation } : {}),
     ...(filenameId ? { public_id: filenameId } : {}),
+    ...(deliveryType ? { type: deliveryType } : {}),
   };
 
   try {

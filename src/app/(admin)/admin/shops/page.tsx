@@ -61,12 +61,7 @@ interface ShopData {
   rating: number;
   totalReviews: number;
   productCount: number;
-  verificationDocuments?: {
-    businessLicense?: string;
-    taxCertificate?: string;
-    nationalId?: string;
-    other?: string[];
-  };
+  verificationDocuments?: VerificationDocs;
   verificationNotes?: string;
   infoRequestMessage?: string;
   rejectedReason?: string;
@@ -84,18 +79,39 @@ interface Summary {
   suspendedShops: number;
 }
 
-const REQUIRED_VERIFICATION_DOCS = ["businessLicense", "taxCertificate", "nationalId"];
-
-function hasAllRequiredVerificationDocs(docs?: {
+/** Sent documents: the four photos and papers (5f) or the older set. `draft` holds unsent photos and isn't shown. */
+interface VerificationDocs {
+  nrcFront?: string;
+  nrcBack?: string;
+  shopFront?: string;
+  ownerInShop?: string;
+  papers?: string;
   businessLicense?: string;
   taxCertificate?: string;
   nationalId?: string;
   other?: string[];
-}): boolean {
-  return REQUIRED_VERIFICATION_DOCS.every((key) => {
-    const value = docs?.[key as keyof typeof docs];
-    return typeof value === "string" && value.trim().length > 0;
-  });
+}
+
+const DOC_LIST: [keyof Omit<VerificationDocs, "other">, string][] = [
+  ["nrcFront", "NRC, front"],
+  ["nrcBack", "NRC, back"],
+  ["shopFront", "Shop front with sign"],
+  ["ownerInShop", "Owner inside the shop"],
+  ["papers", "PACRA certificate or council licence"],
+  ["businessLicense", "Business License"],
+  ["taxCertificate", "Tax Certificate"],
+  ["nationalId", "National ID / Passport"],
+];
+
+function sentDocs(docs?: VerificationDocs) {
+  const list = DOC_LIST.flatMap(([key, label]) => (docs?.[key] ? [{ label, url: docs[key] as string }] : []));
+  (docs?.other ?? []).forEach((url, i) => url && list.push({ label: `Supporting Document ${i + 1}`, url }));
+  return list;
+}
+
+function hasAllRequiredVerificationDocs(docs?: VerificationDocs): boolean {
+  const all = (keys: (keyof VerificationDocs)[]) => keys.every((k) => typeof docs?.[k] === "string" && (docs[k] as string).trim().length > 0);
+  return all(["nrcFront", "nrcBack", "shopFront", "ownerInShop"]) || all(["businessLicense", "taxCertificate", "nationalId"]);
 }
 
 function buildDocProxyUrl(shopId: string, rawUrl: string, download = false) {
@@ -269,12 +285,7 @@ function AdminShopsContent() {
           {shops.map((shop) => {
             const cfg = statusConfig[shop.status] || statusConfig.pending;
             const Icon = cfg.icon;
-            const docCount = [
-              shop.verificationDocuments?.businessLicense,
-              shop.verificationDocuments?.taxCertificate,
-              shop.verificationDocuments?.nationalId,
-              ...(shop.verificationDocuments?.other || []),
-            ].filter(Boolean).length;
+            const docCount = sentDocs(shop.verificationDocuments).length;
 
             return (
               <Card
@@ -405,47 +416,17 @@ function AdminShopsContent() {
                   <FileText className="h-4 w-4 text-brand" />
                   Submitted Verification Documents
                 </h3>
-                {selectedShop.verificationDocuments ? (
+                {sentDocs(selectedShop.verificationDocuments).length ? (
                   <div className="space-y-2">
-                    {selectedShop.verificationDocuments.businessLicense && (
+                    {sentDocs(selectedShop.verificationDocuments).map((doc) => (
                       <DocLink
+                        key={doc.url}
                         shopId={selectedShop.id}
-                        label="Business License"
-                        url={selectedShop.verificationDocuments.businessLicense}
-                        onPreview={(label, url, rawUrl) => setDocViewer({ label, url, rawUrl, shopId: selectedShop.id })}
-                      />
-                    )}
-                    {selectedShop.verificationDocuments.taxCertificate && (
-                      <DocLink
-                        shopId={selectedShop.id}
-                        label="Tax Certificate"
-                        url={selectedShop.verificationDocuments.taxCertificate}
-                        onPreview={(label, url, rawUrl) => setDocViewer({ label, url, rawUrl, shopId: selectedShop.id })}
-                      />
-                    )}
-                    {selectedShop.verificationDocuments.nationalId && (
-                      <DocLink
-                        shopId={selectedShop.id}
-                        label="National ID / Passport"
-                        url={selectedShop.verificationDocuments.nationalId}
-                        onPreview={(label, url, rawUrl) => setDocViewer({ label, url, rawUrl, shopId: selectedShop.id })}
-                      />
-                    )}
-                    {selectedShop.verificationDocuments.other?.map((doc, i) => (
-                      <DocLink
-                        key={i}
-                        shopId={selectedShop.id}
-                        label={`Supporting Document ${i + 1}`}
-                        url={doc}
+                        label={doc.label}
+                        url={doc.url}
                         onPreview={(label, url, rawUrl) => setDocViewer({ label, url, rawUrl, shopId: selectedShop.id })}
                       />
                     ))}
-                    {!selectedShop.verificationDocuments.businessLicense &&
-                      !selectedShop.verificationDocuments.taxCertificate &&
-                      !selectedShop.verificationDocuments.nationalId &&
-                      (!selectedShop.verificationDocuments.other || selectedShop.verificationDocuments.other.length === 0) && (
-                        <p className="text-xs text-muted-foreground">No documents uploaded yet</p>
-                      )}
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">No documents uploaded yet</p>
@@ -478,7 +459,7 @@ function AdminShopsContent() {
                 <div className="space-y-3 pt-2 border-t border-border">
                   {!hasAllRequiredVerificationDocs(selectedShop.verificationDocuments) && (selectedShop.status === "pending" || selectedShop.status === "rejected") && (
                     <p className="text-[11px] text-amber-600">
-                      Required documents before approval: {REQUIRED_VERIFICATION_DOCS.join(", ")}. The backend will also reject verification while any are missing.
+                      Required before approval: NRC front and back, shop front, and the owner inside the shop (or the older business licence, tax certificate and national ID). The backend will also reject verification while any are missing.
                     </p>
                   )}
                   <Textarea

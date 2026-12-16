@@ -30,7 +30,6 @@ import { Badge } from "@/components/ui/badge";
 import { useShop, updateShop } from "@/hooks/useApi";
 import { useUpload } from "@/hooks/useUpload";
 import UploadProgressBar from "@/components/UploadProgressBar";
-import VerificationSection from "@/components/VerificationSection";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { DEFAULT_SHOP_COVER } from "@/lib/placeholders";
@@ -602,8 +601,18 @@ export default function ShopSettingsPage() {
               </CardContent>
             </Card>
 
-            {/* Verification Documents */}
-            <VerificationSection shopData={shopData} refetch={refetch} />
+            {/* Verification has its own page now (5f), which keeps ID photos private. */}
+            <Card className="bg-card border-border">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">Verification</p>
+                  <p className="text-xs text-muted-foreground">Send photos of your NRC and your shop to get the blue tick.</p>
+                </div>
+                <Button type="button" size="sm" variant="outline" onClick={() => router.push("/shop/verify")}>
+                  Verify your shop
+                </Button>
+              </CardContent>
+            </Card>
           </>
         )}
       </main>

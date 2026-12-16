@@ -50,7 +50,7 @@ function shopSidebar(counts: { orders: number; messages: number; notifications: 
         { key: "analytics", label: "Analytics", href: "/shop/analytics", icon: Icons.analytics },
         { key: "sales", label: "Sales book", href: "/shop/sales", icon: Icons.salesBook },
         { key: "smart", label: "Smart products", href: "/shop/smart-products", icon: Icons.smartProducts },
-        { key: "myshop", label: "My shop", href: "/shop/my-shop", icon: Icons.shop, match: ["/shop/visitors"] },
+        { key: "myshop", label: "My shop", href: "/shop/my-shop", icon: Icons.shop, match: ["/shop/visitors", "/shop/setup", "/shop/verify"] },
       ],
     },
     { items: [{ key: "settings", label: "Settings", href: "/shop/settings", icon: Icons.settings }] },
@@ -110,7 +110,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     if (pathname) notePage(pathname);
   }, [pathname]);
   const focused =
-    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales";
+    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify";
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

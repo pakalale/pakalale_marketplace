@@ -111,7 +111,7 @@ async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Prom
       select: { chatId: true, content: true, senderName: true, createdAt: true, type: true },
     }),
     prisma.product.findMany({
-      where: { shopId: shop.id, isService: false, stock: { lte: 0 } },
+      where: { shopId: shop.id, isService: false, trackStock: true, stock: { lte: 0 } },
       select: { id: true, name: true, updatedAt: true, _count: { select: { productViews: { where: { viewedAt: { gte: weekAgo } } } } } },
       take: 20,
     }),

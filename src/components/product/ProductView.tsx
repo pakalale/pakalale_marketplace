@@ -103,7 +103,7 @@ function InfoRow({ icon: Icon, title, children }: { icon: typeof Icons.walkIn; t
 }
 
 /** How buying works here: where to collect, how to pay, and delivery. */
-function PickupCard({ shop }: { shop: ProductDetail["shop"] }) {
+function PickupCard({ shop, note }: { shop: ProductDetail["shop"]; note?: string | null }) {
   const status = shop.status ? shop.status.label.charAt(0).toLowerCase() + shop.status.label.slice(1) : null;
   const where = [shop.address, status].filter(Boolean).join(" · ");
   // Checkout's pickup option is "Collect and pay cash at the shop".
@@ -111,7 +111,13 @@ function PickupCard({ shop }: { shop: ProductDetail["shop"] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
       <InfoRow icon={Icons.walkIn} title={shop.market ? `Collect at ${shop.market.name}` : "Collect from the shop"}>
-        {where || null}
+        {where || note ? (
+          <>
+            {where}
+            {where && note ? <br /> : null}
+            {note}
+          </>
+        ) : null}
       </InfoRow>
       <InfoRow icon={Icons.cash} title="Pay at pickup">
         {pay}
@@ -406,7 +412,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
             )}
 
             <ShopRow shop={shop} />
-            <PickupCard shop={shop} />
+            <PickupCard shop={shop} note={p.pickupNote} />
           </div>
         </div>
 

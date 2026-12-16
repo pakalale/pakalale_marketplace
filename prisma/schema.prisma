@@ -496,6 +496,13 @@ model Product {
   slug          String?   @unique
   // A service (a photo shoot, braiding) has no stock count.
   isService     Boolean   @default(false) @map("is_service")
+  // "booking" (buyers book a date) or "walk_in". Only set for services.
+  serviceMode   String?   @map("service_mode")
+  // Off means the shop doesn't count this product: it never sells out, and
+  // checkout neither checks nor takes stock (like a service).
+  trackStock    Boolean   @default(true) @map("track_stock")
+  // Shown to the buyer with the order, e.g. "Ready the same day. Ask at the front desk."
+  pickupNote    String?   @map("pickup_note")
   // The choice groups buyers pick from, in order: ["Colour", "Size (EU)"].
   // Empty means the product has no variants and `stock` is the stock.
   optionNames   String[]  @default([]) @map("option_names")

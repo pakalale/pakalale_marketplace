@@ -28,7 +28,9 @@ export async function restockOrder(tx: Tx, order: { id: string; items: { product
   const first = await tx.order.updateMany({ where: { id: order.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: now } });
   if (first.count !== 1) return;
   for (const item of order.items) {
-    await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
+    // isAvailable is the shop's own "show in my shop" switch, so a cancelled
+    // order must not un-hide a product the shop hid.
+    await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
     if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
   }
 }

@@ -44,6 +44,7 @@ function fromLocal(p: ProductData): DiscoverProduct {
     endsAt: null,
     stock: p.stock,
     isService: false,
+    pickupNote: null,
     photo: p.images?.[0] ?? null,
     photos: p.images ?? [],
     description: p.description,

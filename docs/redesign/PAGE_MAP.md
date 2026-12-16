@@ -113,13 +113,13 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Compose-promo-phone` | Post · promotion | phone | composer in `/shop` (5a) | Promo end date is new (backend). |
 | `Compose-preview-phone` | Post · preview | phone | new step |  |
 | `Compose-desktop` | Post · promotion (dialog) | desktop | composer in `/shop` (5a) |  |
-| `Products-phone` | Products | phone | `/shop/products` |  |
+| `Products-phone` | Products | phone | `/shop/products` (5b) |  |
 | `Products-empty-phone` | Products · none yet | phone | `/shop/products` empty |  |
 | `Products-desktop` | Products | desktop | `/shop/products` | Table component. |
-| `Product-add-photos-phone` | Add product · 1 photos | phone | `modals/AddProductModal` | Single modal today → 3 steps. Services (no stock) are new (question). |
-| `Product-add-details-phone` | Add product · 2 details | phone | `modals/AddProductModal` | Category from the one admin list (backend). |
-| `Product-add-stock-phone` | Add product · 3 stock | phone | `modals/AddProductModal` |  |
-| `Product-edit-desktop` | Edit product | desktop | `modals/EditProductModal` |  |
+| `Product-add-photos-phone` | Add product · 1 photos | phone | `/shop/products/new` (5b) | Single modal today → 3 steps. Services (no stock) are new (question). |
+| `Product-add-details-phone` | Add product · 2 details | phone | `/shop/products/new` (5b) | Category from the one admin list (backend). |
+| `Product-add-stock-phone` | Add product · 3 stock | phone | `/shop/products/new` (5b) |  |
+| `Product-edit-desktop` | Edit product | desktop | `/shop/products/<id>` (5b) |  |
 | `Sorders-phone` | Shop orders · new | phone | `/shop/orders` | 1-hour countdown (correction 1, backend auto-cancel). |
 | `Sorder-new-phone` | Shop order · new | phone | `/shop/orders` (expanded row) |  |
 | `Sorder-decline-phone` | Shop order · decline sheet | phone | decline/cancel in `/shop/orders` | Reason sent to buyer as a message. |

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { countsStock, UNCOUNTED_MAX } from "@/lib/stockCount";
 import { LIVE_SHOP, activePromotions } from "@/lib/discover";
 import { formatDate } from "@/lib/format";
 import { lusakaNow, clock, parseClock, readShopWeek, shopStatus, type DayHours, type HoursStatus, type SpecialDay } from "@/lib/openingHours";
@@ -239,6 +240,8 @@ export async function checkCart(input: CartLineInput[], now = new Date()): Promi
       isAvailable: true,
       imagesUrl: true,
       optionNames: true,
+      isService: true,
+      trackStock: true,
       shopId: true,
       variants: { select: { id: true, label: true, options: true, price: true, stock: true, isAvailable: true } },
     },
@@ -313,6 +316,11 @@ export async function checkCart(input: CartLineInput[], now = new Date()): Promi
     if (hasOptions && !variant) return { ...priced, state: "choose" as const };
     // A version can't be bought on a product that no longer has options.
     if (!hasOptions && line.variantId) return { ...priced, state: "choose" as const };
+    if (!countsStock(product)) {
+      if (variant && !variant.isAvailable) return { ...priced, stock: 0, state: "sold_out" as const };
+      const quantity = Math.min(line.quantity, UNCOUNTED_MAX);
+      return { ...priced, stock: UNCOUNTED_MAX, quantity, state: quantity < line.quantity ? ("reduced" as const) : ("ok" as const) };
+    }
     const stock = variant ? (variant.isAvailable ? variant.stock : 0) : product.stock;
     if (stock <= 0) return { ...priced, stock: 0, state: "sold_out" as const };
     if (stock < line.quantity) return { ...priced, stock, quantity: stock, state: "reduced" as const };
@@ -379,7 +387,7 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
 
   const products = await prisma.product.findMany({
     where: { id: { in: lines.map((l) => l.productId) } },
-    select: { id: true, shopId: true, name: true, shop: { select: { name: true, ownerId: true, locationId: true, location: { select: { slug: true } } } } },
+    select: { id: true, shopId: true, name: true, isService: true, trackStock: true, shop: { select: { name: true, ownerId: true, locationId: true, location: { select: { slug: true } } } } },
   });
   const productById = new Map(products.map((p) => [p.id, p]));
   const byShop = new Map<string, CheckedLine[]>();
@@ -396,7 +404,13 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
       for (const [shopId, shopLines] of byShop) {
         const shop = productById.get(shopLines[0].productId)!.shop;
         for (const line of shopLines) {
-          if (line.variantId) {
+          if (!countsStock(productById.get(line.productId)!)) {
+            // Nothing to take, but it must still be for sale right now.
+            const live = line.variantId
+              ? await tx.productVariant.count({ where: { id: line.variantId, productId: line.productId, isAvailable: true, product: { isAvailable: true } } })
+              : await tx.product.count({ where: { id: line.productId, isAvailable: true } });
+            if (live !== 1) throw new Error("checkout_inventory_conflict");
+          } else if (line.variantId) {
             const taken = await tx.productVariant.updateMany({
               where: { id: line.variantId, productId: line.productId, isAvailable: true, stock: { gte: line.quantity } },
               data: { stock: { decrement: line.quantity } },

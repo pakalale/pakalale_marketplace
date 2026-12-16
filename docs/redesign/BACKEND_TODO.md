@@ -24,7 +24,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | done (4c): migration `20261216090000_looking_for`, `src/lib/lookingFor.ts`, `/api/looking` |
 | B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | done (5a): types decided 15 Dec; promotions keep normal price, promo price and end date in `promotions`, shown in the feed and Discover deals |
 | B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | tables ready |
-| B17 | Services (products without a stock count) | 5 | Schema (`kind`), Ask | — | tables ready |
+| B17 | Services (products without a stock count) | 5 | Schema (`kind`), Ask | — | done (5b): services and "Track stock" off skip the stock count in checkout; migration `20261217090000_product_stock_options` |
 | B18 | Shop payment numbers (cash, Airtel Money, MTN MoMo, Zamtel Kwacha) shown to buyers | 5, 6 | Schema, Ask (payments) | — | tables ready |
 | B19 | Special opening days (holidays) | 6 | Schema (`hours` JSON shape) | — | tables ready |
 | B20 | Shop location loads into settings and is required | 6 | API/front end | High | to do |

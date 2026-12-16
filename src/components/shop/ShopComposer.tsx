@@ -634,12 +634,18 @@ function ProductList({ shopId, onPick, onCancel }: { shopId: string; onPick: (p:
   useEffect(() => {
     let active = true;
     const t = setTimeout(() => {
-      const q = query.trim() ? `&search=${encodeURIComponent(query.trim())}` : "";
-      fetch(`/api/products?shopId=${shopId}&limit=40${q}`)
+      const q = query.trim().toLowerCase();
+      // The shop's own list: hidden products can't be posted, and products
+      // without a stock count read like services (no stock line).
+      fetch("/api/shop/products")
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("products"))))
-        .then((d: { products?: ShopProduct[] }) => active && setProducts((d.products ?? []).map((p) => ({ ...p, price: Number(p.price) }))))
+        .then((d: { products?: { id: string; name: string; price: number; photo: string | null; stock: number; stockState: string; visible: boolean }[] }) => {
+          if (!active) return;
+          const rows = (d.products ?? []).filter((p) => p.visible && (!q || p.name.toLowerCase().includes(q)));
+          setProducts(rows.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, images: p.photo ? [p.photo] : [], stock: p.stock, isService: p.stockState === "service" || p.stockState === "uncounted" })));
+        })
         .catch(() => active && setProducts(null));
-    }, 250);
+    }, query ? 250 : 0);
     return () => {
       active = false;
       clearTimeout(t);
@@ -660,7 +666,7 @@ function ProductList({ shopId, onPick, onCancel }: { shopId: string; onPick: (p:
         ) : products === null ? (
           <p className="m-0 px-4 py-6 text-center text-body-sm text-ink-muted">Couldn&rsquo;t load your products. Try again.</p>
         ) : products.length === 0 ? (
-          <EmptyState icon={Icons.products} title={query ? "No products found" : "No products yet"} className="py-6" action={query ? undefined : <Button href="/shop/products">Add a product</Button>}>
+          <EmptyState icon={Icons.products} title={query ? "No products found" : "No products yet"} className="py-6" action={query ? undefined : <Button href="/shop/products/new">Add a product</Button>}>
             {query ? "Try another word." : "Add a product first, then post about it."}
           </EmptyState>
         ) : (

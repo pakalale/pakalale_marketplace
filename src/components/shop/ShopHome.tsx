@@ -132,8 +132,9 @@ export function ShopDesktopBar({ shop, onNewPost }: { shop: OwnShopInfo | null |
               </Button>
             )}
             <IconButton icon={Icons.notifications} label="Notifications" href="/shop/notifications" dot={mounted && unread > 0} />
-            {onNewPost && (
-              <Button variant="primary" icon={Icons.add} onClick={onNewPost} className="ml-2">
+            {/* Away from the shop home, New post opens the composer there. */}
+            {(onNewPost || shop) && (
+              <Button variant="primary" icon={Icons.add} onClick={onNewPost} href={onNewPost ? undefined : "/shop?post=arrival"} className="ml-2">
                 New post
               </Button>
             )}

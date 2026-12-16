@@ -20,8 +20,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 4c Looking for | redesign-04c-looking | #19 | merged |
 | 5a Shop frame, shop home, posting | redesign-05a-shop-home | #20 | merged |
 | 5b Products, add and edit a product | redesign-05b-products | #21 | merged |
-| 5c Shop orders | redesign-05c-orders | #22 | in review |
-| 5d My shop and analytics | redesign-05d-my-shop | | to do |
+| 5c Shop orders | redesign-05c-orders | #22 | merged |
+| 5d My shop and analytics | redesign-05d-my-shop | | in review |
 | 5e Sales book and smart products | redesign-05e-sales | | to do |
 | 5f Shop setup and verification | redesign-05f-setup | | to do |
 | 6 Accounts and settings | redesign-06-accounts | | to do |
@@ -306,9 +306,28 @@ Not carried over (Davy to confirm):
 - "Collect today by 17:00": the card shows the day only; the shop's closing time isn't joined in yet.
 - Old test orders placed before the reply limit existed have no reply-by time, so they stay "New" until someone confirms or declines them.
 
+### 5d My shop and analytics
+No migration.
+
+- [x] My shop `/shop/my-shop` (new; the bottom bar's My shop, the sidebar's My shop and the shop name in the sidebar open it): cover, logo, name, category and market, Edit; Rating, Followers and Products (with how many are hidden); View my shop, Analytics (sales in the last 7 days), Sales book, Smart products, Finish setting up (while steps are left), Verification (Not verified / In review / Verified / Not accepted / Suspended), Shop settings. Share my shop in the header
+- [x] Analytics `/shop/analytics`: 7 / 30 / 90 days. Sales (collected orders plus walk-in sales, change against the period before), Orders, Shop views (signed-in people who looked at the shop or its products) and Ordered (the share of those people who ordered)
+- [x] Sales per day (per week for 90 days): bars with a tooltip on hover, focus or tap, the best bar labelled, and View as table
+- [x] Where buyers found you: Feed, Search, Your shop page, and Links and other, from product opens in the period
+- [x] Top products by sales in the period (sold or booked, and money taken), and What this means: the best day (and whether the shop posted that day), where most buyers come from, a product many people open but few order, or a nudge when nothing sold. Only things the numbers show
+- [x] Product pages now record where the buyer came from (feed, search or category or market pages, a shop page; anything else counts as direct). Before, every view was "direct", so the sources start filling from this release
+- [x] `/shop/overview` and `/shop/virtual-shop` redirect to My shop; the visitors page links back to it
+
+Not carried over (Davy to confirm):
+- The old analytics extras: profit and capital in stock, average order, sales by category, the six-month trend, orders by status, customers and repeat customers, response rate, most viewed products.
+- The storefront preview inside the dashboard (`/shop/virtual-shop`): View my shop opens the real shop page instead.
+- The visitors list keeps its old look (no design); the Shop views tile links to it.
+- Finish setting up and Verification open Shop settings until their own pages come in 5f.
+- Smart products says "Ideas from what buyers look at" rather than a count of ideas, until 5e.
+
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.
-- Shop orders: `src/lib/shopOrders.ts` with `/api/shop/orders` and `/api/shop/orders/<id>` (read only; steps still change through `PUT /api/orders`). `afterDecline` sends the shop's message and the sold-out mark after a decline or cancel. Analytics and the sales book (5d, 5e) can reuse `shopOrderList`.
+- Shop orders: `src/lib/shopOrders.ts` with `/api/shop/orders` and `/api/shop/orders/<id>` (read only; steps still change through `PUT /api/orders`). `afterDecline` sends the shop's message and the sold-out mark after a decline or cancel. The sales book (5e) can reuse `shopOrderList`.
+- Analytics and My shop: `src/lib/shopAnalytics.ts` (`/api/shop/analytics?days=`, `/api/shop/my-shop`). A sale is an order with `saleRecordedAt` or a walk-in sale that wasn't undone, as on the shop home. Product views carry their source from `src/lib/viewSource.ts`.
 - Shop home data comes from `src/lib/shopHome.ts` (`/api/shop/home`); posting from `src/lib/shopPosts.ts` (`/api/shop/posts`). `stopPostPromotion` ends a post's promotion; call it from anything new that removes a promotion post.
 - `src/lib/lookingFor.ts` holds Looking-for posts: creating, editing, closing, shop replies and what each viewer sees. Shop owners' own pages (Phase 5) can list open requests from `demand_records` (open = not closed, `expires_at` in the future) and reply through `POST /api/looking/<postId>/replies`.
 - `npm run lint` has 26 errors in files this redesign hasn't touched yet. Each is fixed when its file is redesigned; CI runs only the type check and build.

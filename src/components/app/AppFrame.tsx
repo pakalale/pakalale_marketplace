@@ -3,7 +3,7 @@
 import { useSavedSync } from "@/store/wishlistStore";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { AppShell, BottomNav, Button, Sidebar, navItems, type SidebarGroup } from "@/components/pk";
 import { SignInSheet } from "@/components/auth/SignInSheet";
@@ -16,6 +16,7 @@ import { useChatStore } from "@/store/chatStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useOrderStore } from "@/store/orderStore";
 import { useOwnShop } from "@/components/shop/useOwnShop";
+import { notePage } from "@/lib/viewSource";
 
 export type FrameRole = "guest" | "customer" | "shop_owner";
 
@@ -49,7 +50,7 @@ function shopSidebar(counts: { orders: number; messages: number; notifications: 
         { key: "analytics", label: "Analytics", href: "/shop/analytics", icon: Icons.analytics },
         { key: "sales", label: "Sales book", href: "/shop/sales", icon: Icons.salesBook },
         { key: "smart", label: "Smart products", href: "/shop/smart-products", icon: Icons.smartProducts },
-        { key: "myshop", label: "My shop", href: "/shop/overview", icon: Icons.shop, match: ["/shop/virtual-shop"] },
+        { key: "myshop", label: "My shop", href: "/shop/my-shop", icon: Icons.shop, match: ["/shop/visitors"] },
       ],
     },
     { items: [{ key: "settings", label: "Settings", href: "/shop/settings", icon: Icons.settings }] },
@@ -104,6 +105,10 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   // where the bottom nav would be, as the design shows; so do the cart and
   // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list; Notifications and Saved open with a back arrow too.
   const pathname = usePathname();
+  // Remember each page so a product page can tell where the buyer came from.
+  useEffect(() => {
+    if (pathname) notePage(pathname);
+  }, [pathname]);
   const focused =
     /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "");
 
@@ -124,7 +129,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
       <Sidebar
         homeHref="/shop"
         groups={shopSidebar({ orders: n(orders), messages: n(messages), notifications: n(notifications) })}
-        user={user ? { name: shop?.name ?? ownerName, subtitle: shop ? ownerName : undefined, avatar: shop?.logo, isShop: Boolean(shop), href: "/shop/overview" } : undefined}
+        user={user ? { name: shop?.name ?? ownerName, subtitle: shop ? ownerName : undefined, avatar: shop?.logo, isShop: Boolean(shop), href: "/shop/my-shop" } : undefined}
       />
     ) : role === "customer" ? (
       <Sidebar

@@ -125,9 +125,9 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Sorder-decline-phone` | Shop order · decline sheet | phone | decline/cancel in `/shop/orders` and `/shop/orders/<id>` | Reason on the order; optional message to the buyer's chat; optional sold out. Built in 5c. |
 | `Sorder-handover-phone` | Shop order · hand over with code | phone | `/shop/orders/<id>` when ready | Pickup code + payment method at handover. Built in 5c. |
 | `Sorders-desktop` | Shop orders | desktop | `/shop/orders` | Built in 5c. |
-| `Myshop-phone` | My shop | phone | new hub (today `/shop/overview` + `ShopNav` links) | Overview, Storefront, Analytics, Sales book, Smart products, Settings. |
-| `Analytics-phone` | Analytics | phone | `/shop/analytics` | Top shops → Top products. |
-| `Analytics-desktop` | Analytics | desktop | `/shop/analytics` |  |
+| `Myshop-phone` | My shop | phone | `/shop/my-shop` (new; `/shop/overview` and `/shop/virtual-shop` redirect) | Built in 5d. |
+| `Analytics-phone` | Analytics | phone | `/shop/analytics` | Top shops → Top products. Built in 5d. |
+| `Analytics-desktop` | Analytics | desktop | `/shop/analytics` | Built in 5d. |
 | `Salesbook-phone` | Sales book | phone | `/shop/sales` | K0 capital → "Add cost prices to see profit". |
 | `Salesbook-add-phone` | Sales book · record a sale | phone | new | Walk-in sales lowering stock, 10-minute undo (backend). |
 | `Smart-phone` | Smart products | phone | `/shop/smart-products` |  |

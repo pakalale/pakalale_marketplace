@@ -70,7 +70,7 @@ function greeting(name: string) {
 
 const today = () => formatDate(new Date());
 
-function Change({ value, suffix }: { value: number | null; suffix?: string }) {
+export function Change({ value, suffix }: { value: number | null; suffix?: string }) {
   if (value === null) return <span className="text-caption text-ink-muted">{suffix ?? " "}</span>;
   return (
     <span className="text-caption">
@@ -83,7 +83,7 @@ function Change({ value, suffix }: { value: number | null; suffix?: string }) {
   );
 }
 
-function Stat({ label, value, sub, href, className }: { label: React.ReactNode; value: string; sub: React.ReactNode; href?: string; className?: string }) {
+export function Stat({ label, value, sub, href, className }: { label: React.ReactNode; value: string; sub: React.ReactNode; href?: string; className?: string }) {
   const body = (
     <>
       <span className="text-caption text-ink-muted">{label}</span>

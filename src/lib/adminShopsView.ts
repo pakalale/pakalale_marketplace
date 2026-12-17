@@ -270,7 +270,7 @@ function verificationTitle(action: string, by: string | null) {
 }
 
 function logTitle(action: string, by: string) {
-  const what: Record<string, string> = { "shop.suspend": "Suspended", "shop.reinstate": "Suspension lifted", "shop.note": "Note", "phone.reveal": "Phone number shown", "papers.open": "Papers opened", "shop.documents.update": "Documents changed" };
+  const what: Record<string, string> = { "shop.suspend": "Suspended", "shop.reinstate": "Suspension lifted", "shop.note": "Note", "shop.warn": "Warning sent", "phone.reveal": "Phone number shown", "papers.open": "Papers opened", "shop.documents.update": "Documents changed" };
   return `${what[action] ?? action} by ${by}`;
 }
 

@@ -206,11 +206,11 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Shops-desktop` | Shops | desktop | `/admin/shops` | Built in 8b (no Paused). |
 | `Shop-admin-desktop` | Shop · admin view | desktop | `/admin/shops/[shopId]` | Built in 8b. |
 | `Users-desktop` | Users · with person panel | desktop | `/admin/users` | Built in 8b; masked phones, logged reveal. |
-| `Reports-desktop` | Reports queue | desktop | new | Reports (backend). |
-| `Reports-phone` | Report · decide | phone | new |  |
-| `Moderation-desktop` | Moderation (auto-flagged) | desktop | new | Auto-flagging (backend). |
+| `Reports-desktop` | Reports queue | desktop | `/admin/reports` | Built in 8c (orders and contact messages). |
+| `Reports-phone` | Report · decide | phone | `/admin/reports?id=` | Built in 8c. |
+| `Moderation-desktop` | Moderation (auto-flagged) | desktop | not built | Davy: no automatic checks yet. |
 | `Orders-admin-desktop` | Orders (all shops) | desktop | `/admin/orders` | Built in 8a (30-minute queue). |
-| `Dispute-desktop` | Dispute · decide a case | desktop | new | Disputes (backend). |
+| `Dispute-desktop` | Dispute · decide a case | desktop | not built | Davy: no disputes yet. |
 | `Markets-desktop` | Markets manager | desktop | `/admin/locations` |  |
 | `Categories-desktop` | Categories manager (the one list) | desktop | new | Category table (backend). |
 | `Deals-desktop` | Deals and banners | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |

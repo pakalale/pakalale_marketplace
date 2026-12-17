@@ -33,8 +33,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
 | 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
 | 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
-| 8b Verification, shops, users | redesign-08b-admin-shops | #34 | in review |
-| 8c Reports, contact, disputes, moderation | redesign-08c-admin-reports | | to do |
+| 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
+| 8c Reports and contact messages | redesign-08c-admin-reports | | in review |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
@@ -543,6 +543,22 @@ Not carried over (Davy to confirm):
 - Signed in "on Android": devices aren't recorded (6c).
 - The old Users page's numbers (new today, this month) and the "verified user" switch.
 - The checks on the review screen aren't saved; they're a list for the person reviewing.
+
+### 8c Reports and contact messages
+No migration. Decided by Davy (17 Dec): reports only; no disputes and no automatic moderation yet.
+
+- [x] Reports `/admin/reports` (new): order reports (Report a problem) and messages from the Contact form in one queue, Open (urgent first, then oldest) and Closed. The list on the left, the report on the right (full screen on phones)
+- [x] A report: what the person wrote and their photos; the order (items, total, status, when placed and collected, how it was paid); the shop (its admin page, other reports, warnings, verified or not); who reported (their orders and reports); who's handling it
+- [x] Actions: Reply (they get a notification, the report stays open), Send and close, Warn the shop (a notification to the owner, added to the shop's history), Mark urgent, Assign to me. The person who reported never sees which admin answered. This is the reply the Contact page (7b) promised
+- [x] New permissions: reports (read and act) for Super and Support Administrators, read for Verification Officers. Admin alerts for new reports and messages open the report itself
+- [x] The dashboard's Reports card opens the page; the Disputes card and the Orders page's Disputes filter are gone until disputes exist
+- [x] Tested on the shared database with a throwaway report (deleted with its notifications): list and detail against real reports, every action, and no replies after closing
+
+Not carried over (Davy to confirm):
+- Disputes (both sides, the shop's statement, a decision to both) and Moderation (automatic flags), as decided.
+- Take the post down: nobody can report a post, product or review yet, only an order.
+- Price check and "other reports on this post today": nothing to compare against yet.
+- Message shop: the warning is the way to reach the shop from a report.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

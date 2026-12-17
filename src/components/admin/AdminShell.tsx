@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ElementType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, Bell, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, Bell, Flag, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
 import { AppShell, BottomSheet, CountBadge, IconButton, Sidebar, type SidebarGroup } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import Logo from "@/components/brand/Logo";
@@ -18,7 +18,7 @@ interface AdminNavItem {
   href: string;
   icon: ElementType;
   permission: AdminPermission;
-  count?: "verify" | "noReply" | "alerts";
+  count?: "verify" | "noReply" | "alerts" | "reports";
   match?: string[];
 }
 
@@ -33,6 +33,7 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
     heading: "Queues",
     items: [
       { key: "verify", label: "Verification", href: "/admin/verify", icon: Icons.verified, permission: "shops:read", count: "verify" },
+      { key: "reports", label: "Reports", href: "/admin/reports", icon: Flag, permission: "reports:read", count: "reports" },
       { key: "noreply", label: "No reply", href: "/admin/orders?filter=no_reply", icon: Icons.time, permission: "transactions:read", count: "noReply" },
     ],
   },
@@ -63,7 +64,7 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
   },
 ];
 
-type Counts = { verify: number; noReply: number; alerts: number };
+type Counts = { verify: number; noReply: number; alerts: number; reports: number };
 
 function clockNow() {
   return new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lusaka" }).replace(",", "");
@@ -75,7 +76,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const pathname = usePathname() ?? "/admin";
   const router = useRouter();
   const ran = useRef(false);
-  const [counts, setCounts] = useState<Counts>({ verify: 0, noReply: 0, alerts: 0 });
+  const [counts, setCounts] = useState<Counts>({ verify: 0, noReply: 0, alerts: 0, reports: 0 });
   const [more, setMore] = useState(false);
   // Only the browser knows the time to show; the server render is the loading screen.
   const [now, setNow] = useState<string | null>(() => (typeof window === "undefined" ? null : clockNow()));
@@ -112,7 +113,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         hasAdminPermission(role, "dashboard:read") ? fetch("/api/admin/dashboard").then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
         hasAdminPermission(role, "notifications:read") ? fetch("/api/admin/notifications").then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
       ]).then(([dash, alerts]) => {
-        setCounts({ verify: dash?.queues?.verify?.count ?? 0, noReply: dash?.queues?.noReply?.count ?? 0, alerts: alerts?.count ?? 0 });
+        setCounts({ verify: dash?.queues?.verify?.count ?? 0, noReply: dash?.queues?.noReply?.count ?? 0, alerts: alerts?.count ?? 0, reports: dash?.queues?.reports?.count ?? 0 });
         setNow(clockNow());
       });
     void load();
@@ -151,7 +152,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { key: "home", label: "Home", href: "/admin", icon: LayoutDashboard },
     { key: "verify", label: "Verify", href: "/admin/verify", icon: Icons.verified, count: counts.verify },
     { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, count: counts.noReply },
-    { key: "alerts", label: "Alerts", href: "/admin/notifications", icon: Bell, count: counts.alerts },
+    { key: "reports", label: "Reports", href: "/admin/reports", icon: Flag, count: counts.reports },
   ];
   const isOn = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href.split("?")[0] || pathname.startsWith(href.split("?")[0] + "/"));
 

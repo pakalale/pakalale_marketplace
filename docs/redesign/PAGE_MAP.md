@@ -200,12 +200,12 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Admin-code-desktop` | Admin sign-in · 2-step code | desktop | not built | Davy: not now. |
 | `Admin-home-desktop` | Admin dashboard | desktop | `/admin` | Built in 8a. |
 | `Admin-home-phone` | Admin dashboard | phone | `/admin` | Built in 8a. |
-| `Verify-queue-desktop` | Verification queue | desktop | `/admin/shops` ("Shop Verification") |  |
-| `Verify-review-desktop` | Verification · review a shop | desktop | `/admin/shops` detail | "Opened papers" audit entry is new. |
-| `Verify-review-phone` | Verification · review a shop | phone | `/admin/shops` |  |
-| `Shops-desktop` | Shops | desktop | `/admin/shops` |  |
-| `Shop-admin-desktop` | Shop · admin view | desktop | `/admin/shops` detail | Suspend exists (`suspendedReason`). |
-| `Users-desktop` | Users · with person panel | desktop | `/admin/users` | Masked phone numbers with logged reveal. |
+| `Verify-queue-desktop` | Verification queue | desktop | `/admin/verify` | Built in 8b. |
+| `Verify-review-desktop` | Verification · review a shop | desktop | `/admin/verify/[shopId]` | Built in 8b; papers.open logged. |
+| `Verify-review-phone` | Verification · review a shop | phone | `/admin/verify/[shopId]` | Built in 8b. |
+| `Shops-desktop` | Shops | desktop | `/admin/shops` | Built in 8b (no Paused). |
+| `Shop-admin-desktop` | Shop · admin view | desktop | `/admin/shops/[shopId]` | Built in 8b. |
+| `Users-desktop` | Users · with person panel | desktop | `/admin/users` | Built in 8b; masked phones, logged reveal. |
 | `Reports-desktop` | Reports queue | desktop | new | Reports (backend). |
 | `Reports-phone` | Report · decide | phone | new |  |
 | `Moderation-desktop` | Moderation (auto-flagged) | desktop | new | Auto-flagging (backend). |

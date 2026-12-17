@@ -220,7 +220,7 @@ export function AdminDashboard() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <QueueCard icon={Icons.verified} tone="warning" title="Shops to verify" count={q!.verify.count} note={q!.verify.oldestSince ? `Oldest waiting ${since(q!.verify.oldestSince)}` : "None waiting"} href="/admin/shops" />
+            <QueueCard icon={Icons.verified} tone="warning" title="Shops to verify" count={q!.verify.count} note={q!.verify.oldestSince ? `Oldest waiting ${since(q!.verify.oldestSince)}` : "None waiting"} href="/admin/verify" />
             <QueueCard icon={Flag} tone="danger" title="Reports" count={q!.reports.count} note={q!.reports.urgent ? `${q!.reports.urgent} marked urgent` : "Open"} />
             <QueueCard icon={Scale} tone="warning" title="Disputes" count={q!.disputes.count} note={q!.disputes.dueToday ? `${q!.disputes.dueToday} reply due today` : "Open"} />
             <QueueCard icon={Icons.time} tone="warning" title="Orders with no reply" count={q!.noReply.count} note={q!.noReply.oldestMinutes != null ? `Oldest ${waited(q!.noReply.oldestMinutes)}` : "Over 30 minutes"} href="/admin/orders?filter=no_reply" />

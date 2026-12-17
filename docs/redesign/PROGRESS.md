@@ -32,8 +32,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | merged |
 | 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
 | 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
-| 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | in review |
-| 8b Verification, shops, users | redesign-08b-admin-shops | | to do |
+| 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
+| 8b Verification, shops, users | redesign-08b-admin-shops | | in review |
 | 8c Reports, contact, disputes, moderation | redesign-08c-admin-reports | | to do |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
@@ -523,6 +523,26 @@ Not carried over (Davy to confirm):
 - "Active buyers": counted as buyers who placed an order in the last 7 days, since activity isn't stored per day.
 - Reports and Disputes cards don't open a page yet (8c).
 - Screens behind admin sign-in weren't screenshotted here: a test admin session can't be created from this machine. Please look at the dashboard and Orders on the preview.
+
+### 8b Verification, shops and users
+No migration. Phone numbers are masked everywhere in admin (+260 97 *** 4567); Show fetches the full number and writes "phone.reveal" to the audit log.
+
+- [x] Shops to verify `/admin/verify` (new): Waiting (only shops that really sent photos), Needs a new photo, Approved, Turned down; oldest first; search; photos sent out of 4 (older shops show "Older papers")
+- [x] Review a shop `/admin/verify/:id` (new): the photos through the private documents proxy with Zoom, opening them logged ("papers.open") and the time shown; the shop's facts (owner, masked phone with Show, market and stall, opened, products, orders and reports); Check each one (Approve stays off until every check is ticked); Ask for a new photo and Turn down with a reason the owner sees; Next shop; a pinned Approve and New photo on phones. Decisions use the existing admin actions, so the owner's notification and history work as before
+- [x] Shops `/admin/shops` (replaces the old verification page): All, Verified, Pending, Not verified, Suspended with counts; search by shop, owner or part of a phone number (without showing it); products, orders in 30 days, rating; Export to CSV
+- [x] A shop's admin page `/admin/shops/:id` (new): owner, masked phone, market, opened; View as buyer; Review papers while pending; Suspend (with a reason) and Lift suspension; products, orders, reports and rating; the reports about the shop; Notes and history (verification history and the team's actions on the shop, plus notes only the team sees)
+- [x] Users `/admin/users` (replaces the old page): Everyone, Buyers, Shop owners, Admins, Suspended; search by name, email or part of a phone number; a side panel with email, masked phone, nearest market, their shop, orders collected and cancelled, reports made and against, last active, last orders and the team's history; Suspend and Lift suspension, change between buyer and shop owner, and (for Super Administrators) admin roles, Remove from the team and Add an admin, so the old page's team tools stay until Team (8e); Delete only when the account has no history, as the API already required
+- [x] Checked straight against the database (no admin session can be made on this machine): queue and filter counts, photos for new and older papers, masking, phone search, a shop's history, a person's numbers; and every new admin route refuses signed-out requests
+
+Not carried over (Davy to confirm):
+- "Aim to decide within 2 working days", "They are deleted 90 days after the decision", "The owner gets an SMS": no such rule, job or SMS (B34).
+- "Rules for checking": no written rules yet.
+- Paused shops (Davy: no pause in 6d).
+- Message owner, and the Products and Orders tabs on a shop: Orders has its own page; admin chat isn't designed.
+- "Reset sign-in" on a person: the person can use Forgot password; an admin-sent reset wasn't decided.
+- Signed in "on Android": devices aren't recorded (6c).
+- The old Users page's numbers (new today, this month) and the "verified user" switch.
+- The checks on the review screen aren't saved; they're a list for the person reviewing.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

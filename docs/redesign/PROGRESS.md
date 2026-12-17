@@ -27,8 +27,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6a Sign in, sign up, reset password, open a shop | redesign-06a-sign-in | #26 | merged |
 | 6b Open a shop | (built in 6a) | | folded into 6a |
 | 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | merged |
-| 6d Shop settings | redesign-06d-shop-settings | #28 | in review |
-| 6e Public profile | redesign-06e-profile | | to do |
+| 6d Shop settings | redesign-06d-shop-settings | #28 | merged |
+| 6e Public profile | redesign-06e-profile | | in review |
 | 7 Info and system pages | redesign-07-info | | to do |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
@@ -428,6 +428,19 @@ Not carried over (Davy to confirm):
 - Pickup ("Ready the same day") and Helpers (workers who answer orders): nothing behind them yet.
 - Online payment ("Online payment is coming"): not promised on the page.
 - Typing your own kind of shop: new kinds come from the category list.
+
+### 6e Public profile
+No migration.
+
+- [x] Public profile `/customer/profile/:id` (and `/shop/profile/:id` when a shop owner opens a buyer): photo, name, nearest market (only if the person allows it in Privacy), "On Pakalale since", About; Collected, Reviews and Posts; the reviews they wrote (shop, stars, date, words; each shop opens); their posts with like, comment and share, using the same feed as everywhere else
+- [x] Your own profile says it's what shops and other buyers see and that the phone number and email are never shown, with Edit (top bar) and, on wide screens, an "Only you see this" card with Edit profile and Privacy settings. Other people's profiles have Message, which opens or reuses the chat
+- [x] A shop owner's profile link still opens their shop page, and a closed or suspended account says "This profile isn't here"
+- [x] New `/api/people/:id` (signed-in only; never returns phone or email). The post count matches what the feed shows (closed or expired Looking-for posts aren't counted)
+- [x] Tested read-only on the shared database: own profile, another buyer's, a shop owner viewing a buyer, a shop owner's profile link landing on their shop, signed-out and unknown ids refused
+
+Not carried over (Davy to confirm):
+- The old profile's shop card, product grid and photo viewer: shop owners have their shop page, and buyers don't have products.
+- Counting "Collected" includes delivered orders as well as collected ones.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

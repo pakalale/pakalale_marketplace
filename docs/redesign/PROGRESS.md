@@ -31,7 +31,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6e Public profile | redesign-06e-profile | #29 | merged |
 | 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | merged |
 | 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
-| 7c 404, error, offline, maintenance | redesign-07c-system | | in review |
+| 7c 404, error, offline, maintenance | redesign-07c-system | #32 | in review |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |

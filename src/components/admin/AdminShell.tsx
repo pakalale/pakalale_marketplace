@@ -32,13 +32,14 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
   {
     heading: "Queues",
     items: [
-      { key: "verify", label: "Verification", href: "/admin/shops", icon: Icons.verified, permission: "shops:read", count: "verify" },
+      { key: "verify", label: "Verification", href: "/admin/verify", icon: Icons.verified, permission: "shops:read", count: "verify" },
       { key: "noreply", label: "No reply", href: "/admin/orders?filter=no_reply", icon: Icons.time, permission: "transactions:read", count: "noReply" },
     ],
   },
   {
     heading: "Manage",
     items: [
+      { key: "shops", label: "Shops", href: "/admin/shops", icon: Icons.shop, permission: "shops:read" },
       { key: "users", label: "Users", href: "/admin/users", icon: Icons.users, permission: "users:read" },
       { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, permission: "transactions:read" },
       { key: "markets", label: "Markets", href: "/admin/locations", icon: Icons.markets, permission: "locations:read" },
@@ -148,7 +149,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   const bottom = [
     { key: "home", label: "Home", href: "/admin", icon: LayoutDashboard },
-    { key: "verify", label: "Verify", href: "/admin/shops", icon: Icons.verified, count: counts.verify },
+    { key: "verify", label: "Verify", href: "/admin/verify", icon: Icons.verified, count: counts.verify },
     { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, count: counts.noReply },
     { key: "alerts", label: "Alerts", href: "/admin/notifications", icon: Bell, count: counts.alerts },
   ];

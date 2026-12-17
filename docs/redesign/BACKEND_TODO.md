@@ -37,7 +37,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B27 | Maintenance switch that still lets shops hand over orders; error codes on error pages | 7 | Schema (`PlatformConfig`), API | Low | tables ready |
 | B28 | Help articles and policy pages as content admins can edit | 7, 8 | Schema, API, Ask (or static files first) | — | tables ready |
 | B29 | Admin 2-step code (authenticator), roles Owner/Admin/Support/Moderator, append-only audit log including "opened papers" and "revealed phone" | 8 | Schema, API, Ask (sign-in) | High | 2-step columns ready; roles wait on a decision |
-| B30 | Masked phone numbers in admin with logged reveal | 8 | API | Medium | to do |
+| B30 | Masked phone numbers in admin with logged reveal | 8 | API | Medium | done in 8b: masked everywhere in admin, Show logs phone.reveal |
 | B31 | Moderation: automatic flags (phone numbers in text, test content, price outliers, duplicate photos, pay-first posts) | 8 | Schema, job | Medium | tables ready |
 | B32 | Disputes | 8 | Schema, API, Ask | — | tables ready (reports with kind = dispute) |
 | B33 | Broadcasts (push now, SMS later) | 8 | API, Ext (SMS) | — | tables ready |

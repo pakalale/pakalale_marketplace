@@ -201,11 +201,11 @@ export default function AdminDashboard() {
 
   const statCards = [
     { label: "Registered Users", value: stats.totalUsers.toLocaleString(), sub: `${stats.activeUsers} enabled (not suspended) · ${stats.suspendedUsers} suspended`, icon: Users, color: "text-blue-500", href: "/admin/users" },
-    { label: "Total Shops", value: stats.totalShops.toLocaleString(), sub: `${stats.verifiedShops} verified · ${stats.pendingShops} pending`, icon: Store, color: "text-emerald-500", href: "/admin/shops?status=all" },
-    { label: "Products Listed", value: stats.totalProducts.toLocaleString(), sub: "Active catalog items · view verified shops", icon: Package, color: "text-purple-500", href: "/admin/shops?status=verified" },
+    { label: "Total Shops", value: stats.totalShops.toLocaleString(), sub: `${stats.verifiedShops} verified · ${stats.pendingShops} pending`, icon: Store, color: "text-emerald-500", href: "/admin/shops" },
+    { label: "Products Listed", value: stats.totalProducts.toLocaleString(), sub: "Active catalog items · view verified shops", icon: Package, color: "text-purple-500", href: "/admin/shops?filter=verified" },
     { label: "Total Transactions", value: stats.totalTransactions.toLocaleString(), sub: `${stats.successfulTransactions} paid · ${stats.pendingTransactions} pending`, icon: Receipt, color: "text-amber-500", href: "/admin/transactions" },
     { label: "Platform Revenue", value: `K${stats.totalPlatformRevenue.toLocaleString()}`, sub: `GMV K${stats.totalGmv.toLocaleString()} (${Math.round(stats.commissionRate * 100)}%)`, icon: TrendingUp, color: "text-brand", href: "/admin/revenue" },
-    { label: "Pending Verifications", value: stats.pendingShops.toLocaleString(), sub: `${stats.rejectedShops} rejected · ${stats.suspendedShops} suspended`, icon: Clock, color: "text-orange-500", href: "/admin/shops?status=pending" },
+    { label: "Pending Verifications", value: stats.pendingShops.toLocaleString(), sub: `${stats.rejectedShops} rejected · ${stats.suspendedShops} suspended`, icon: Clock, color: "text-orange-500", href: "/admin/verify" },
   ];
 
   const onlineUserGroups: Array<{ role: OnlineRole; label: string }> = [
@@ -226,7 +226,7 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => router.push("/admin/shops?status=pending")}>
+          <Button size="sm" variant="outline" onClick={() => router.push("/admin/verify")}>
             <Clock className="h-3.5 w-3.5 mr-1 text-orange-500" />
             Review Shops ({stats.pendingShops})
           </Button>
@@ -363,7 +363,7 @@ export default function AdminDashboard() {
       {stats.pendingShops > 0 && (
         <Card
           className="bg-orange-500/5 border-orange-500/20 cursor-pointer hover:border-orange-500/40 transition-colors"
-          onClick={() => router.push("/admin/shops?status=pending")}
+          onClick={() => router.push("/admin/verify")}
         >
           <CardContent className="p-4 flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">

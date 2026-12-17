@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { HelpArticleView } from "@/components/info/HelpPages";
-import { articleBySlug } from "@/lib/helpArticles";
+import { HELP_ARTICLES, articleBySlug } from "@/lib/helpArticles";
+
+// Unknown articles get a real 404.
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return HELP_ARTICLES.map((a) => ({ slug: a.slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const article = articleBySlug((await params).slug);

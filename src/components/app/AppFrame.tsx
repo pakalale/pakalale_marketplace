@@ -17,6 +17,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useOrderStore } from "@/store/orderStore";
 import { useOwnShop } from "@/components/shop/useOwnShop";
 import { rememberSitePage } from "@/lib/authRedirect";
+import { OfflineBar } from "@/components/system/SystemStates";
 import { notePage } from "@/lib/viewSource";
 
 export type FrameRole = "guest" | "customer" | "shop_owner";
@@ -147,6 +148,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
 
   return (
     <AppShell sidebar={sidebar} bottomNav={focused ? undefined : <BottomNav items={bottom} />}>
+      <OfflineBar />
       {children}
       <SignInSheet />
       <QuickView />

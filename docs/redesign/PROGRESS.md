@@ -26,8 +26,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5f Shop setup and verification | redesign-05f-setup | #25 | merged |
 | 6a Sign in, sign up, reset password, open a shop | redesign-06a-sign-in | #26 | merged |
 | 6b Open a shop | (built in 6a) | | folded into 6a |
-| 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | in review |
-| 6d Shop settings | redesign-06d-shop-settings | | to do |
+| 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | merged |
+| 6d Shop settings | redesign-06d-shop-settings | | in review |
 | 6e Public profile | redesign-06e-profile | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
 | 8 Admin | redesign-08-admin | | to do |
@@ -409,6 +409,25 @@ Not carried over (Davy to confirm):
 - Help and contact, and Sell on Pakalale on the Account page: there's no help page yet (Phase 7), and a buyer account can't open a shop (waiting on your decision from 6a).
 - From the old settings page: interests, default delivery address and "share my location" (none was used anywhere); first and last name boxes became one.
 - Shop owners' own account settings stay in Shop settings until 6d.
+
+### 6d Shop settings
+No migration. Decided by Davy (17 Dec): no pause, today's shop link, no Delete my shop.
+
+- [x] Shop settings `/shop/settings`: Your shop (Shop profile, Location and map pin, Opening hours, Payments, Shop link with share or copy, Verification) and You (Your profile, Notifications, Privacy and security, Appearance), Install the app, Sign out. Each row says what's set ("Mon to Sat, hours vary", "Cash, Airtel Money"). On desktop the sections sit in a list on the left
+- [x] Shop profile `/shop/settings/profile`: cover and logo (add or change), shop name, what you sell from the category list (up to 3; older typed-in kinds stay), about, and how buyers reach you (shop phone, WhatsApp, shop email)
+- [x] Location `/shop/settings/location`: market, stall number, map pin (move the map, Use my location, or remove the pin), how to find you
+- [x] Opening hours `/shop/settings/hours`: each day on or off with 24-hour times, Copy Monday to all open days; shops that never set hours start from a usual week and are told so. Special days (new): add a date with a name, closed or with its own hours; remove them. The shop page's Open / Closed already reads both
+- [x] Payments `/shop/settings/payments`: cash and each mobile money network with the number buyers pay to and the name on it. A network switched off keeps its number for next time
+- [x] The shop owner's own settings (Your profile, Notifications, Privacy and security with password and Sign out everywhere else, Appearance) are the 6c pages, inside Shop settings
+- [x] Finish setting up and My shop's Edit now open the exact page (profile, location, hours)
+- [x] Tested on the shared database as Jay (Technology Space): every section saved and each wrong input refused (no name, bad phone, closing before opening, no way to pay, bad number, past special day, unknown market); a buyer can't use these routes; the shop page showed the new hours and payment line. Technology Space was put back as it was (no hours, address, pin, payment rows or special days)
+
+Not carried over (Davy to confirm):
+- Close my shop for a while and Delete my shop, as decided.
+- A short custom shop link (pakalale.com/bedrose): the link is today's /s/<id>, as decided.
+- Pickup ("Ready the same day") and Helpers (workers who answer orders): nothing behind them yet.
+- Online payment ("Online payment is coming"): not promised on the page.
+- Typing your own kind of shop: new kinds come from the category list.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

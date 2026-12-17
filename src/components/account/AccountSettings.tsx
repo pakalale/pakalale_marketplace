@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -33,13 +33,67 @@ interface Summary {
 }
 
 const BASE = "/customer/settings";
-const SECTIONS = [
+const SECTIONS: ScopeSection[] = [
   { href: BASE, label: "Account", icon: Icons.account },
   { href: `${BASE}/profile`, label: "Profile", icon: UserIcon },
   { href: `${BASE}/notifications`, label: "Notifications", icon: Icons.notifications },
   { href: `${BASE}/privacy`, label: "Privacy and security", icon: Lock },
   { href: `${BASE}/appearance`, label: "Appearance", icon: Palette },
 ];
+
+export interface ScopeSection {
+  href: string;
+  label: string;
+  icon: ElementType;
+}
+
+/**
+ * Where these pages live. Buyers have them under /customer/settings; shop
+ * owners get the same personal pages inside Shop settings, with the shop's
+ * sections in the desktop list.
+ */
+export interface SettingsScope {
+  kind: "customer" | "shop";
+  base: string;
+  /** The person's own profile page (buyers: /profile, shop owners: /me). */
+  profileHref: string;
+  sections: ScopeSection[];
+  heading: string;
+  subheading?: string;
+  desktopBar: ReactNode;
+  /** The phone header on the settings home page. */
+  homeHeader: ReactNode;
+}
+
+const ScopeContext = createContext<SettingsScope | null>(null);
+export const SettingsScopeProvider = ScopeContext.Provider;
+
+function useScope(): SettingsScope {
+  const user = useAuthStore((s) => s.user);
+  const scope = useContext(ScopeContext);
+  return (
+    scope ?? {
+      kind: "customer",
+      base: BASE,
+      profileHref: `${BASE}/profile`,
+      sections: SECTIONS,
+      heading: "Settings",
+      subheading: user ? `${`${user.firstName} ${user.lastName ?? ""}`.trim()} · ${user.email}` : undefined,
+      desktopBar: <DesktopBar />,
+      homeHeader: (
+        <header className="pk-topbar pk-shell-mobile-only">
+          <h1 className="pk-topbar-title m-0">Account</h1>
+          <div className="ml-auto flex items-center">
+            <Link href="/customer/notifications" aria-label="Notifications" className="flex h-11 w-11 items-center justify-center text-ink">
+              <Icons.notifications className="h-6 w-6" aria-hidden />
+            </Link>
+          </div>
+        </header>
+      ),
+    }
+  );
+}
+
 const THEME_LABEL: Record<ThemePreference, string> = { light: "Light", dark: "Dark", system: "Same as phone" };
 /** "+260975623742" or "0975623742" → "+260 97 562 3742"; anything else as typed. */
 function showPhone(raw: string | null | undefined) {
@@ -99,39 +153,24 @@ function Row({ children, className }: { children: ReactNode; className?: string 
  * Phone: a top bar with back to Account. Desktop: "Settings", the person,
  * and the sections on the left.
  */
-function SettingsFrame({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+export function SettingsFrame({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   const pathname = usePathname();
-  const user = useAuthStore((s) => s.user);
-  const isHome = pathname === BASE;
+  const scope = useScope();
+  const isHome = pathname === scope.base;
   return (
     <div className="flex min-h-dvh flex-col">
-      {isHome ? (
-        <header className="pk-topbar pk-shell-mobile-only">
-          <h1 className="pk-topbar-title m-0">Account</h1>
-          <div className="ml-auto flex items-center">
-            <Link href="/customer/notifications" aria-label="Notifications" className="flex h-11 w-11 items-center justify-center text-ink">
-              <Icons.notifications className="h-6 w-6" aria-hidden />
-            </Link>
-          </div>
-        </header>
-      ) : (
-        <TopBar title={title} backHref={BASE} />
-      )}
-      <DesktopBar />
+      {isHome ? scope.homeHeader : <TopBar title={title} backHref={scope.base} />}
+      {scope.desktopBar}
       <div className={cn("mx-auto w-full max-w-[1000px] flex-1 px-4 pb-10 pt-3 lg:px-6 lg:pt-8", footer && "pb-32 lg:pb-10")}>
         <div className="mb-6 hidden lg:block">
-          <h1 className="m-0 text-headline font-bold text-ink">Settings</h1>
-          {user && (
-            <p className="mb-0 mt-1 text-body text-ink-muted">
-              {`${user.firstName} ${user.lastName ?? ""}`.trim()} · {user.email}
-            </p>
-          )}
+          <h1 className="m-0 text-headline font-bold text-ink">{scope.heading}</h1>
+          {scope.subheading && <p className="mb-0 mt-1 text-body text-ink-muted">{scope.subheading}</p>}
         </div>
         <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
           <nav aria-label="Settings" className="hidden lg:block">
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {SECTIONS.map((s) => {
-                const active = pathname === s.href || (s.href !== BASE && pathname.startsWith(s.href));
+              {scope.sections.map((s) => {
+                const active = pathname === s.href || (s.href !== scope.base && pathname.startsWith(s.href));
                 return (
                   <li key={s.href}>
                     <Link
@@ -240,6 +279,7 @@ interface Market {
 }
 
 export function ProfileEdit() {
+  const scope = useScope();
   const { user, updateUser } = useAuthStore();
   const { data, failed, retry } = useSummary();
   const [name, setName] = useState(user ? `${user.firstName} ${user.lastName ?? ""}`.trim() : "");
@@ -308,7 +348,7 @@ export function ProfileEdit() {
 
   return (
     <SettingsFrame
-      title="Edit profile"
+      title={scope.kind === "shop" ? "Your profile" : "Edit profile"}
       footer={
         <Button variant="primary" size="lg" block loading={busy} onClick={() => void save()} className="lg:w-auto lg:min-w-40">
           Save
@@ -332,11 +372,11 @@ export function ProfileEdit() {
         </div>
         {errors.photo && <p className="pk-help pk-help-error m-0 text-center" role="alert">{errors.photo}</p>}
 
-        <TextField label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} help="Shops see this on your orders and messages." error={errors.name} />
-        <PhoneField label="Phone number" optional value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} help="Shops see the number you give at checkout while an order is open." />
+        <TextField label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} help={scope.kind === "shop" ? "Buyers see it in messages, next to your shop's name." : "Shops see this on your orders and messages."} error={errors.name} />
+        <PhoneField label="Phone number" optional value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} help={scope.kind === "shop" ? "Your own number. The shop's phone is in Shop profile." : "Shops see the number you give at checkout while an order is open."} />
         <TextArea label="About you" optional rows={3} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} />
         <TextField label="Email" type="email" value={user?.email ?? ""} readOnly disabled help="You sign in with this. It can't be changed here yet." />
-        {failed ? (
+        {scope.kind === "shop" ? null : failed ? (
           <LoadFailed onRetry={retry} />
         ) : data && markets ? (
           <SelectField
@@ -427,6 +467,7 @@ export function NotificationSettings() {
 /* ------------------------------------------------ Privacy and security */
 
 export function PrivacySettings() {
+  const scope = useScope();
   const { data, setData, failed, retry } = useSummary();
   const [confirmOut, setConfirmOut] = useState(false);
   const [busyOut, setBusyOut] = useState(false);
@@ -460,7 +501,7 @@ export function PrivacySettings() {
               icon={KeyRound}
               title={data.hasPassword ? "Change password" : "Set a password"}
               subtitle={data.hasPassword ? "You'll stay signed in here" : "You sign in with Google. A password lets you sign in with your email too."}
-              href={`${BASE}/privacy/password`}
+              href={`${scope.base}/privacy/password`}
             />
           ) : (
             <ListRowSkeleton />
@@ -514,6 +555,7 @@ export function PrivacySettings() {
 
 export function PasswordChange() {
   const router = useRouter();
+  const scope = useScope();
   const { data, failed, retry } = useSummary();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -538,7 +580,7 @@ export function PasswordChange() {
         return;
       }
       toast.success(data?.hasPassword ? "Password changed. Other devices are signed out." : "Password set");
-      router.replace(`${BASE}/privacy`);
+      router.replace(`${scope.base}/privacy`);
     } catch {
       toast.error("No connection. Try again.");
     } finally {

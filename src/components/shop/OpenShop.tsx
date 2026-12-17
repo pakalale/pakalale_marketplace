@@ -421,7 +421,7 @@ export function OpenShop() {
             {[0, 1, 2].slice(0, Math.max(1, draft.specialties.length)).map((i) => (
               <div key={i} className="flex items-end gap-2">
                 <SelectField
-                  className="flex-1"
+                  className="min-w-0 flex-1"
                   label={i === 0 ? "What do you sell?" : "And also"}
                   value={draft.specialties[i] ?? ""}
                   placeholder="Choose one"

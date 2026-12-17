@@ -163,11 +163,11 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Appearance-phone` | Appearance | phone | `/customer/settings/appearance` | Built in 6c (theme only). |
 | `Delete-sheet-phone` | Delete account sheet | phone | not built | Davy: not in 6c (B24). |
 | `Settings-desktop` | Settings · notifications | desktop | `/customer/settings/*` with the section list | Built in 6c. |
-| `Shopsettings-phone` | Shop settings | phone | `/shop/settings` | Load saved location into the form (spec 11 High). |
-| `Location-phone` | Shop settings · location | phone | `/shop/settings` |  |
-| `Hours-phone` | Shop settings · opening hours | phone | `/shop/settings` (`lib/shopHours.ts`) | Special days/holidays are new (backend). |
-| `Payments-phone` | Shop settings · payments | phone | new | Payment numbers per shop (backend). |
-| `Shopsettings-desktop` | Shop settings · profile | desktop | `/shop/settings` |  |
+| `Shopsettings-phone` | Shop settings | phone | `/shop/settings` | Built in 6d; saved location now loads. |
+| `Location-phone` | Shop settings · location | phone | `/shop/settings/location` | Built in 6d. |
+| `Hours-phone` | Shop settings · opening hours | phone | `/shop/settings/hours` | Built in 6d with special days. |
+| `Payments-phone` | Shop settings · payments | phone | `/shop/settings/payments` | Built in 6d. |
+| `Shopsettings-desktop` | Shop settings · profile | desktop | `/shop/settings/profile` | Built in 6d; link is /s/<id>. |
 | `Public-profile-phone` | Public profile | phone | `/customer/profile/[userId]` |  |
 | `Public-profile-desktop` | Public profile | desktop | `/customer/profile/[userId]` |  |
 

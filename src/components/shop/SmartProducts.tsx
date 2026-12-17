@@ -112,7 +112,7 @@ export function SmartProducts() {
   let body;
   if (state === "none") {
     body = (
-      <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/settings">Set up my shop</Button>}>
+      <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/open">Open my shop</Button>}>
         Ideas start once you have products and buyers.
       </EmptyState>
     );

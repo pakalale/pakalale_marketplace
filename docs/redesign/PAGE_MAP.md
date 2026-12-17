@@ -142,20 +142,20 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 
 | Screen | What it shows | Size | Route and file today | Notes |
 |---|---|---|---|---|
-| `Signin-phone` | Sign in | phone | `/login` | Sign in with phone or email: phone login is new (backend, ask first). |
-| `Signin-error-phone` | Sign in · wrong password | phone | `/login` error | Lockout after 5 tries is new (backend). |
-| `Forgot-phone` | Forgot password | phone | `/forgot-password` (static, not wired to any API) | Password reset backend is missing although `AuthTokenPurpose.PasswordReset` exists. |
-| `Reset-phone` | Reset password · code and new password | phone | new | Code + new password. |
-| `Signin-desktop` | Sign in | desktop | `/login` |  |
-| `Signup-choose-phone` | Sign up · buy or sell | phone | `/signup` | Buy or sell first. |
-| `Signup-buyer-phone` | Sign up · buyer details | phone | `/signup` | Email-first today; design is phone-first. |
-| `Signup-code-phone` | Sign up · phone code | phone | new | SMS 6-digit code needs an SMS provider (backend + decision). |
-| `Signup-desktop` | Sign up · buyer | desktop | `/signup` |  |
-| `Shopup-about-phone` | Open a shop · 1 your shop | phone | shop fields inside `/signup` |  |
-| `Shopup-location-phone` | Open a shop · 2 location | phone | new (map pin; Leaflet exists) |  |
-| `Shopup-payments-phone` | Open a shop · 3 payments | phone | new | Mobile money numbers per shop (backend). |
-| `Shopup-done-phone` | Open a shop · done | phone | new |  |
-| `Shopup-desktop` | Open a shop · location | desktop | new |  |
+| `Signin-phone` | Sign in | phone | `/login` | Built in 6a with email (phone waits for SMS, B22). |
+| `Signin-error-phone` | Sign in · wrong password | phone | `/login` error | Built in 6a; no lockout (Davy). |
+| `Forgot-phone` | Forgot password | phone | `/forgot-password` + `api/auth/password-reset` | Built in 6a: link by email. |
+| `Reset-phone` | Reset password · new password | phone | `/reset-password?token=` | Built in 6a (link, not a code). |
+| `Signin-desktop` | Sign in | desktop | `/login` | Built in 6a. |
+| `Signup-choose-phone` | Sign up · buy or sell | phone | `/signup` | Built in 6a. |
+| `Signup-buyer-phone` | Sign up · buyer details | phone | `/signup` | Built in 6a with email; no Terms box until Phase 7. |
+| `Signup-code-phone` | Sign up · phone code | phone | not built | Waits for an SMS provider (B22). |
+| `Signup-desktop` | Sign up · buyer | desktop | `/signup` | Built in 6a. |
+| `Shopup-about-phone` | Open a shop · 1 your shop | phone | `/shop/open` | Built in 6a. |
+| `Shopup-location-phone` | Open a shop · 2 location | phone | `/shop/open` | Built in 6a (OpenStreetMap tiles). |
+| `Shopup-payments-phone` | Open a shop · 3 payments | phone | `/shop/open` | Built in 6a: `shop_payment_methods`. |
+| `Shopup-done-phone` | Open a shop · done | phone | `/shop/open` | Built in 6a. |
+| `Shopup-desktop` | Open a shop · location | desktop | `/shop/open` | Built in 6a. |
 | `Account-phone` | Account | phone | new hub (today `/customer/settings`, `dashboard/AccountSidebar`) |  |
 | `Profile-edit-phone` | Edit profile | phone | `/customer/settings` |  |
 | `Alerts-phone` | Notification settings | phone | `pwa/PushSettings` inside settings | Per-kind push/SMS/email switches are new (backend). |

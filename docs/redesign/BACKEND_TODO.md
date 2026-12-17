@@ -29,7 +29,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B19 | Special opening days (holidays) | 6 | Schema (`hours` JSON shape) | — | tables ready |
 | B20 | Shop location loads into settings and is required | 6 | API/front end | High | to do |
 | B21 | Working password reset (the page exists, nothing behind it; `AuthTokenPurpose.PasswordReset` already exists) | 6 | API, Ask (sign-in) | Medium | to do |
-| B22 | Phone-first sign-up and sign-in with 6-digit SMS codes, call fallback, lockout after 5 tries | 6 | Schema, Ext (SMS provider), Ask | High | tables ready |
+| B22 | Phone-first sign-up and sign-in with 6-digit SMS codes, call fallback, lockout after 5 tries | 6 | Schema, Ext (SMS provider), Ask | High | tables ready; 6a kept email (Davy: phone later, no lockout); password reset by email link done in 6a |
 | B23 | Change password, devices list with sign out, download my data | 6 | Schema (sessions/devices), API, Ask | Medium | tables ready |
 | B24 | Delete account with 30 days to undo; blocked while an order is open | 6 | Schema, job, Ask | Medium | tables ready |
 | B25 | Notification settings per kind (push, SMS, email) | 6 | Schema, API | — | tables ready |

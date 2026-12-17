@@ -23,8 +23,12 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5c Shop orders | redesign-05c-orders | #22 | merged |
 | 5d My shop and analytics | redesign-05d-my-shop | #23 | merged |
 | 5e Sales book and smart products | redesign-05e-sales | #24 | merged |
-| 5f Shop setup and verification | redesign-05f-setup | #25 | in review |
-| 6 Accounts and settings | redesign-06-accounts | | to do |
+| 5f Shop setup and verification | redesign-05f-setup | #25 | merged |
+| 6a Sign in, sign up, reset password, open a shop | redesign-06a-sign-in | #26 | in review |
+| 6b Open a shop | (built in 6a) | | folded into 6a |
+| 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | | to do |
+| 6d Shop settings | redesign-06d-shop-settings | | to do |
+| 6e Public profile | redesign-06e-profile | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
@@ -359,6 +363,31 @@ Not carried over (Davy to confirm):
 - The old documents (business licence, tax certificate, national ID scan) are no longer asked for. Shops verified with them stay verified, and admins can still open them.
 - Photos not yet sent are kept per shop on the server, not per device.
 - Deleting papers 90 days after a decision is still B34 (a scheduled job).
+
+### 6a Sign in, sign up, reset password and open a shop
+No migration. Decided by Davy (16 Dec): email now and phone later (no SMS provider yet), password reset by an email link, no lockout. Opening a shop came into this part because a seller's sign-up ends there: until now the only way to create a shop was inside sign-up.
+
+- [x] Sign in `/login`: Welcome back, email and password with show/hide, Forgot password?, Continue with Google, Create an account. Wrong details say so above the form and on the password; an unconfirmed email offers the link again. The close button goes back to the last store page. Signed-in people are sent on to their own pages
+- [x] Desktop sign-in and sign-up: the blue panel on the left ("Your market's shops in one feed", pickup paid at the shop, ask the shop), the form on the right
+- [x] Sign up `/signup`: on phones "How will you use Pakalale?" (I want to buy / I want to sell), then Your details; on desktop one form with a buy/sell switch. Your name (one field), email, phone (optional), password, and for buyers Nearest market (optional, saved so Near me shows that market first). Google stays for buyers (it makes buyer accounts). An email already in use offers Sign in instead. "Sell on Pakalale" links (`?as=shop`) go straight to the seller form
+- [x] Check your email after sign-up when confirmation is on; the link signs the person in and sends a seller on to open the shop. The confirmation page has the new look
+- [x] Forgot password `/forgot-password` (new backend: it was a static page before): enter the email, get a link that works for 1 hour and once; same answer whether or not the email has an account; limited to 5 tries per 15 minutes. When the server can't send email it says so instead of pretending
+- [x] Set a new password `/reset-password` (new): checks the link first (expired links say so and offer a new one), password with a Weak / Okay / Strong guide. Saving signs the person in here and out everywhere else; it also counts the email as confirmed
+- [x] Open your shop `/shop/open` (new): 1 your shop (logo, name, what you sell from the category list, up to 3, about), 2 location (market, stall number, a pin by moving the map or Use my location, how to find you), 3 payments (cash, Airtel Money, MTN MoMo, Zamtel Kwacha with the number buyers pay to and the name on it). Then "{shop} is open" with Add 3 products, Verify your shop and Make your first post. The steps are kept on the device until the shop opens; desktop has the steps on the left and Save and finish later. Every "Open your shop" button in the shop pages now opens it (they pointed at Shop settings, which couldn't create a shop)
+- [x] Maps: the map tiles we used (CARTO) now need an API key and showed "API KEY REQUIRED" on the Markets map and the pickup map. Those maps and the new pin use OpenStreetMap's tiles, as the delivery map already did
+- [x] Tested on the shared database with example.com test accounts and a local mail catcher (no real email sent): sign-up (buyer and seller, with and without email confirmation), wrong password, email in use, reset link (sent, expired, used twice, old sessions signed out, old password refused), open a shop (each wrong input refused, map pin placed, shop and payment rows saved, a second shop refused). Test accounts and the test shop were deleted afterwards
+
+Not carried over (Davy to confirm):
+- Phone sign-in and sign-up, the SMS code screen (`Signup-code`), "get a call instead", and "After 2 more tries we'll send you a code": wait for an SMS provider (B22), as decided.
+- The reset is a link by email, not a 6-digit code, and there is no lockout, as decided.
+- "I agree to the Terms and the Privacy notice": there are no Terms or Privacy pages yet (Phase 7), so the box waits for them.
+- Desktop panel: "Lusaka's markets in one feed" and the named markets became "Your market's shops in one feed" and "the markets near you"; the slide dots are not built (one panel only).
+- "Open on Sundays" on the payments step: opening hours are set from Finish setting up.
+- The done screen's "Shops with photos and prices get …" and "Takes 2 working days" lines: replaced with plain next steps.
+- Confirm password, first and last name boxes, province and cluster pickers, a required shop description and typed-in categories from the old sign-up: one name, the eye button, one market list, an optional About, the category list.
+- A buyer account can't open a shop (the page says so). Needs a decision: let buyers become sellers with the same account?
+- "How to find you" is kept with the stall number in the shop's address ("Stall 41 · Second row from the main gate").
+- OpenStreetMap's free tiles are fine for light use; a busy site should move to a keyed map provider later.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

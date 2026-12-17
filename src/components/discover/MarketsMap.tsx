@@ -32,8 +32,8 @@ export default function MarketsMap({ points, onOpen, className }: { points: MapP
   const centre = points[0] ?? { lat: -15.4167, lng: 28.2833 };
   return (
     <MapContainer center={[centre.lat, centre.lng]} zoom={13} scrollWheelZoom={false} className={className} style={{ height: "100%", width: "100%" }}>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <Fit points={points} />
       {points.map((p) => (
         <CircleMarker

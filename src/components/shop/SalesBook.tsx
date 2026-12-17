@@ -474,7 +474,7 @@ export function SalesBook() {
         </header>
         <ShopDesktopBar shop={shop} />
         <ShellColumns className="lg:pt-6">
-          <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/settings">Set up my shop</Button>}>
+          <EmptyState icon={Icons.shop} title="Open your shop" action={<Button variant="primary" href="/shop/open">Open my shop</Button>}>
             Your sales book starts with your first sale.
           </EmptyState>
         </ShellColumns>

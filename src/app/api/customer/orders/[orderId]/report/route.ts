@@ -83,7 +83,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         type: "system",
         title: "New order report",
         message: `Order #${shortId} at ${order.shop.name} was reported.`,
-        actionUrl: "/admin",
+        actionUrl: `/admin/reports?id=${report.id}`,
         relatedId: report.id,
         pushMessage: false,
       }),

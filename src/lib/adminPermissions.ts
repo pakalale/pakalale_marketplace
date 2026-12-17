@@ -18,7 +18,9 @@ export type AdminPermission =
   | "revenue:read"
   | "revenue:write"
   | "logs:read"
-  | "notifications:read";
+  | "notifications:read"
+  | "reports:read"
+  | "reports:write";
 
 export const ADMIN_ROLE_LABELS: Record<AdminSubRole, string> = {
   super_admin: "Super Administrator",
@@ -43,6 +45,8 @@ const ROLE_PERMISSIONS: Record<AdminSubRole, AdminPermission[]> = {
     "revenue:write",
     "logs:read",
     "notifications:read",
+    "reports:read",
+    "reports:write",
   ],
   finance_admin: [
     "dashboard:read",
@@ -63,6 +67,7 @@ const ROLE_PERMISSIONS: Record<AdminSubRole, AdminPermission[]> = {
     "users:read",
     "logs:read",
     "notifications:read",
+    "reports:read",
   ],
   support_admin: [
     "dashboard:read",
@@ -73,6 +78,8 @@ const ROLE_PERMISSIONS: Record<AdminSubRole, AdminPermission[]> = {
     "locations:read",
     "logs:read",
     "notifications:read",
+    "reports:read",
+    "reports:write",
   ],
 };
 

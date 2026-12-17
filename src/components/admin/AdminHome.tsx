@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ElementType } from "rea
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { ChevronRight, Download, Flag, Phone, Scale, Search } from "lucide-react";
+import { ChevronRight, Download, Flag, Phone, Search } from "lucide-react";
 import { Avatar, Banner, Button, Chip, ChipRow, Dialog, EmptyState, ListRowSkeleton, SearchField, Skeleton, StatusPill, TextArea } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { useAuthStore } from "@/store/authStore";
@@ -219,10 +219,9 @@ export function AdminDashboard() {
         </div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <QueueCard icon={Icons.verified} tone="warning" title="Shops to verify" count={q!.verify.count} note={q!.verify.oldestSince ? `Oldest waiting ${since(q!.verify.oldestSince)}` : "None waiting"} href="/admin/verify" />
-            <QueueCard icon={Flag} tone="danger" title="Reports" count={q!.reports.count} note={q!.reports.urgent ? `${q!.reports.urgent} marked urgent` : "Open"} />
-            <QueueCard icon={Scale} tone="warning" title="Disputes" count={q!.disputes.count} note={q!.disputes.dueToday ? `${q!.disputes.dueToday} reply due today` : "Open"} />
+            <QueueCard icon={Flag} tone="danger" title="Reports" count={q!.reports.count} note={q!.reports.urgent ? `${q!.reports.urgent} marked urgent` : "Open"} href="/admin/reports" />
             <QueueCard icon={Icons.time} tone="warning" title="Orders with no reply" count={q!.noReply.count} note={q!.noReply.oldestMinutes != null ? `Oldest ${waited(q!.noReply.oldestMinutes)}` : "Over 30 minutes"} href="/admin/orders?filter=no_reply" />
           </div>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -318,7 +317,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "ready", label: "Ready" },
   { key: "collected", label: "Collected" },
   { key: "cancelled", label: "Cancelled" },
-  { key: "disputes", label: "Disputes" },
 ];
 
 function StatusCell({ row }: { row: Row }) {
@@ -427,7 +425,7 @@ export function AdminOrders() {
           {FILTERS.map((f) => (
             <Chip key={f.key} selected={filter === f.key} onClick={() => setFilter(f.key)}>
               {f.label}
-              {data && f.key !== "all" && (f.key === "no_reply" || f.key === "disputes") ? ` (${data.counts[f.key]})` : ""}
+              {data && f.key === "no_reply" ? ` (${data.counts[f.key]})` : ""}
             </Chip>
           ))}
         </ChipRow>

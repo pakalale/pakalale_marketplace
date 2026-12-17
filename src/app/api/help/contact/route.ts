@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       type: "system",
       title: "New message to Pakalale Help",
       message: order ? `About order ${shortOrderId(order.id)} at ${order.shop.name}.` : "From the Contact us form.",
-      actionUrl: "/admin",
+      actionUrl: `/admin/reports?id=${report.id}`,
       relatedId: report.id,
       pushMessage: false,
     });

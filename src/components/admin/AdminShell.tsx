@@ -1,404 +1,233 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ElementType } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Activity, BarChart3, Bell, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
+import { AppShell, BottomSheet, CountBadge, IconButton, Sidebar, type SidebarGroup } from "@/components/pk";
+import { Icons } from "@/components/icons";
+import Logo from "@/components/brand/Logo";
 import { useAuthStore } from "@/store/authStore";
 import { useGlobalSocket } from "@/hooks/useGlobalSocket";
-import {
-  LayoutDashboard,
-  Store,
-  Users,
-  Receipt,
-  MapPin,
-  TrendingUp,
-  ScrollText,
-  LogOut,
-  Shield,
-  Menu,
-  Bell,
-  AlertTriangle,
-  Activity,
-  CheckCircle2,
-  RefreshCw,
-  X,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import BrandLogo from "@/components/BrandLogo";
 import { ADMIN_ROLE_LABELS, hasAdminPermission, type AdminPermission } from "@/lib/adminPermissions";
-import { formatTimeAgo } from "@/lib/formatTime";
+import { cn } from "@/lib/utils";
 
-interface NavItem {
-  id: string;
+interface AdminNavItem {
+  key: string;
   label: string;
-  icon: React.ElementType;
   href: string;
+  icon: ElementType;
   permission: AdminPermission;
+  count?: "verify" | "noReply" | "alerts";
+  match?: string[];
 }
 
-const navItems: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/admin", permission: "dashboard:read" },
-  { id: "transactions", label: "Transactions", icon: Receipt, href: "/admin/transactions", permission: "transactions:read" },
-  { id: "shops", label: "Shop Verification", icon: Store, href: "/admin/shops", permission: "shops:read" },
-  { id: "users", label: "Users", icon: Users, href: "/admin/users", permission: "users:read" },
-  { id: "locations", label: "Locations", icon: MapPin, href: "/admin/locations", permission: "locations:read" },
-  { id: "revenue", label: "Revenue", icon: TrendingUp, href: "/admin/revenue", permission: "revenue:read" },
-  { id: "opportunities", label: "Missed Opportunities", icon: Activity, href: "/admin/opportunities", permission: "dashboard:read" },
-  { id: "logs", label: "Activity Logs", icon: ScrollText, href: "/admin/logs", permission: "logs:read" },
-  { id: "notifications", label: "Notifications", icon: Bell, href: "/admin/notifications", permission: "notifications:read" },
+/**
+ * The admin area's sections. Only pages that exist are listed; the design's
+ * Reports, Disputes, Moderation, Categories, Deals, Broadcasts, Content, Team
+ * and Settings join as Phase 8 builds them.
+ */
+const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
+  { items: [{ key: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, permission: "dashboard:read" }] },
+  {
+    heading: "Queues",
+    items: [
+      { key: "verify", label: "Verification", href: "/admin/shops", icon: Icons.verified, permission: "shops:read", count: "verify" },
+      { key: "noreply", label: "No reply", href: "/admin/orders?filter=no_reply", icon: Icons.time, permission: "transactions:read", count: "noReply" },
+    ],
+  },
+  {
+    heading: "Manage",
+    items: [
+      { key: "users", label: "Users", href: "/admin/users", icon: Icons.users, permission: "users:read" },
+      { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, permission: "transactions:read" },
+      { key: "markets", label: "Markets", href: "/admin/locations", icon: Icons.markets, permission: "locations:read" },
+    ],
+  },
+  {
+    heading: "Insight",
+    items: [
+      { key: "analytics", label: "Analytics", href: "/admin/analytics", icon: BarChart3, permission: "dashboard:read" },
+      { key: "revenue", label: "Revenue", href: "/admin/revenue", icon: TrendingUp, permission: "revenue:read" },
+      { key: "transactions", label: "Transactions", href: "/admin/transactions", icon: Receipt, permission: "transactions:read" },
+      { key: "missed", label: "Missed searches", href: "/admin/opportunities", icon: Activity, permission: "dashboard:read" },
+    ],
+  },
+  {
+    heading: "Admin",
+    items: [
+      { key: "alerts", label: "Alerts", href: "/admin/notifications", icon: Bell, permission: "notifications:read", count: "alerts" },
+      { key: "logs", label: "Audit log", href: "/admin/logs", icon: ScrollText, permission: "logs:read" },
+    ],
+  },
 ];
 
-interface AdminAlert {
-  id: string;
-  kind: string;
-  title: string;
-  message: string;
-  href: string;
-  severity: "warning" | "error" | "info";
-  timestamp: string;
+type Counts = { verify: number; noReply: number; alerts: number };
+
+function clockNow() {
+  return new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lusaka" }).replace(",", "");
 }
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, hasCheckedSession, validateSession, login, logout } = useAuthStore();
   useGlobalSocket(user?.id);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/admin";
   const router = useRouter();
-  const hasRunValidation = useRef(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [alerts, setAlerts] = useState<AdminAlert[]>([]);
-  const [alertCount, setAlertCount] = useState(0);
-  const [alertError, setAlertError] = useState(false);
+  const ran = useRef(false);
+  const [counts, setCounts] = useState<Counts>({ verify: 0, noReply: 0, alerts: 0 });
+  const [more, setMore] = useState(false);
+  // Only the browser knows the time to show; the server render is the loading screen.
+  const [now, setNow] = useState<string | null>(() => (typeof window === "undefined" ? null : clockNow()));
 
-  const refreshAdminAlerts = useCallback(async () => {
-    try {
-      const response = await fetch("/api/admin/notifications");
-      if (!response.ok) throw new Error("Failed to load admin alerts");
-      const data = await response.json();
-      setAlerts(data.alerts || []);
-      setAlertCount(data.count || 0);
-      setAlertError(false);
-    } catch {
-      setAlertError(true);
-    }
-  }, []);
-
+  // Restore the session from the cookie when nothing is saved in this browser.
   useEffect(() => {
-    if (hasRunValidation.current) return;
-    hasRunValidation.current = true;
-
-    async function syncSession() {
+    if (ran.current) return;
+    ran.current = true;
+    void (async () => {
       const ok = await validateSession();
-      if (!ok) {
-        const res = await fetch("/api/auth/me").catch(() => null);
-        if (res?.ok) {
-          const data = await res.json();
-          if (data.user) {
-            login(data.user);
-          }
-        }
+      if (ok) return;
+      const res = await fetch("/api/auth/me").catch(() => null);
+      if (res?.ok) {
+        const data = await res.json();
+        if (data.user) login(data.user);
       }
-    }
-
-    syncSession();
+    })();
   }, [login, validateSession]);
 
   useEffect(() => {
     if (hasCheckedSession && !isAuthenticated) {
       sessionStorage.setItem("redirectAfterLogin", pathname);
       router.replace("/login");
-    }
-  }, [hasCheckedSession, isAuthenticated, pathname, router]);
-
-  useEffect(() => {
-    if (hasCheckedSession && isAuthenticated && user && user.role !== "admin") {
+    } else if (hasCheckedSession && user && user.role !== "admin") {
       router.replace(user.role === "shop_owner" ? "/shop" : "/customer");
     }
-  }, [hasCheckedSession, isAuthenticated, user, router]);
+  }, [hasCheckedSession, isAuthenticated, user, pathname, router]);
 
+  const role = user?.adminRole || "super_admin";
   useEffect(() => {
-    if (
-      !isAuthenticated ||
-      user?.role !== "admin" ||
-      !hasAdminPermission(user.adminRole, "notifications:read")
-    ) return;
-
-    const refresh = () => void refreshAdminAlerts();
-    refresh();
-    window.addEventListener("admin-alerts-refresh", refresh);
-    const interval = window.setInterval(refresh, notifOpen ? 15_000 : 60_000);
+    if (!isAuthenticated || user?.role !== "admin") return;
+    const load = () =>
+      Promise.all([
+        hasAdminPermission(role, "dashboard:read") ? fetch("/api/admin/dashboard").then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
+        hasAdminPermission(role, "notifications:read") ? fetch("/api/admin/notifications").then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
+      ]).then(([dash, alerts]) => {
+        setCounts({ verify: dash?.queues?.verify?.count ?? 0, noReply: dash?.queues?.noReply?.count ?? 0, alerts: alerts?.count ?? 0 });
+        setNow(clockNow());
+      });
+    void load();
+    const tick = () => void load();
+    // Pages that change a queue (verifying a shop, cancelling an order) ask for fresh counts.
+    window.addEventListener("admin-alerts-refresh", tick);
+    const interval = window.setInterval(tick, 60_000);
     return () => {
-      window.removeEventListener("admin-alerts-refresh", refresh);
+      window.removeEventListener("admin-alerts-refresh", tick);
       window.clearInterval(interval);
     };
-  }, [isAuthenticated, user?.role, user?.adminRole, pathname, notifOpen, refreshAdminAlerts]);
+  }, [isAuthenticated, user?.role, role]);
 
-  if (!hasCheckedSession) {
+  if (!hasCheckedSession || !isAuthenticated || !user || user.role !== "admin") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <Shield className="h-8 w-8 animate-pulse text-brand mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">Loading admin panel...</p>
-        </div>
+      <div className="flex min-h-dvh items-center justify-center bg-bg" aria-busy="true" aria-label="Loading admin">
+        <Logo height={32} />
       </div>
     );
   }
 
-  if (!isAuthenticated || !user || user.role !== "admin") {
-    return null;
-  }
+  const groups: SidebarGroup[] = GROUPS.map((g) => ({
+    heading: g.heading,
+    items: g.items
+      .filter((i) => hasAdminPermission(role, i.permission))
+      .map((i) => ({ key: i.key, label: i.label, href: i.href, icon: i.icon, match: i.match, count: i.count ? counts[i.count] : undefined })),
+  })).filter((g) => g.items.length > 0);
+  const name = `${user.firstName} ${user.lastName ?? ""}`.trim();
 
-  const adminRole = user.adminRole || "super_admin";
-  const visibleNavItems = navItems.filter((item) =>
-    hasAdminPermission(adminRole, item.permission)
-  );
-
-  const isActive = (href: string) => {
-    if (href === "/admin") return pathname === "/admin";
-    return pathname.startsWith(href);
+  const signOut = () => {
+    logout();
+    router.replace("/");
   };
 
+  const bottom = [
+    { key: "home", label: "Home", href: "/admin", icon: LayoutDashboard },
+    { key: "verify", label: "Verify", href: "/admin/shops", icon: Icons.verified, count: counts.verify },
+    { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, count: counts.noReply },
+    { key: "alerts", label: "Alerts", href: "/admin/notifications", icon: Bell, count: counts.alerts },
+  ];
+  const isOn = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href.split("?")[0] || pathname.startsWith(href.split("?")[0] + "/"));
+
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex sticky top-0 h-screen w-64 bg-card border-r border-border flex-col shrink-0">
-        <div className="p-4 border-b border-border flex flex-col items-start gap-2 shrink-0">
-          <Link href="/" aria-label="Pakalale Market home" className="inline-flex items-center">
-            <BrandLogo height={36} priority />
+    <AppShell
+      sidebar={<Sidebar groups={groups} homeHref="/admin" user={{ name, subtitle: ADMIN_ROLE_LABELS[role] ?? "Administrator", avatar: user.avatar }} />}
+      topBar={
+        <header className="pk-topbar pk-shell-mobile-only">
+          <Link href="/admin" aria-label="Admin home" className="flex flex-none items-center gap-2">
+            <Logo height={28} />
+            <span className="rounded-full bg-[#002583] px-2 py-0.5 text-caption font-semibold text-white">Admin</span>
           </Link>
-          <div>
-            <h1 className="text-sm font-bold leading-tight">Admin Console</h1>
-            <p className="text-[10px] text-muted-foreground">
-              {ADMIN_ROLE_LABELS[adminRole] || "Administrator"}
-            </p>
-          </div>
-        </div>
-
-        <nav className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1">
-          {visibleNavItems.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                isActive(item.href)
-                  ? "bg-primary/10 text-brand"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              )}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="shrink-0 p-3 border-t border-border bg-card">
-          <div className="flex items-center gap-2 px-3 py-2 mb-2">
-            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-brand shrink-0">
-              {user.firstName?.charAt(0)}
-              {user.lastName?.charAt(0)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium truncate">
-                {user.firstName} {user.lastName}
-              </p>
-              <p className="text-[10px] text-muted-foreground truncate">{user.email}</p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start text-muted-foreground"
-            onClick={() => {
-              logout();
-              router.push("/");
-            }}
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Logout
-          </Button>
-        </div>
-      </aside>
-
-      {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar (Desktop alerts + Mobile header) */}
-        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border">
-          <div className="flex items-center justify-between px-4 h-14">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <BrandLogo height={28} />
-              <span className="text-sm font-bold">Admin</span>
-            </div>
-            <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground">
-              <Shield className="h-3.5 w-3.5 text-brand" />
-              <span>Pakalale Marketplace Administration</span>
-              <Badge variant="secondary" className="text-[10px]">
-                {ADMIN_ROLE_LABELS[adminRole]}
-              </Badge>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Admin notifications"
-                className="relative h-8 w-8"
-                onClick={() => setNotifOpen(true)}
-              >
-                <Bell className="h-4 w-4" />
-                {alertCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white">
-                    {alertCount > 99 ? "99+" : alertCount}
-                  </span>
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Open menu"
-                className="h-8 w-8 lg:hidden"
-                onClick={() => setSidebarOpen(true)}
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
+          <span className="flex-1" />
+          <IconButton icon={Bell} label="Alerts" href="/admin/notifications" dot={counts.alerts > 0} />
         </header>
-
-        {/* Mobile Sidebar */}
-        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-          <SheetContent side="left" className="h-full w-72 p-0 flex flex-col">
-            <SheetTitle className="shrink-0 px-4 py-4 border-b border-border text-left flex items-center gap-2.5">
-              <BrandLogo height={28} />
-              <span>Admin Panel</span>
-            </SheetTitle>
-            <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
-              {visibleNavItems.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                    isActive(item.href)
-                      ? "bg-primary/10 text-brand"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                  )}
-                >
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
+      }
+      desktopTopBar={
+        <header className="pk-topbar-desktop">
+          <span className="rounded-full bg-[#002583] px-2 py-0.5 text-caption font-semibold text-white">Admin</span>
+          <span className="flex-1" />
+          {now && <span className="text-body-sm text-ink-muted">{now}</span>}
+          <IconButton icon={Bell} label="Alerts" href="/admin/notifications" dot={counts.alerts > 0} />
+          <Link href="/" className="flex min-h-11 items-center gap-1.5 px-2 text-body font-semibold text-ink-brand">
+            <ExternalLink className="h-5 w-5" aria-hidden />
+            Open the app
+          </Link>
+          <IconButton icon={LogOut} label="Sign out" onClick={signOut} />
+        </header>
+      }
+      bottomNav={
+        <div className="pk-bottomnav-wrap">
+          <div className="pk-bottomnav-spacer" aria-hidden />
+          <nav className="pk-bottomnav" aria-label="Admin" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+            {bottom.map((item) => (
+              <Link key={item.key} href={item.href} className="pk-nav-item" aria-current={isOn(item.href) ? "page" : undefined}>
+                <span className="pk-nav-pill">
+                  <item.icon className="pk-ico" aria-hidden />
+                  {!!item.count && <CountBadge count={item.count} />}
+                </span>
+                <span>{item.label}</span>
+              </Link>
+            ))}
+            <button type="button" className="pk-nav-item" onClick={() => setMore(true)}>
+              <span className="pk-nav-pill">
+                <Menu className="pk-ico" aria-hidden />
+              </span>
+              <span>More</span>
+            </button>
+          </nav>
+        </div>
+      }
+    >
+      {children}
+      <BottomSheet open={more} onOpenChange={setMore} title="Admin">
+        <div className="flex flex-col gap-4 pb-4">
+          {groups.map((g, gi) => (
+            <div key={g.heading ?? gi} className="flex flex-col">
+              {g.heading && <p className="m-0 px-1 pb-1 text-caption font-semibold uppercase text-ink-muted">{g.heading}</p>}
+              {g.items.map((i) => (
+                <Link key={i.key} href={i.href} onClick={() => setMore(false)} className={cn("flex min-h-12 items-center gap-3 rounded-[var(--radius-md)] px-2 text-body", isOn(i.href) ? "bg-brand-soft font-semibold text-ink-brand" : "text-ink")}>
+                  <i.icon className="h-5 w-5" aria-hidden />
+                  <span className="flex-1">{i.label}</span>
+                  {!!i.count && <CountBadge count={i.count} />}
                 </Link>
               ))}
-            </nav>
-            <div className="shrink-0 border-t border-border p-3 bg-card">
-              <button
-                onClick={() => {
-                  logout();
-                  router.push("/");
-                  setSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-                Logout
-              </button>
             </div>
-          </SheetContent>
-        </Sheet>
-
-        {/* Notifications Drawer */}
-        <Sheet open={notifOpen} onOpenChange={setNotifOpen}>
-          <SheetContent side="right" showCloseButton={false} className="w-80 sm:w-96 p-0">
-            <SheetTitle className="px-4 py-3.5 border-b border-border flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <Bell className="h-4 w-4 text-brand" />
-                Admin Alerts ({alertCount})
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Refresh admin alerts"
-                  onClick={() => void refreshAdminAlerts()}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen(false)}
-                  className="p-1 rounded hover:bg-muted"
-                  aria-label="Close admin alerts"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </SheetTitle>
-            <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(100vh-4rem)]">
-              {alertError ? (
-                <div className="py-8 text-center text-muted-foreground">
-                  <p className="text-xs">Could not load admin alerts.</p>
-                  <Button size="sm" variant="outline" className="mt-3" onClick={() => void refreshAdminAlerts()}>
-                    Try again
-                  </Button>
-                </div>
-              ) : alerts.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground">
-                  <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-xs">No unresolved alerts right now.</p>
-                </div>
-              ) : (
-                alerts.map((alert) => (
-                  <button
-                    key={alert.id}
-                    type="button"
-                    onClick={() => {
-                      setNotifOpen(false);
-                      router.push(alert.href);
-                    }}
-                    className="w-full text-left p-3 rounded-lg border border-border bg-card hover:border-primary/40 transition-colors space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold flex items-center gap-1.5">
-                        <AlertTriangle
-                          className={cn(
-                            "h-3.5 w-3.5 shrink-0",
-                            alert.severity === "error"
-                              ? "text-destructive"
-                              : alert.severity === "warning"
-                              ? "text-orange-500"
-                              : "text-brand"
-                          )}
-                        />
-                        {alert.title}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {formatTimeAgo(alert.timestamp)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">{alert.message}</p>
-                  </button>
-                ))
-              )}
-              {alerts.length > 0 && (
-                <Link
-                  href="/admin/notifications"
-                  onClick={() => setNotifOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-center text-xs font-medium text-brand hover:bg-muted"
-                >
-                  View notification center
-                </Link>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
-
-        {/* Page Content */}
-        <main className="flex-1 overflow-auto">{children}</main>
-      </div>
-    </div>
+          ))}
+          <Link href="/" className="flex min-h-12 items-center gap-3 px-2 text-body text-ink">
+            <ExternalLink className="h-5 w-5" aria-hidden />
+            Open the app
+          </Link>
+          <button type="button" onClick={signOut} className="flex min-h-12 items-center gap-3 px-2 text-left text-body text-ink">
+            <LogOut className="h-5 w-5" aria-hidden />
+            Sign out
+          </button>
+        </div>
+      </BottomSheet>
+    </AppShell>
   );
 }

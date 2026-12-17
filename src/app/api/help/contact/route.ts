@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { createBulkNotifications } from "@/lib/notifications";
+import { shortOrderId } from "@/lib/format";
 
 /** What the Contact us form offers; the page has the words. */
 const CONTACT_TOPICS = ["order", "shop", "account", "selling", "other"] as const;
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     take: 15,
     select: { id: true, createdAt: true, shop: { select: { name: true } } },
   });
-  return NextResponse.json({ orders: orders.map((o) => ({ id: o.id, label: `#${o.id.slice(0, 6).toUpperCase()} · ${o.shop.name}` })) });
+  return NextResponse.json({ orders: orders.map((o) => ({ id: o.id, label: `${shortOrderId(o.id)} · ${o.shop.name}` })) });
 }
 
 /**
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     await createBulkNotifications(admins.map((a) => a.id).filter((id) => id !== user.id), {
       type: "system",
       title: "New message to Pakalale Help",
-      message: order ? `About order #${order.id.slice(0, 6).toUpperCase()} at ${order.shop.name}.` : "From the Contact us form.",
+      message: order ? `About order ${shortOrderId(order.id)} at ${order.shop.name}.` : "From the Contact us form.",
       actionUrl: "/admin",
       relatedId: report.id,
       pushMessage: false,

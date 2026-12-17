@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { UUID } from "@/lib/checkout";
 import { createBulkNotifications, createNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
+import { shortOrderId } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
 
 /** The reasons the Report a problem screen offers; the screen has the words. */
@@ -66,7 +67,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       select: { id: true, createdAt: true },
     });
 
-    const shortId = order.id.slice(0, 6).toUpperCase();
+    // The same number the buyer and shop see everywhere else (#D18026).
+    const shortId = shortOrderId(order.id).slice(1);
     const admins = await prisma.user.findMany({ where: { role: "Admin", status: "Active" }, select: { id: true } });
     await Promise.allSettled([
       createNotification({

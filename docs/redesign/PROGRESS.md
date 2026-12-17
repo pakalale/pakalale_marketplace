@@ -31,8 +31,12 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6e Public profile | redesign-06e-profile | #29 | merged |
 | 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | merged |
 | 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
-| 7c 404, error, offline, maintenance | redesign-07c-system | #32 | in review |
-| 8 Admin | redesign-08-admin | | to do |
+| 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
+| 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | in review |
+| 8b Verification, shops, users | redesign-08b-admin-shops | | to do |
+| 8c Reports, contact, disputes, moderation | redesign-08c-admin-reports | | to do |
+| 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
+| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
@@ -496,6 +500,29 @@ Not carried over (Davy to confirm):
 - The offline design's cached feed after a reload: the service worker deliberately never stores API answers (prices and stock must be fresh, and a shared phone mustn't show the last person's data). The feed already on screen stays readable while offline; a reload shows the offline page.
 - Maintenance: "Shops can still hand over orders with the pickup code" (the screens are paused, so they can't) and the Facebook link (no page address yet).
 - Unknown product and shop addresses keep their own "not found" screens inside the page (status 200), as before.
+
+## Phase 8: Admin
+Split into 8a–8e (table above). Decided by Davy (17 Dec): keep the hidden sign-in address, no 2-step code for now, keep today's four admin roles.
+
+### 8a Admin frame, sign-in, dashboard, orders
+No migration.
+
+- [x] Admin frame: the app's sidebar on desktop (Dashboard; Queues: Verification, No reply; Manage: Users, Orders, Markets; Insight: Analytics, Revenue, Transactions, Missed searches; Admin: Alerts, Audit log), each admin seeing only what their role allows, with live counts on Verification, No reply and Alerts. Top bar with the time, alerts, Open the app and Sign out. Phones: Home, Verify, Orders, Alerts and More (everything else in a sheet). Only pages that exist are listed; the rest join in 8b–8e
+- [x] Sign-in (still at the hidden address): the design's card, "Changes you make here are recorded". Same sign-in as before
+- [x] Dashboard `/admin` (new): four queues (shops to verify with the oldest wait, reports and urgent ones, disputes and replies due today, orders with no reply after 30 minutes), today's orders and value against yesterday at the same time, new shops this week, buyers who ordered in the last 7 days, orders per day for 14 days (with View as table), latest activity (shops opened, photos sent, reports, messages, disputes) and Markets today with a total row. Every number is counted from the database
+- [x] Orders `/admin/orders` (new): All, No reply after 30 minutes (correction 1), Awaiting shop, Ready, Collected, Cancelled, Disputes, with counts that match the rows (correction 2); search by order number, buyer or shop; Export to CSV (formula cells defused). Orders with no reply have Call shop (the number is fetched when tapped and the look is written to the audit log) and Cancel (with a reason shown to the buyer and the shop; stock goes back; logged)
+- [x] The old dashboard (online users, revenue and registration charts, top shops, popular products) moved unchanged to Analytics `/admin/analytics` until 8e
+- [x] Fixed on the way: order numbers. The app shows the last 6 characters of an order's id (#B2CD9D), but the order report notifications (3b) and the Contact form (7b) used the first 6, so the shop and admins saw a number the buyer never sees. All now use the same number, and admin search finds an order by it (or its start)
+- [x] Checked: signed-out and non-admin requests to the new admin routes refused (401/403), a buyer opening /admin is sent to their own area, sign-in at 390 and 1440 in light and dark; the dashboard (4.7s on the shared database) and every Orders filter run straight against the database, counts matching rows
+
+Found while testing: 6 orders on the shared database have waited up to 6 days with no reply. They were placed before the 1-hour rule (3b) and have no confirm-by time, so they never cancel themselves. The No reply queue shows them; an admin can cancel them there.
+
+Not carried over (Davy to confirm):
+- The 2-step code screen and its note on the sign-in page, as decided.
+- The top bar's search across shops, users, orders and phone numbers: Orders has its own search; the others come with their pages (8b).
+- "Active buyers": counted as buyers who placed an order in the last 7 days, since activity isn't stored per day.
+- Reports and Disputes cards don't open a page yet (8c).
+- Screens behind admin sign-in weren't screenshotted here: a test admin session can't be created from this machine. Please look at the dashboard and Orders on the preview.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

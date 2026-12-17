@@ -29,7 +29,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | merged |
 | 6d Shop settings | redesign-06d-shop-settings | #28 | merged |
 | 6e Public profile | redesign-06e-profile | #29 | merged |
-| 7a Sell on Pakalale, How it works | redesign-07a-info | | in review |
+| 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | in review |
 | 7b Help, contact and legal pages | redesign-07b-help | | to do |
 | 7c 404, error, offline, maintenance | redesign-07c-system | | to do |
 | 8 Admin | redesign-08-admin | | to do |

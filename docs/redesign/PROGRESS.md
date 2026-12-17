@@ -34,7 +34,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
 | 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
 | 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
-| 8c Reports and contact messages | redesign-08c-admin-reports | | in review |
+| 8c Reports and contact messages | redesign-08c-admin-reports | #35 | in review |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |

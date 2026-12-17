@@ -185,12 +185,12 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Help-desktop` | Help centre · article | desktop | `/help`, `/help/[slug]` | Built in 7b. |
 | `Legal-phone` | Legal pages · returns | phone | `/legal/[slug]` | Built in 7b; undecided text marked. |
 | `Legal-desktop` | Legal pages · returns | desktop | `/legal/[slug]` | Built in 7b. |
-| `Notfound-phone` | Page not found (404) | phone | new `app/not-found.tsx` |  |
-| `Error-phone` | Something went wrong | phone | new `app/error.tsx` | Short error code to quote. |
-| `Offline-phone` | Offline (cached feed) | phone | `public/offline.html` + `public/sw.js` | Cached feed needs SW caching of feed/orders. |
-| `Maintenance-phone` | Maintenance | phone | new | Maintenance switch (backend). |
-| `Notfound-desktop` | Page not found (404) | desktop | new |  |
-| `Maintenance-desktop` | Maintenance | desktop | new |  |
+| `Notfound-phone` | Page not found (404) | phone | `src/app/not-found.tsx` | Built in 7c. |
+| `Error-phone` | Something went wrong | phone | `src/app/error.tsx`, `global-error.tsx` | Built in 7c. |
+| `Offline-phone` | Offline (cached feed) | phone | offline bar in AppFrame + `public/offline.html` | Built in 7c; no cached feed after reload. |
+| `Maintenance-phone` | Maintenance | phone | `MAINTENANCE_MODE=1` (root layout) | Built in 7c. |
+| `Notfound-desktop` | Page not found (404) | desktop | `src/app/not-found.tsx` | Built in 7c. |
+| `Maintenance-desktop` | Maintenance | desktop | `MAINTENANCE_MODE=1` (root layout) | Built in 7c. |
 
 ### 7-admin Admin (24 screens)
 

@@ -12,6 +12,12 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { IconProvider } from "@/components/icons/IconProvider";
 import { installCaptureScript } from "@/lib/installPrompt";
 import { themeInitScript } from "@/lib/theme";
+import { MaintenanceView } from "@/components/system/SystemStates";
+
+// Set MAINTENANCE_MODE=1 (and optionally MAINTENANCE_UNTIL="06:00 on Sunday 15 Dec")
+// in Vercel and redeploy: every page shows the maintenance screen. API routes keep running.
+const MAINTENANCE = process.env.MAINTENANCE_MODE === "1";
+const MAINTENANCE_UNTIL = process.env.MAINTENANCE_UNTIL?.trim() || null;
 
 // Inter is self-hosted from the design system (400, 500, 600, 700), so pages
 // don't wait on Google Fonts over mobile data.
@@ -68,7 +74,7 @@ export default function RootLayout({
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
           <ServiceWorkerRegister />
-          {children}
+          {MAINTENANCE ? <MaintenanceView until={MAINTENANCE_UNTIL} /> : children}
           <InstallPrompt />
           <PushPrompt />
           <Toaster

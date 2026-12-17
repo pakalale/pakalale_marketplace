@@ -30,8 +30,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6d Shop settings | redesign-06d-shop-settings | #28 | merged |
 | 6e Public profile | redesign-06e-profile | #29 | merged |
 | 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | merged |
-| 7b Help, contact and legal pages | redesign-07b-help | #31 | in review |
-| 7c 404, error, offline, maintenance | redesign-07c-system | | to do |
+| 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
+| 7c 404, error, offline, maintenance | redesign-07c-system | | in review |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
@@ -482,6 +482,20 @@ Not carried over (Davy to confirm):
 - An unknown policy address shows the not-found page but answers 200 (Next.js streaming); 7c's 404 page covers the look.
 
 **Needs from Davy before launch:** support phone / WhatsApp / email and hours; Returns, Terms and Privacy text; a read of the 13 help articles.
+
+### 7c 404, something went wrong, offline, maintenance
+No migration.
+
+- [x] Page not found: every unknown address, help article and policy now answers a real 404 with "We can't find that page", Go to the home feed and Search Pakalale
+- [x] Something went wrong (new `error.tsx` and `global-error.tsx`): Try again, Contact help, and the error code when the server has one (Next.js's digest, which is in the server log next to the real error). It keeps the person's light or dark theme
+- [x] Offline: a bar at the top of the app while the phone has no connection ("You're offline. Showing what you saw last." with Retry, which doesn't reload while still offline). Opening a page with no connection shows the offline page, now in the new look and following the phone's light or dark setting (service worker cache v2)
+- [x] Maintenance: set `MAINTENANCE_MODE=1` (and optionally `MAINTENANCE_UNTIL`, for example "06:00 on Sunday 15 Dec") in Vercel and redeploy; every page shows "We're making Pakalale better" with Check again. API routes keep running
+- [x] Checked at 320, 390, 768 and 1440, light and dark; offline tested by cutting the connection mid-session and by opening a page offline
+
+Not carried over (Davy to confirm):
+- The offline design's cached feed after a reload: the service worker deliberately never stores API answers (prices and stock must be fresh, and a shared phone mustn't show the last person's data). The feed already on screen stays readable while offline; a reload shows the offline page.
+- Maintenance: "Shops can still hand over orders with the pickup code" (the screens are paused, so they can't) and the Facebook link (no page address yet).
+- Unknown product and shop addresses keep their own "not found" screens inside the page (status 200), as before.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

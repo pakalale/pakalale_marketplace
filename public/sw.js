@@ -5,9 +5,9 @@
 // orders must be fresh, and a shared phone must not show the last user's pages.
 
 // Change the version whenever a file in OFFLINE_FILES changes.
-const CACHE = "pakalale-offline-v1";
+const CACHE = "pakalale-offline-v2";
 const OFFLINE_URL = "/offline.html";
-const OFFLINE_FILES = [OFFLINE_URL, "/brand/logo-dark.webp"];
+const OFFLINE_FILES = [OFFLINE_URL, "/brand/pakalale-mark-small-on-light.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

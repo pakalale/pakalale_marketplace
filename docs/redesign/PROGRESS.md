@@ -33,7 +33,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 7b Help, contact and legal pages | redesign-07b-help | #31 | merged |
 | 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
 | 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
-| 8b Verification, shops, users | redesign-08b-admin-shops | | in review |
+| 8b Verification, shops, users | redesign-08b-admin-shops | #34 | in review |
 | 8c Reports, contact, disputes, moderation | redesign-08c-admin-reports | | to do |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |

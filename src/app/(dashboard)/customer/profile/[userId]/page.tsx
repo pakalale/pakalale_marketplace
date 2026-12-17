@@ -1,20 +1,19 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LIVE_SHOP } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
-import ProfileClient from "./ProfileClient";
+import { PublicProfile } from "@/components/account/PublicProfile";
+
+export const metadata: Metadata = { title: "Profile · Pakalale" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * People's profiles. A shop owner's profile link (feed, chat, old pages) now
- * opens their public storefront instead; customers keep this page until the
- * profile redesign (Phase 6).
- */
+/** A person's profile. A shop owner's profile is their shop, so links from the feed or chat open that. */
 export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
   if (UUID.test(userId)) {
     const shop = await prisma.shop.findFirst({ where: { ownerId: userId, ...LIVE_SHOP }, select: { id: true } });
     if (shop) redirect(`/s/${shop.id}`);
   }
-  return <ProfileClient />;
+  return <PublicProfile userId={userId} area="customer" />;
 }

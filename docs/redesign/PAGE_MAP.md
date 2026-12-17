@@ -168,8 +168,8 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Hours-phone` | Shop settings · opening hours | phone | `/shop/settings/hours` | Built in 6d with special days. |
 | `Payments-phone` | Shop settings · payments | phone | `/shop/settings/payments` | Built in 6d. |
 | `Shopsettings-desktop` | Shop settings · profile | desktop | `/shop/settings/profile` | Built in 6d; link is /s/<id>. |
-| `Public-profile-phone` | Public profile | phone | `/customer/profile/[userId]` |  |
-| `Public-profile-desktop` | Public profile | desktop | `/customer/profile/[userId]` |  |
+| `Public-profile-phone` | Public profile | phone | `/customer/profile/[userId]` | Built in 6e. |
+| `Public-profile-desktop` | Public profile | desktop | `/customer/profile/[userId]` (+ `/shop/profile/[userId]`) | Built in 6e. |
 
 ### 6-info Info and system pages (16 screens)
 

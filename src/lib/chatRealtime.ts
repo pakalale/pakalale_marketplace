@@ -1,6 +1,7 @@
 import { getMessageReplyPreview } from "@/lib/chat";
 import { prisma } from "@/lib/prisma";
 import { queuePush } from "@/lib/push";
+import { wantsPush } from "@/lib/notificationPrefs";
 import { chatTopic, userTopic } from "@/lib/realtime/topics";
 import { broadcast } from "@/lib/realtime/server";
 
@@ -46,8 +47,10 @@ export interface ChatMessageEvent {
 /** Reach recipients who don't have the app open. */
 async function pushChatMessage(message: ChatMessageEvent) {
   try {
+    const allowed = await wantsPush(message.recipientIds, "Messages");
+    if (allowed.length === 0) return;
     const recipients = await prisma.user.findMany({
-      where: { id: { in: message.recipientIds } },
+      where: { id: { in: allowed } },
       select: { id: true, role: true },
     });
     for (const { id, role } of recipients) {

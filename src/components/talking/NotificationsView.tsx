@@ -203,7 +203,7 @@ export function NotificationsView() {
         </div>
         <p className="m-0 px-4 text-body-sm text-ink-muted lg:px-0">
           Choose what we send as push notifications in{" "}
-          <Link href="/customer/settings" className="font-semibold text-ink-brand underline">
+          <Link href="/customer/settings/notifications" className="font-semibold text-ink-brand underline">
             Settings
           </Link>
           .

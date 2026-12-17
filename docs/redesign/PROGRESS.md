@@ -24,9 +24,9 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 5d My shop and analytics | redesign-05d-my-shop | #23 | merged |
 | 5e Sales book and smart products | redesign-05e-sales | #24 | merged |
 | 5f Shop setup and verification | redesign-05f-setup | #25 | merged |
-| 6a Sign in, sign up, reset password, open a shop | redesign-06a-sign-in | #26 | in review |
+| 6a Sign in, sign up, reset password, open a shop | redesign-06a-sign-in | #26 | merged |
 | 6b Open a shop | (built in 6a) | | folded into 6a |
-| 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | | to do |
+| 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | | in review |
 | 6d Shop settings | redesign-06d-shop-settings | | to do |
 | 6e Public profile | redesign-06e-profile | | to do |
 | 7 Info and system pages | redesign-07-info | | to do |
@@ -388,6 +388,27 @@ Not carried over (Davy to confirm):
 - A buyer account can't open a shop (the page says so). Needs a decision: let buyers become sellers with the same account?
 - "How to find you" is kept with the stall number in the shop's address ("Stall 41 · Second row from the main gate").
 - OpenStreetMap's free tiles are fine for light use; a busy site should move to a keyed map provider later.
+
+### 6c Account and settings
+No migration. Decided by Davy (17 Dec): no Delete account in 6c, "Sign out everywhere else" instead of a devices list, the phone-sharing switch left out, email read-only.
+
+- [x] Account `/customer/settings` (the Account tab): photo, name, phone and nearest market with Edit; My orders (how many are open), Saved (products and shops), Public profile; Notifications, Privacy and security, Appearance; Install the app (when the browser offers it); Sign out. On desktop the same sections sit in a "Settings" list on the left
+- [x] Edit profile `/customer/settings/profile`: photo (add, change, remove), your name (one field), phone, About you, email shown but not editable, nearest market from the market list (an old typed-in place is shown so the person can pick the market it means). Saves with one button
+- [x] Notifications `/customer/settings/notifications`: push on this device, then Order updates, New messages, Price drops and Back in stock, each on or off at once. The switches now really stop those pushes (orders, chat and saved-item alerts check them); everything still shows in Notifications
+- [x] Privacy and security `/customer/settings/privacy`: Change password (or Set a password for Google-only accounts) on its own page with the strength guide; Sign out everywhere else, with a confirm; Show my nearest market on my profile (other people's view of the profile now respects it); Download my data (a JSON file of the person's orders, messages they sent, posts, comments, saved items and followed shops; other people's messages are left out)
+- [x] Appearance `/customer/settings/appearance`: Light, Dark, Same as phone, saved on the device
+- [x] Changing the password and Sign out everywhere else keep this device signed in and sign every other one out. Both use the existing "credentials changed" time on the account (no new column), so the password page doesn't show "Changed 3 months ago"
+- [x] Tested on the shared database with an example.com account (deleted afterwards) and read-only with Maloz Dev: settings saved and refused (bad phone, unknown setting, outside photo link), market hidden from other viewers when switched off, data file downloaded, wrong current password, same password, other devices signed out while this one stays in
+
+Not carried over (Davy to confirm):
+- Delete my account (30 days to undo), as decided: still B24.
+- Where you're signed in (the devices list) and Ask for a code on new phones: "Sign out everywhere else" instead, and no SMS yet.
+- Let shops I've bought from see my phone number: left out, as decided; the page says shops see the checkout number only while an order is open.
+- Notification switches for pickup reminders, followed shops' posts and Deals and news, and the SMS and Email columns: nothing sends these yet.
+- Text size (Normal, Large, Largest), Save data, and Play videos by themselves: no effect to switch yet.
+- Help and contact, and Sell on Pakalale on the Account page: there's no help page yet (Phase 7), and a buyer account can't open a shop (waiting on your decision from 6a).
+- From the old settings page: interests, default delivery address and "share my location" (none was used anywhere); first and last name boxes became one.
+- Shop owners' own account settings stay in Shop settings until 6d.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

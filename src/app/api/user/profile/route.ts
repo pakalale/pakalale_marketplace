@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
         role: true,
         isVerified: true,
         location: true,
+        showMarketOnProfile: true,
         bio: true,
         createdAt: true,
       },
@@ -51,7 +52,8 @@ export async function GET(request: NextRequest) {
         avatar: user.avatarUrl,
         role: user.role === "ShopOwner" ? "shop_owner" : "customer",
         isVerified: user.isVerified,
-        location: user.location,
+        // Privacy: "Show my nearest market on my profile".
+        location: user.showMarketOnProfile ? user.location : null,
         bio: user.bio,
         createdAt: user.createdAt.toISOString(),
       },

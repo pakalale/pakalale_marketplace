@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, Shield } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { homeForRole } from "@/lib/authRedirect";
 import type { LoginCredentials } from "@/types";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, TextField } from "@/components/pk";
+import { FormAlert } from "@/components/auth/AuthFrame";
 import Logo from "@/components/brand/Logo";
 
 export default function AdminLoginClient() {
@@ -81,20 +79,20 @@ export default function AdminLoginClient() {
       const result = await res.json();
 
       if (!res.ok) {
-        setError(result.error || "Admin login failed");
+        setError(result.error || "That email and password don't match an admin account");
         return;
       }
 
       if (result.user?.role !== "admin") {
-        setError("Access denied. Administrator privileges required.");
+        setError("This account isn't an admin account.");
         return;
       }
 
       login(result.user);
-      setSuccess("Admin authenticated! Redirecting...");
+      setSuccess("Signed in. Opening admin…");
       router.replace("/admin");
     } catch {
-      setError("Network error. Please try again.");
+      setError("No connection. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -102,113 +100,58 @@ export default function AdminLoginClient() {
 
   if (checkingAccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <Shield className="h-8 w-8 animate-pulse text-brand mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">Verifying access...</p>
-        </div>
+      <div className="flex min-h-dvh items-center justify-center bg-bg" aria-busy="true" aria-label="Checking access">
+        <Logo height={32} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-primary/5">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <Logo height={48} priority />
+    <div className="flex min-h-dvh items-center justify-center bg-bg p-4">
+      <div className="w-full max-w-[420px] rounded-[var(--radius-lg)] border border-line bg-surface p-6 sm:p-8">
+        <div className="flex items-center gap-2">
+          <Link href="/" aria-label="Pakalale home" className="flex items-center">
+            <Logo height={32} priority />
           </Link>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-brand">
-            <Shield className="h-3.5 w-3.5" />
-            Admin Portal
-          </div>
-          <h1 className="text-xl font-bold mt-3">Administrator Sign In</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Restricted access for authorized administrators only
-          </p>
+          <span className="rounded-full bg-[#002583] px-2 py-0.5 text-caption font-semibold text-white">Admin</span>
         </div>
+        <h1 className="mb-0 mt-5 text-title text-ink">Sign in to admin</h1>
+        <p className="mb-5 mt-2 text-body-sm text-ink-muted">For the Pakalale team only. Changes you make here are recorded.</p>
 
-        <Card className="bg-card border-border">
-          <CardContent className="p-5">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {error && (
-                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-                  <p className="text-xs text-destructive">{error}</p>
-                </div>
-              )}
-              {success && (
-                <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-                  <p className="text-xs text-emerald-500 font-medium">✓ {success}</p>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="admin-email" className="text-xs">Admin Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="admin-email"
-                    type="email"
-                    placeholder="admin@pakalale.com"
-                    className="pl-10 h-11"
-                    autoComplete="email"
-                    {...register("email", {
-                      required: "Email is required",
-                      pattern: {
-                        value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                        message: "Invalid email address",
-                      },
-                    })}
-                  />
-                </div>
-                {errors.email && (
-                  <p className="text-[11px] text-destructive">{errors.email.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="admin-password" className="text-xs">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="admin-password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    className="pl-10 pr-10 h-11"
-                    autoComplete="current-password"
-                    {...register("password", {
-                      required: "Password is required",
-                      minLength: { value: 6, message: "Must be at least 6 characters" },
-                    })}
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p className="text-[11px] text-destructive">{errors.password.message}</p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>Sign In to Admin <ArrowRight className="h-4 w-4 ml-1" /></>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+          {error && <FormAlert title={error} />}
+          {success && <p className="m-0 rounded-[var(--radius-md)] bg-success-soft p-3 text-body-sm text-ink" role="status">{success}</p>}
+          <TextField
+            id="admin-email"
+            label="Work email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            {...register("email", {
+              required: "Enter your email",
+              pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Check the email" },
+            })}
+          />
+          <div className="pk-field">
+            <label className="pk-label" htmlFor="admin-password">
+              Password
+            </label>
+            <div className={`pk-input ${errors.password ? "pk-input-error" : ""}`}>
+              <input id="admin-password" type={showPassword ? "text" : "password"} autoComplete="current-password" {...register("password", { required: "Enter your password" })} />
+              <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)} className="-mr-2 flex h-11 w-11 flex-none items-center justify-center text-ink-muted hover:text-ink">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+            {errors.password && (
+              <p className="pk-help pk-help-error m-0" role="alert">
+                {errors.password.message}
+              </p>
+            )}
+          </div>
+          <Button type="submit" variant="primary" size="lg" block loading={isLoading}>
+            Continue
+          </Button>
+        </form>
       </div>
     </div>
   );

@@ -196,10 +196,10 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 
 | Screen | What it shows | Size | Route and file today | Notes |
 |---|---|---|---|---|
-| `Admin-signin-desktop` | Admin sign-in | desktop | `/chickenpoop` · `admin/AdminLoginClient` (`api/auth/admin-login`) | Hidden URL kept? (question). |
-| `Admin-code-desktop` | Admin sign-in · 2-step code | desktop | new | Authenticator 2-step code (backend, ask first). |
-| `Admin-home-desktop` | Admin dashboard | desktop | `/admin` · `admin/AdminShell`, `AdminCharts` | "No reply after 30 minutes" queue (corrections 1, 2). |
-| `Admin-home-phone` | Admin dashboard | phone | `/admin` |  |
+| `Admin-signin-desktop` | Admin sign-in | desktop | `/chickenpoop` | Built in 8a (hidden address kept). |
+| `Admin-code-desktop` | Admin sign-in · 2-step code | desktop | not built | Davy: not now. |
+| `Admin-home-desktop` | Admin dashboard | desktop | `/admin` | Built in 8a. |
+| `Admin-home-phone` | Admin dashboard | phone | `/admin` | Built in 8a. |
 | `Verify-queue-desktop` | Verification queue | desktop | `/admin/shops` ("Shop Verification") |  |
 | `Verify-review-desktop` | Verification · review a shop | desktop | `/admin/shops` detail | "Opened papers" audit entry is new. |
 | `Verify-review-phone` | Verification · review a shop | phone | `/admin/shops` |  |
@@ -209,7 +209,7 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Reports-desktop` | Reports queue | desktop | new | Reports (backend). |
 | `Reports-phone` | Report · decide | phone | new |  |
 | `Moderation-desktop` | Moderation (auto-flagged) | desktop | new | Auto-flagging (backend). |
-| `Orders-admin-desktop` | Orders (all shops) | desktop | `/admin/transactions` | Rename to Orders. |
+| `Orders-admin-desktop` | Orders (all shops) | desktop | `/admin/orders` | Built in 8a (30-minute queue). |
 | `Dispute-desktop` | Dispute · decide a case | desktop | new | Disputes (backend). |
 | `Markets-desktop` | Markets manager | desktop | `/admin/locations` |  |
 | `Categories-desktop` | Categories manager (the one list) | desktop | new | Category table (backend). |

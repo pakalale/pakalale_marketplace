@@ -257,6 +257,10 @@ export function AccountHome() {
           <ListRow icon={Palette} title="Appearance" subtitle={THEME_LABEL[preference]} href={`${BASE}/appearance`} />
         </Group>
 
+        <Group>
+          <ListRow icon={Icons.info} title="Help and contact" subtitle="Answers, and a message to Pakalale" href="/help" />
+        </Group>
+
         {installMode && (
           <Group>
             <ListRow icon={Download} title="Install the app" subtitle="Open Pakalale from your home screen" onClick={install} />

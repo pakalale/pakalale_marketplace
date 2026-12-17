@@ -29,8 +29,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | merged |
 | 6d Shop settings | redesign-06d-shop-settings | #28 | merged |
 | 6e Public profile | redesign-06e-profile | #29 | merged |
-| 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | in review |
-| 7b Help, contact and legal pages | redesign-07b-help | | to do |
+| 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | merged |
+| 7b Help, contact and legal pages | redesign-07b-help | | in review |
 | 7c 404, error, offline, maintenance | redesign-07c-system | | to do |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
@@ -462,6 +462,26 @@ Not carried over (Davy to confirm):
 - "Talk to us": waits for the Contact page in 7b.
 - The hero's slide dots: one slide only.
 - A signed-in buyer is told selling needs a separate seller account (until you decide on buyers opening shops).
+
+### 7b Help, contact and legal pages
+No migration. Davy hasn't sent the support contact or policy text yet, so nothing is made up: what isn't decided is marked.
+
+- [x] Help centre `/help`: search (as you type), six topics, popular questions, all answers on desktop, Message Pakalale Help, and links to the policies
+- [x] Help articles `/help/:slug`: 13 short articles (orders and pickup, paying, account, selling, safety, returns), each written from what the app does today and checked against the code (cancel any time before collecting, 1-hour reply limit, pickup code on the order once ready, Report a problem reasons, the checkout name field). Did this help? counts yes and no on the article's content_pages row. **Drafts for Davy to read before launch**
+- [x] Contact us `/contact`: what it's about, which order (your recent orders), message and a photo. It goes into the reports queue (reason `contact_<topic>`, linked to the order and shop when picked), and admins get a notification. Up to 5 messages a day. Signed-out visitors are asked to sign in
+- [x] Policies `/legal/returns`, `/legal/terms`, `/legal/privacy`: In short, numbered sections and On this page. Only facts from the app are written; every undecided rule is a dashed "Text coming from Pakalale" box, and the page says "Draft". When the admin content editor (Phase 8) publishes a version, that shows instead, with its date and version number
+- [x] Checkout's "you agree to the Terms" now links to the Terms; Account and Shop settings have Help and contact
+- [x] Tested on the shared database (test message and vote deleted afterwards): signed-out refused, missing topic, short message, someone else's order refused, message sent, vote counted, unknown article refused
+
+Not carried over (Davy to confirm):
+- Call us `[SUPPORT NUMBER]`, "Usually replies in 1 hour" and "between 08:00 and 18:00": no number or hours from you yet (correction 5).
+- Chat with Pakalale Help: there's no help account in chat; the Contact form replies come as notifications once admins can answer (Phase 8).
+- The Returns design's rules (7 days for broken items, a reply within 2 working days, each shop's own return rules): undecided, so marked.
+- Rules for shops: not written yet.
+- "Updated Dec 2026" on help articles: they're drafts.
+- An unknown policy address shows the not-found page but answers 200 (Next.js streaming); 7c's 404 page covers the look.
+
+**Needs from Davy before launch:** support phone / WhatsApp / email and hours; Returns, Terms and Privacy text; a read of the 13 help articles.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

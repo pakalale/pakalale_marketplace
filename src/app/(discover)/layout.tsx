@@ -51,7 +51,7 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
   // Posts, products and storefronts are for everyone: shop owners open posts
   // from their notifications, share product links and check "View my shop".
   // They read them in their own frame (Phase 5a); admins in a bare page.
-  const openToAll = /^\/(p|post|s)\//.test(pathname ?? "") || ["/sell", "/how-it-works"].includes(pathname ?? "");
+  const openToAll = /^\/(p|post|s)\//.test(pathname ?? "") || ["/sell", "/how-it-works", "/help", "/contact"].includes(pathname ?? "") || /^\/(help|legal)\//.test(pathname ?? "");
   const elsewhere = otherRole && !openToAll;
   useEffect(() => {
     if (elsewhere && role) router.replace(homeForRole(role));

@@ -277,6 +277,7 @@ export function ShopSettingsHome() {
           <ListRow icon={Icons.notifications} title="Notifications" href={`${BASE}/notifications`} />
           <ListRow icon={Lock} title="Privacy and security" href={`${BASE}/privacy`} />
           <ListRow icon={Palette} title="Appearance" href={`${BASE}/appearance`} />
+          <ListRow icon={Icons.info} title="Help and contact" href="/help" />
         </Group>
         {installMode && (
           <Group>

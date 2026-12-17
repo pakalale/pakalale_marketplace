@@ -179,12 +179,12 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Sell-desktop` | Sell on Pakalale | desktop | `/sell` | Built in 7a. |
 | `How-phone` | How it works (buyers) | phone | `/how-it-works` | Built in 7a. |
 | `How-desktop` | How it works (buyers) | desktop | `/how-it-works` | Built in 7a. |
-| `Help-phone` | Help centre | phone | new | Article content needed (question). |
-| `Help-article-phone` | Help article | phone | new |  |
-| `Contact-phone` | Contact Pakalale Help | phone | new (closest: `components/ContactModal`) | [SUPPORT NUMBER] stays until Davy gives it (correction 5). |
-| `Help-desktop` | Help centre · article | desktop | new |  |
-| `Legal-phone` | Legal pages · returns | phone | new | Returns template also for Terms and Privacy; real text needed (correction 8). |
-| `Legal-desktop` | Legal pages · returns | desktop | new |  |
+| `Help-phone` | Help centre | phone | `/help` | Built in 7b. |
+| `Help-article-phone` | Help article | phone | `/help/[slug]` | Built in 7b (draft articles). |
+| `Contact-phone` | Contact Pakalale Help | phone | `/contact` | Built in 7b; no phone number yet. |
+| `Help-desktop` | Help centre · article | desktop | `/help`, `/help/[slug]` | Built in 7b. |
+| `Legal-phone` | Legal pages · returns | phone | `/legal/[slug]` | Built in 7b; undecided text marked. |
+| `Legal-desktop` | Legal pages · returns | desktop | `/legal/[slug]` | Built in 7b. |
 | `Notfound-phone` | Page not found (404) | phone | new `app/not-found.tsx` |  |
 | `Error-phone` | Something went wrong | phone | new `app/error.tsx` | Short error code to quote. |
 | `Offline-phone` | Offline (cached feed) | phone | `public/offline.html` + `public/sw.js` | Cached feed needs SW caching of feed/orders. |

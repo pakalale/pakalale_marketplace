@@ -87,7 +87,11 @@ function PickupCard({ shop, index }: { shop: ViewShop; index: number }) {
 function FinePrint({ orders }: { orders: number }) {
   return (
     <p className="m-0 text-caption text-ink-muted">
-      You can cancel any time before you collect. By placing {orders > 1 ? "these orders" : "this order"} you agree to the Terms.
+      You can cancel any time before you collect. By placing {orders > 1 ? "these orders" : "this order"} you agree to the{" "}
+      <Link href="/legal/terms" className="underline underline-offset-2">
+        Terms
+      </Link>
+      .
     </p>
   );
 }

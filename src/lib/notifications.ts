@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
 import { queuePush } from "@/lib/push";
 import { broadcastToUser } from "@/lib/realtime/server";
+import { wantsPush, type PushKind } from "@/lib/notificationPrefs";
 
 const NOTIFICATION_TYPE_FROM_API: Record<
   "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved",
@@ -29,12 +30,17 @@ interface NotificationContent {
    * false to keep this notification inside the app.
    */
   pushMessage?: string | false;
+  /** The Settings switch this push answers to; orders default to Order updates. */
+  pushKind?: PushKind;
 }
 
-function pushToDevices(userIds: string[], data: NotificationContent) {
+async function pushToDevices(userIds: string[], data: NotificationContent) {
   // Likes can arrive in dozens; alerting on each would make people turn everything off.
   if (data.type === "like" || data.pushMessage === false) return;
-  queuePush(userIds, {
+  const kind = data.pushKind ?? (data.type === "order" ? "OrderUpdates" : undefined);
+  const to = kind ? await wantsPush(userIds, kind) : userIds;
+  if (to.length === 0) return;
+  queuePush(to, {
     title: data.title,
     body: data.pushMessage ?? data.message,
     url: data.actionUrl,
@@ -73,7 +79,7 @@ export async function createNotification(data: NotificationContent & { userId: s
       },
     });
     invalidateCache(`notif:${data.userId}`);
-    pushToDevices([data.userId], data);
+    await pushToDevices([data.userId], data);
     await emitUnreadCount(data.userId);
     return notif;
   } catch (e) {
@@ -99,7 +105,7 @@ export async function createBulkNotifications(userIds: string[], data: Notificat
       })),
     });
     userIds.forEach((uid) => invalidateCache(`notif:${uid}`));
-    pushToDevices(userIds, data);
+    await pushToDevices(userIds, data);
     await Promise.all(userIds.map((uid) => emitUnreadCount(uid)));
   } catch (e) {
     console.error("Failed to create bulk notifications:", e);

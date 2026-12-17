@@ -30,10 +30,10 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B20 | Shop location loads into settings and is required | 6 | API/front end | High | to do |
 | B21 | Working password reset (the page exists, nothing behind it; `AuthTokenPurpose.PasswordReset` already exists) | 6 | API, Ask (sign-in) | Medium | to do |
 | B22 | Phone-first sign-up and sign-in with 6-digit SMS codes, call fallback, lockout after 5 tries | 6 | Schema, Ext (SMS provider), Ask | High | tables ready; 6a kept email (Davy: phone later, no lockout); password reset by email link done in 6a |
-| B23 | Change password, devices list with sign out, download my data | 6 | Schema (sessions/devices), API, Ask | Medium | tables ready |
-| B24 | Delete account with 30 days to undo; blocked while an order is open | 6 | Schema, job, Ask | Medium | tables ready |
-| B25 | Notification settings per kind (push, SMS, email) | 6 | Schema, API | — | tables ready |
-| B26 | Theme "Same as phone" and "Save data" preference | 1, 6 | front end (localStorage) | — | to do |
+| B23 | Change password, devices list with sign out, download my data | 6 | Schema (sessions/devices), API, Ask | Medium | partly done in 6c: change password, sign out everywhere else, download my data; devices list not built (Davy) |
+| B24 | Delete account with 30 days to undo; blocked while an order is open | 6 | Schema, job, Ask | Medium | tables ready; Davy: not in 6c |
+| B25 | Notification settings per kind (push, SMS, email) | 6 | Schema, API | — | push per kind done in 6c (orders, messages, price drops, back in stock); SMS and email wait for senders |
+| B26 | Theme "Same as phone" and "Save data" preference | 1, 6 | front end (localStorage) | — | theme done in 6c; Save data to do |
 | B27 | Maintenance switch that still lets shops hand over orders; error codes on error pages | 7 | Schema (`PlatformConfig`), API | Low | tables ready |
 | B28 | Help articles and policy pages as content admins can edit | 7, 8 | Schema, API, Ask (or static files first) | — | tables ready |
 | B29 | Admin 2-step code (authenticator), roles Owner/Admin/Support/Moderator, append-only audit log including "opened papers" and "revealed phone" | 8 | Schema, API, Ask (sign-in) | High | 2-step columns ready; roles wait on a decision |

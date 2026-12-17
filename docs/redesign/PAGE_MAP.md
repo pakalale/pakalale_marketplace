@@ -156,13 +156,13 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Shopup-payments-phone` | Open a shop · 3 payments | phone | `/shop/open` | Built in 6a: `shop_payment_methods`. |
 | `Shopup-done-phone` | Open a shop · done | phone | `/shop/open` | Built in 6a. |
 | `Shopup-desktop` | Open a shop · location | desktop | `/shop/open` | Built in 6a. |
-| `Account-phone` | Account | phone | new hub (today `/customer/settings`, `dashboard/AccountSidebar`) |  |
-| `Profile-edit-phone` | Edit profile | phone | `/customer/settings` |  |
-| `Alerts-phone` | Notification settings | phone | `pwa/PushSettings` inside settings | Per-kind push/SMS/email switches are new (backend). |
-| `Privacy-phone` | Privacy and security | phone | new | Change password, devices, download data (backend). |
-| `Appearance-phone` | Appearance | phone | `theme/ThemeToggle` (light/dark only) | Add System default; "Save data" is new. |
-| `Delete-sheet-phone` | Delete account sheet | phone | new | Delete with 30 days to undo (backend, ask first). |
-| `Settings-desktop` | Settings · notifications | desktop | `/customer/settings` |  |
+| `Account-phone` | Account | phone | `/customer/settings` | Built in 6c. |
+| `Profile-edit-phone` | Edit profile | phone | `/customer/settings/profile` | Built in 6c; email read-only. |
+| `Alerts-phone` | Notification settings | phone | `/customer/settings/notifications` | Built in 6c: push per kind (no SMS or email yet). |
+| `Privacy-phone` | Privacy and security | phone | `/customer/settings/privacy` (+ `/password`) | Built in 6c; Sign out everywhere else instead of devices. |
+| `Appearance-phone` | Appearance | phone | `/customer/settings/appearance` | Built in 6c (theme only). |
+| `Delete-sheet-phone` | Delete account sheet | phone | not built | Davy: not in 6c (B24). |
+| `Settings-desktop` | Settings · notifications | desktop | `/customer/settings/*` with the section list | Built in 6c. |
 | `Shopsettings-phone` | Shop settings | phone | `/shop/settings` | Load saved location into the form (spec 11 High). |
 | `Location-phone` | Shop settings · location | phone | `/shop/settings` |  |
 | `Hours-phone` | Shop settings · opening hours | phone | `/shop/settings` (`lib/shopHours.ts`) | Special days/holidays are new (backend). |

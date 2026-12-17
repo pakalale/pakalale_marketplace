@@ -114,7 +114,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     if (role === "guest") rememberSitePage(pathname + window.location.search);
   }, [pathname, role]);
   const focused =
-    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify";
+    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify" || (pathname ?? "").startsWith("/customer/settings/");
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

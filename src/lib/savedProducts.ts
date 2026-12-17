@@ -85,6 +85,7 @@ export async function alertSavers(product: { id: string; slug: string | null; na
             : `${product.name} is back in stock at ${formatMoney(newPrice)}.`,
           actionUrl: href,
           relatedId: product.id,
+          pushKind: dropped ? "PriceDrops" : "BackInStock",
         });
       })
     );

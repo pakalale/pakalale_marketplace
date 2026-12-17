@@ -164,7 +164,7 @@ export function HomeRail({ signedIn, marketsHref, marketHref, shopHref, markets 
             <RailSection title="Sell on Pakalale">
               <p className="m-0 text-body-sm text-ink-muted">Post your stock, take orders and get paid at your stall. Free to start.</p>
               <div>
-                <Button href="/signup?as=shop" size="sm">
+                <Button href="/sell" size="sm">
                   Open a shop
                 </Button>
               </div>

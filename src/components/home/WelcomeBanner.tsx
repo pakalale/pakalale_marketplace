@@ -42,6 +42,9 @@ export function WelcomeBanner() {
           <Button href="/signup" variant="brand">
             Create account
           </Button>
+          <Button href="/how-it-works" variant="secondary">
+            How it works
+          </Button>
           <Button variant="ghost" onClick={dismiss}>
             Not now
           </Button>

@@ -143,7 +143,7 @@ export function MyShop() {
               <span className="truncate text-title text-ink">{s.name}</span>
               <span className="truncate text-body-sm text-ink-muted">{[s.category, s.marketName].filter(Boolean).join(" · ") || "Add your market in settings"}</span>
             </div>
-            <Button size="sm" icon={Icons.edit} href="/shop/settings" className="mt-2 flex-none">
+            <Button size="sm" icon={Icons.edit} href="/shop/settings/profile" className="mt-2 flex-none">
               Edit
             </Button>
           </div>

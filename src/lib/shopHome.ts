@@ -97,15 +97,15 @@ export async function setupSteps(shop: OwnShop, productCount: number): Promise<S
   const openDays = week?.filter((d) => !d.closed).length ?? 0;
   const checking = shop.status === "Pending" && !sent?.infoRequestedAt && hasSentDocuments(sent?.verificationDocuments);
   return [
-    { key: "profile", label: "Shop name, logo and cover", done: Boolean(shop.name && shop.profileImageUrl && shop.coverImageUrl), detail: null, href: "/shop/settings" },
+    { key: "profile", label: "Shop name, logo and cover", done: Boolean(shop.name && shop.profileImageUrl && shop.coverImageUrl), detail: null, href: "/shop/settings/profile" },
     {
       key: "location",
       label: "Location and map pin",
       done: Boolean(shop.locationId && shop.latitude !== null && shop.longitude !== null),
       detail: [shop.physicalAddress, shop.location?.name].filter(Boolean).join(", ") || null,
-      href: "/shop/settings",
+      href: "/shop/settings/location",
     },
-    { key: "hours", label: "Opening hours", done: openDays > 0, detail: weekSummary(week), href: "/shop/settings" },
+    { key: "hours", label: "Opening hours", done: openDays > 0, detail: weekSummary(week), href: "/shop/settings/hours" },
     { key: "products", label: "Add 3 products", done: productCount >= 3, detail: productCount ? `${productCount} product${productCount === 1 ? "" : "s"}` : null, href: "/shop/products" },
     { key: "verify", label: "Verify your shop", done: shop.status === "Verified", detail: checking ? "Being checked" : null, href: "/shop/verify" },
     { key: "promotion", label: "Make your first promotion", done: promotions > 0, detail: null, href: "/shop?post=promotion" },

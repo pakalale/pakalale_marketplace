@@ -126,7 +126,7 @@ export function MarketsView() {
     .filter((m) => m.lat != null && m.lng != null)
     .map((m) => ({ slug: m.slug, name: m.name, lat: m.lat!, lng: m.lng!, note: m.shopCount ? plural(m.shopCount, "shop") : "No shops yet" }));
   const sellHere = isGuest ? (
-    <Button variant="ghost" size="sm" href="/signup?as=shop">
+    <Button variant="ghost" size="sm" href="/sell">
       Sell here
     </Button>
   ) : undefined;

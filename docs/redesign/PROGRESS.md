@@ -28,8 +28,10 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 6b Open a shop | (built in 6a) | | folded into 6a |
 | 6c Account, profile, alerts, privacy, appearance, delete | redesign-06c-account | #27 | merged |
 | 6d Shop settings | redesign-06d-shop-settings | #28 | merged |
-| 6e Public profile | redesign-06e-profile | #29 | in review |
-| 7 Info and system pages | redesign-07-info | | to do |
+| 6e Public profile | redesign-06e-profile | #29 | merged |
+| 7a Sell on Pakalale, How it works | redesign-07a-info | #30 | in review |
+| 7b Help, contact and legal pages | redesign-07b-help | | to do |
+| 7c 404, error, offline, maintenance | redesign-07c-system | | to do |
 | 8 Admin | redesign-08-admin | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
@@ -441,6 +443,25 @@ No migration.
 Not carried over (Davy to confirm):
 - The old profile's shop card, product grid and photo viewer: shop owners have their shop page, and buyers don't have products.
 - Counting "Collected" includes delivered orders as well as collected ones.
+
+## Phase 7: Info and system pages
+Split into 7a–7c (table above).
+
+### 7a Sell on Pakalale and How it works
+No migration, no backend.
+
+- [x] Sell on Pakalale `/sell` (new): the pitch, how it works in 3 steps, what you get (orders, posts and promotions, sales book, analytics, chat, verified badge), questions (cost, smartphone, money, services) and Ready to start. Open a free shop goes to seller sign-up; a shop owner gets Go to my shop. "Sell here" and "Open a shop" on the home rail and market pages now open this page first
+- [x] How it works `/how-it-works` (new): find, order (pick the day you'll collect), we tell you it's ready (notification and 4-digit pickup code), collect and pay; Stay safe; Sell at a market. The guest welcome banner on the home feed links to it
+- [x] Every claim checked against the app: free while Pakalale is new with 30 days' notice of any fee (`lib/monetisation.ts`), the 1-hour reply limit and its reminder, the pickup code, services, buyers paying the shop directly, the verified badge (NRC and stall photos)
+- [x] Screens checked at 320, 390, 768 and 1440, light and dark, as a guest, a buyer and a shop owner
+
+Not carried over (Davy to confirm):
+- "You get an SMS": there's no SMS yet, so it says "a notification".
+- "About 5 minutes" and "Most shops are set up before their next customer walks in": no numbers behind them, so "a few minutes".
+- "Lusaka's markets": "your markets", since not every market is necessarily in Lusaka.
+- "Talk to us": waits for the Contact page in 7b.
+- The hero's slide dots: one slide only.
+- A signed-in buyer is told selling needs a separate seller account (until you decide on buyers opening shops).
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

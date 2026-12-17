@@ -175,10 +175,10 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 
 | Screen | What it shows | Size | Route and file today | Notes |
 |---|---|---|---|---|
-| `Sell-phone` | Sell on Pakalale | phone | new | Sellers' page (correction 7). |
-| `Sell-desktop` | Sell on Pakalale | desktop | new |  |
-| `How-phone` | How it works (buyers) | phone | new |  |
-| `How-desktop` | How it works (buyers) | desktop | new |  |
+| `Sell-phone` | Sell on Pakalale | phone | `/sell` | Built in 7a. |
+| `Sell-desktop` | Sell on Pakalale | desktop | `/sell` | Built in 7a. |
+| `How-phone` | How it works (buyers) | phone | `/how-it-works` | Built in 7a. |
+| `How-desktop` | How it works (buyers) | desktop | `/how-it-works` | Built in 7a. |
 | `Help-phone` | Help centre | phone | new | Article content needed (question). |
 | `Help-article-phone` | Help article | phone | new |  |
 | `Contact-phone` | Contact Pakalale Help | phone | new (closest: `components/ContactModal`) | [SUPPORT NUMBER] stays until Davy gives it (correction 5). |

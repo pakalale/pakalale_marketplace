@@ -200,7 +200,7 @@ export function MarketView({ slug }: { slug: string }) {
                 title="No shops here yet"
                 action={
                   isGuest ? (
-                    <Button href="/signup?as=shop" variant="brand">
+                    <Button href="/sell" variant="brand">
                       Sell here
                     </Button>
                   ) : (

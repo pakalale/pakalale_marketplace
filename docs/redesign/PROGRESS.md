@@ -37,7 +37,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44) | #38–#44 | in progress |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44, 9g #45) | #38–#45 | in progress |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -685,6 +685,11 @@ Not carried over (Davy to confirm):
 ### 9f Reply time, empty categories (L6, L7)
 - Storefronts and the product page's shop card say how fast the shop answers ("Replies in minutes", "Replies in about 1 hour", "… about 3 hours", "Replies within a day", "Replies in a few days"), from the middle of the owner's real chat answers over 60 days (`src/lib/replyTime.ts`, cached an hour). With fewer than 3 answers nothing is shown.
 - Category tiles and search already skipped empty categories; a category page's subcategory chips now do too (the one being viewed stays). Sellers still see every category when adding products or setting up, and buyers when posting a Looking-for, since those are about what isn't listed yet.
+
+### 9g CLAUDE.md (L11)
+CLAUDE.md now matches the app: the routes after the redesign (discover pages, shop and admin pages, redirects), `AuthFrame`, the session restore that needs a saved browser login, rate limits inside the routes (there is no `rateLimit.ts`), the theme on `data-theme`, the pk design system and feature folders, and the new `CRON_SECRET` and `MAINTENANCE_MODE`.
+
+Left for a decision (L10): **Text size** can't be a small change. The design system sets most text in fixed pixels, so a size switch means converting every size to rem and re-checking every page; phones' own text-size settings already apply. **Save data**: 9e already sends photos about 10 times smaller; a switch would only lower quality further. Both stay off the Appearance page until you say they're worth it.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

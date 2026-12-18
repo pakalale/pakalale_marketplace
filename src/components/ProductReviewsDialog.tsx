@@ -84,7 +84,7 @@ export default function ProductReviewsDialog({
                   >
                     {review.customerName}
                   </Link>
-                  <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                     {formatTimeAgo(review.createdAt)}
                   </span>
                 </div>

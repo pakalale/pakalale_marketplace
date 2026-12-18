@@ -3,52 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#031e64" />
+    <meta name="theme-color" content="#002583" />
     <title>You're offline | Pakalale</title>
     <!-- Everything is inline because nothing else can be downloaded while offline. -->
     <style>
+      :root { --bg: #f5f6fa; --surface: #fff; --ink: #0b1736; --muted: #5b6478; --line: #e1e5ee; --soft: #e8edf8; --brand: #002583; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #070c1d; --surface: #0f1730; --ink: #eef1f8; --muted: #a3acc2; --line: #222b45; --soft: #1a2442; --brand: #9fb4ff; }
+      }
       * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background: #031e64;
-        color: #fff;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        text-align: center;
-      }
-      main { max-width: 340px; }
-      img { width: 200px; height: auto; margin-bottom: 32px; }
-      h1 { margin: 0 0 8px; font-size: 24px; }
-      p { margin: 0 0 24px; color: #cbd6ec; line-height: 1.5; }
-      button {
-        width: 100%;
-        min-height: 48px;
-        border: 0;
-        border-radius: 12px;
-        background: #ffb800;
-        color: #002583;
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      header { height: 56px; display: flex; align-items: center; justify-content: center; background: var(--surface); border-bottom: 1px solid var(--line); }
+      header img { height: 28px; width: auto; }
+      main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+      .box { max-width: 360px; }
+      .icon { width: 72px; height: 72px; border-radius: 50%; background: var(--soft); color: var(--brand); display: inline-flex; align-items: center; justify-content: center; }
+      h1 { margin: 16px 0 8px; font-size: 22px; line-height: 28px; }
+      p { margin: 0 0 24px; color: var(--muted); line-height: 1.5; }
+      button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #ffb800; color: #002583; font: inherit; font-weight: 700; cursor: pointer; }
+      button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
     </style>
   </head>
   <body>
+    <header><img src="/brand/pakalale-mark-small-on-light.png" alt="Pakalale" /></header>
     <main>
-      <img src="/brand/logo-dark.webp" width="640" height="452" alt="Pakalale Market" />
-      <h1>You're offline</h1>
-      <p>Check your data or Wi-Fi. This page will reload when you're back online.</p>
-      <button type="button" onclick="location.reload()">Try again</button>
+      <div class="box">
+        <span class="icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.5"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5a15 15 0 0 1 11.34 3.82"/><path d="m2 2 20 20"/></svg>
+        </span>
+        <h1>You're offline</h1>
+        <p>This page needs the internet. Check your data or Wi-Fi, then try again.</p>
+        <button type="button" onclick="location.reload()">Try again</button>
+      </div>
     </main>
-    <script>
-      // The address bar still holds the page they wanted, so a reload opens it.
-      addEventListener("online", () => location.reload());
-    </script>
   </body>
 </html>

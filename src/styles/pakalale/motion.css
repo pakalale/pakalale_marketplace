@@ -1,0 +1,82 @@
+/* Pakalale motion. The design asks for quick, quiet movement: 120ms for colour
+   changes, 150–200ms for sheets, menus and toasts, ease-out coming in and
+   ease-in going out. No bouncing, no parallax. Everything below stops when the
+   phone asks for reduced motion. */
+
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes pk-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Lists and cards arriving: a short rise with a fade. */
+@keyframes pk-rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pk-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes pk-dialog-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pk-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A count badge changing: one soft pulse, not a bounce. */
+@keyframes pk-pulse-once {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.pk-anim-fade { animation: pk-fade-in var(--motion-base) var(--ease-out) both; }
+.pk-anim-rise { animation: pk-rise-in var(--motion-slow) var(--ease-out) both; }
+.pk-anim-sheet { animation: pk-sheet-up var(--motion-base) var(--ease-out) both; }
+.pk-anim-dialog { animation: pk-dialog-in var(--motion-base) var(--ease-out) both; }
+.pk-anim-toast { animation: pk-toast-in var(--motion-base) var(--ease-out) both; }
+.pk-anim-pulse { animation: pk-pulse-once 320ms var(--ease-out); }
+
+/* Stagger children of a list as they arrive: set --i on each child (0, 1, 2…). */
+.pk-stagger > * {
+  animation: pk-rise-in var(--motion-slow) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+}
+
+/* Pressed feedback on anything tappable, so a tap feels answered at once. */
+:where(.pk-btn, .pk-iconbtn, .pk-chip, .pk-act, .pk-nav-item, .pk-side-item, .pk-menu-item, .pk-row, .pk-option, .pk-seg-item) {
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+:where(.pk-btn, .pk-iconbtn, .pk-chip, .pk-act, .pk-option):active:not([disabled]):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+.pk-nav-pill { transition: background-color var(--motion-base) var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

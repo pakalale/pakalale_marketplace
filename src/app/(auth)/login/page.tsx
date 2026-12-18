@@ -1,39 +1,50 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import BrandLogo from "@/components/BrandLogo";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
-import type { LoginCredentials } from "@/types";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, TextField, buttonClass } from "@/components/pk";
 import GoogleButton, { GOOGLE_ERRORS } from "@/components/auth/GoogleButton";
+import { AuthFrame, FormAlert, OrLine, PasswordInput } from "@/components/auth/AuthFrame";
 import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
+import { EMAIL_PATTERN } from "@/lib/authTokens";
+import Logo from "@/components/brand/Logo";
+
+type Problem =
+  | { kind: "mismatch" }
+  | { kind: "unverified"; email: string }
+  | { kind: "message"; title: string; text?: string };
 
 function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [unverifiedEmail, setUnverifiedEmail] = useState("");
-  const [resendMessage, setResendMessage] = useState("");
-  const googleFinishing = useRef(false);
   const router = useRouter();
   const params = useSearchParams();
-  const { login } = useAuthStore();
+  const { login, isAuthenticated, user } = useAuthStore();
+  // Sign-up sends people here with their email when the account already exists.
+  const [email, setEmail] = useState(params.get("email") || "");
+  const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [fieldError, setFieldError] = useState<{ email?: string; password?: string }>({});
+  const [resent, setResent] = useState("");
+  const googleFinishing = useRef(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginCredentials>({
-    // Signup sends people here with their email when the account already exists.
-    defaultValues: { email: params.get("email") || "" },
-  });
   const googleError = params.get("error");
-  const visibleError = error || (googleError ? GOOGLE_ERRORS[googleError] || GOOGLE_ERRORS.google_failed : "");
+  const shownProblem: Problem | null = problem ?? (googleError ? { kind: "message", title: GOOGLE_ERRORS[googleError] || GOOGLE_ERRORS.google_failed } : null);
 
+  const next = () => {
+    const target = safeNextPath(params.get("next")) || safeNextPath(sessionStorage.getItem("redirectAfterLogin"));
+    sessionStorage.removeItem("redirectAfterLogin");
+    return target;
+  };
+
+  // Signed-in people have nothing to do here: on to their own pages.
+  useEffect(() => {
+    if (isAuthenticated && user && params.get("google") !== "done") router.replace(destinationAfterLogin(user.role, safeNextPath(params.get("next"))));
+  }, [isAuthenticated, user, params, router]);
+
+  // Google's full-page fallback lands here with ?google=done.
   useEffect(() => {
     if (params.get("google") !== "done" || googleFinishing.current) return;
     googleFinishing.current = true;
@@ -42,188 +53,143 @@ function LoginForm() {
         const result = await res.json();
         if (!res.ok || !result.user) throw new Error("Could not load Google account");
         login(result.user);
-        const next = safeNextPath(params.get("next")) || safeNextPath(sessionStorage.getItem("redirectAfterLogin"));
-        sessionStorage.removeItem("redirectAfterLogin");
-        router.replace(destinationAfterLogin(result.user.role, next));
+        router.replace(destinationAfterLogin(result.user.role, next()));
       })
       .catch(() => {
         googleFinishing.current = false;
-        setError(GOOGLE_ERRORS.google_failed);
+        setProblem({ kind: "message", title: GOOGLE_ERRORS.google_failed });
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the ?google=done landing
   }, [login, params, router]);
 
-  const onSubmit = async (data: LoginCredentials) => {
-    setIsLoading(true);
-    setError("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const errors: typeof fieldError = {};
+    if (!EMAIL_PATTERN.test(email.trim())) errors.email = email.trim() ? "Check the email: it needs an @ and a dot" : "Enter your email";
+    if (!password) errors.password = "Enter your password";
+    setFieldError(errors);
+    if (errors.email || errors.password) return;
+
+    setBusy(true);
+    setProblem(null);
+    setResent("");
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.email, password: data.password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-
-      const result = await res.json();
-
+      const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (result.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(data.email);
-        setError(result.error || "Login failed");
+        if (res.status === 401) setProblem({ kind: "mismatch" });
+        else if (result.code === "EMAIL_NOT_VERIFIED") setProblem({ kind: "unverified", email: email.trim() });
+        else setProblem({ kind: "message", title: result.error || "We couldn't sign you in. Try again." });
         return;
       }
-
       login(result.user);
-      setSuccess("Login successful! Redirecting...");
-      const redirectUrl = safeNextPath(params.get("next")) || safeNextPath(sessionStorage.getItem("redirectAfterLogin"));
-      sessionStorage.removeItem("redirectAfterLogin");
-      router.replace(destinationAfterLogin(result.user.role, redirectUrl));
+      router.replace(destinationAfterLogin(result.user.role, next()));
     } catch {
-      setError("Network error. Please try again.");
+      setProblem({ kind: "message", title: "No connection", text: "Check your internet and try again." });
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  const resendVerification = async () => {
-    const response = await fetch("/api/auth/resend-verification", {
+  const resend = async (to: string) => {
+    const res = await fetch("/api/auth/resend-verification", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: unverifiedEmail }),
+      body: JSON.stringify({ email: to }),
     }).catch(() => null);
-    setResendMessage(response?.ok ? "If this account needs confirmation, a new link is on its way." : "Could not resend the email. Try again shortly.");
+    setResent(res?.ok ? "If this account still needs confirming, a new link is on its way." : "We couldn't send the email. Try again shortly.");
   };
 
+  const nextParam = safeNextPath(params.get("next"));
+  const withNext = (path: string) => (nextParam ? `${path}?next=${encodeURIComponent(nextParam)}` : path);
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-primary/5">
-      <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" aria-label="Pakalale Market home" className="mb-4 inline-flex items-center">
-            <BrandLogo className="h-12" priority />
-          </Link>
-          <h1 className="text-xl font-bold mt-4">Welcome Back</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Sign in to continue
-          </p>
-        </div>
-
-        <Card className="bg-card border-border">
-          <CardContent className="p-5">
-            <div className="mb-4 space-y-3">
-              <GoogleButton onError={setError} />
-              <p className="text-center text-xs text-muted-foreground">or sign in with email</p>
-            </div>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {visibleError && (
-                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-                  <p className="text-xs text-destructive">{visibleError}</p>
-                </div>
-              )}
-              {success && (
-                <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-                  <p className="text-xs text-emerald-500 font-medium">✓ {success}</p>
-                </div>
-              )}
-              {unverifiedEmail && (
-                <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
-                  <p className="text-xs text-muted-foreground">Confirm your email before signing in.</p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <button type="button" onClick={resendVerification} className="text-xs font-semibold text-brand hover:underline">
-                      Resend confirmation email
-                    </button>
-                    <Link
-                      href={`/verify-email?${new URLSearchParams({
-                        email: unverifiedEmail,
-                        ...(safeNextPath(params.get("next")) ? { next: safeNextPath(params.get("next"))! } : {}),
-                      }).toString()}`}
-                      className="text-xs font-semibold text-brand hover:underline"
-                    >
-                      Open confirmation page
-                    </Link>
-                  </div>
-                  {resendMessage && <p className="text-xs text-muted-foreground">{resendMessage}</p>}
-                </div>
-              )}
-
-              {/* Email */}
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs">Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    className="pl-10 h-11"
-                    autoComplete="email"
-                    {...register("email", {
-                      required: "Email is required",
-                      pattern: {
-                        value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                        message: "Invalid email address",
-                      },
-                    })}
-                  />
-                </div>
-                {errors.email && (
-                  <p className="text-[11px] text-destructive">{errors.email.message}</p>
-                )}
-              </div>
-
-              {/* Password */}
-              <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-xs">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    className="pl-10 pr-10 h-11"
-                    autoComplete="current-password"
-                    {...register("password", {
-                      required: "Password is required",
-                      minLength: { value: 6, message: "Must be at least 6 characters" },
-                    })}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p className="text-[11px] text-destructive">{errors.password.message}</p>
-                )}
-              </div>
-
-              {/* Submit */}
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>Sign In <ArrowRight className="h-4 w-4 ml-1" /></>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-sm text-muted-foreground mt-4">
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="text-brand hover:text-brand/80 font-medium">
-            Sign up
-          </Link>
-        </p>
+    <AuthFrame nav="close" panel="signin">
+      <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+        <Link href="/" aria-label="Pakalale Market home" className="mb-4 lg:hidden">
+          <Logo variant="full" height={96} priority />
+        </Link>
+        <h1 className="m-0 text-title text-ink">Welcome back</h1>
+        <p className="mb-6 mt-2 text-body text-ink-muted">Sign in to order from shops near you, or to run your shop.</p>
       </div>
-    </div>
+
+      {shownProblem?.kind === "mismatch" && (
+        <FormAlert title="That email and password don't match">Check them and try again, or set a new password with Forgot password.</FormAlert>
+      )}
+      {shownProblem?.kind === "unverified" && (
+        <FormAlert title="Confirm your email first">
+          <p className="m-0">We sent a link to {shownProblem.email} when you signed up.</p>
+          <div className="mt-1 flex flex-wrap gap-x-4">
+            <button type="button" onClick={() => void resend(shownProblem.email)} className="min-h-11 font-semibold text-ink-brand underline underline-offset-2">
+              Send the link again
+            </button>
+            <Link
+              href={`/verify-email?${new URLSearchParams({ email: shownProblem.email, ...(nextParam ? { next: nextParam } : {}) }).toString()}`}
+              className="inline-flex min-h-11 items-center font-semibold text-ink-brand underline underline-offset-2"
+            >
+              I have the link
+            </Link>
+          </div>
+          {resent && <p className="m-0" role="status">{resent}</p>}
+        </FormAlert>
+      )}
+      {shownProblem?.kind === "message" && <FormAlert title={shownProblem.title}>{shownProblem.text}</FormAlert>}
+
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <TextField
+          label="Email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={fieldError.email}
+        />
+        <div className="flex flex-col gap-1">
+          <PasswordInput
+            id="password"
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            shown={shown}
+            onToggle={() => setShown((v) => !v)}
+            autoComplete="current-password"
+            error={fieldError.password ?? (shownProblem?.kind === "mismatch" ? "Check your password" : null)}
+          />
+          <Link href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"} className="inline-flex min-h-11 items-center self-end text-body-sm font-semibold text-ink-brand underline underline-offset-2">
+            Forgot password?
+          </Link>
+        </div>
+        <Button type="submit" variant="primary" size="lg" block loading={busy}>
+          Sign in
+        </Button>
+      </form>
+
+      <OrLine />
+      <GoogleButton
+        onError={(message) => setProblem({ kind: "message", title: message })}
+        label="Continue with Google"
+        className={buttonClass({ variant: "secondary", size: "lg", block: true }) + " gap-2.5"}
+      />
+
+      <p className="mb-0 mt-6 text-center text-body-sm text-ink">
+        New to Pakalale?{" "}
+        <Link href={withNext("/signup")} className="font-semibold text-ink-brand underline underline-offset-2">
+          Create an account
+        </Link>
+      </p>
+    </AuthFrame>
   );
 }
 
 export default function LoginPage() {
-  return <Suspense><LoginForm /></Suspense>;
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
 }

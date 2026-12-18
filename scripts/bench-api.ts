@@ -27,8 +27,7 @@ async function main() {
   for (const [phase, count] of [["Cold", 1], ["Warm", 2]] as const) {
     console.log(`\n${phase}`);
     for (const [label, path] of endpoints) {
-      let duration = -1;
-      for (let attempt = 0; attempt < count; attempt += 1) duration = await benchmark(label, path);
+      for (let attempt = 0; attempt < count; attempt += 1) await benchmark(label, path);
     }
   }
 }

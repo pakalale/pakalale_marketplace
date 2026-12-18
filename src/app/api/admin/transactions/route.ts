@@ -10,6 +10,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const STATUS_TO_API = {
   OrderPlaced: "order_placed",
   Approved: "approved",
+  // The redesign adds a "ready for pickup" step (Phase 3). Until the screens
+  // know it, read it as the step it replaces so nothing shows an unknown status.
+  ReadyForPickup: "approved",
   EnRoute: "en_route",
   Arrived: "arrived",
   AgentAssigned: "agent_assigned",

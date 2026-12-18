@@ -1,3 +1,4 @@
+import { hasSentDocuments } from "@/lib/shopVerification";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -81,16 +82,13 @@ export async function GET(request: NextRequest) {
     }> = [];
 
     for (const s of pendingShops) {
-      const documents = s.verificationDocuments && typeof s.verificationDocuments === "object" && !Array.isArray(s.verificationDocuments)
-        ? s.verificationDocuments as Record<string, unknown>
-        : {};
-      const hasDocs = Boolean(documents.businessLicense || documents.taxCertificate || documents.nationalId || (Array.isArray(documents.other) && documents.other.length));
+      const hasDocs = hasSentDocuments(s.verificationDocuments);
       alerts.push({
         id: `shop-${s.id}`,
         kind: hasDocs ? "shop_verification" : "new_shop",
         title: hasDocs ? "Shop Verification Request" : "New Shop Registered",
         message: `${s.name} (${s.locationId || "No location"}) ${hasDocs ? "submitted verification documents" : "is awaiting documents"}`,
-        href: "/admin/shops?status=pending",
+        href: "/admin/verify",
         severity: hasDocs ? "warning" : "info",
         timestamp: s.createdAt,
       });
@@ -102,7 +100,7 @@ export async function GET(request: NextRequest) {
         kind: "shop_info_requested",
         title: "Awaiting Shop Response",
         message: `${s.name} (${s.locationId || "No location"}) has been asked to provide more information`,
-        href: "/admin/shops?status=pending",
+        href: "/admin/verify",
         severity: "info",
         timestamp: s.infoRequestedAt || new Date(),
       });

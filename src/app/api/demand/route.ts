@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     });
     const shops = await prisma.shop.findMany({ where: location ? { locationId: location.id } : {}, select: { ownerId: true } });
     const ownerIds = [...new Set(shops.map((shop) => shop.ownerId).filter((ownerId) => ownerId !== session.id))];
-    if (ownerIds.length) await createBulkNotifications(ownerIds, { type: "shop", title: "New customer request", message: `A customer is looking for: ${query}`, actionUrl: "/shop/feed" });
+    if (ownerIds.length) await createBulkNotifications(ownerIds, { type: "shop", title: "New customer request", message: `A customer is looking for: ${query}`, actionUrl: "/shop" });
     return NextResponse.json({ demand: { id: record.id, query: record.query, parsedIntent: record.parsedIntent, locationId: locationParam, status: record.status, createdAt: record.createdAt } }, { status: 201 });
   } catch (error) {
     console.error("Demand POST error:", error);

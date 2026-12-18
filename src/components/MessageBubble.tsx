@@ -268,7 +268,7 @@ export default function MessageBubble({
         {showAvatar && !isOwn && (
           <Avatar className="h-7 w-7 shrink-0 mb-1">
             {avatar && <AvatarImage src={avatar} alt={message.senderName} />}
-            <AvatarFallback className="bg-muted text-[10px]">
+            <AvatarFallback className="bg-muted text-xs">
               {message.senderName.charAt(0)}
             </AvatarFallback>
           </Avatar>
@@ -350,18 +350,18 @@ export default function MessageBubble({
                       setEditContent(message.content);
                       setIsEditing(false);
                     }}
-                    className="text-[10px] opacity-60 hover:opacity-100"
+                    className="text-xs opacity-60 hover:opacity-100"
                   >
                     Cancel
                   </button>
-                  <span className="text-[10px] opacity-30">·</span>
+                  <span className="text-xs opacity-30">·</span>
                   <button
                     onClick={handleSaveEdit}
-                    className="text-[10px] opacity-60 hover:opacity-100 font-medium"
+                    className="text-xs opacity-60 hover:opacity-100 font-medium"
                   >
                     Save
                   </button>
-                  <span className="text-[10px] opacity-30 ml-0.5">enter ↵</span>
+                  <span className="text-xs opacity-30 ml-0.5">enter ↵</span>
                 </div>
               </div>
             ) : isMediaMessage && (message.content.includes("cloudinary.com") || message.content.startsWith("http")) ? (
@@ -395,7 +395,7 @@ export default function MessageBubble({
               )}
             >
               {isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-              <span className="text-[10px]">{formatTime(message.timestamp)}</span>
+              <span className="text-xs">{formatTime(message.timestamp)}</span>
               {isOwn && !isPending && (
                 message.isRead && message.readBy.length > 0 ? (
                   <CheckCheck className="h-3.5 w-3.5 text-green-500 dark:text-green-400 stroke-[2.5]" />
@@ -432,7 +432,7 @@ export default function MessageBubble({
                 title="Reply"
               >
                 <Reply className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[9px] text-muted-foreground">Reply</span>
+                <span className="text-xs text-muted-foreground">Reply</span>
               </button>
               <button
                 onClick={() => {
@@ -443,7 +443,7 @@ export default function MessageBubble({
                 title="Copy"
               >
                 <Copy className="h-4 w-4 text-muted-foreground" />
-                <span className="text-[9px] text-muted-foreground">Copy</span>
+                <span className="text-xs text-muted-foreground">Copy</span>
               </button>
               {isOwn && isTextMessage && (
                 <button
@@ -456,7 +456,7 @@ export default function MessageBubble({
                   title="Edit"
                 >
                   <Pencil className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-[9px] text-muted-foreground">Edit</span>
+                  <span className="text-xs text-muted-foreground">Edit</span>
                 </button>
               )}
               {isOwn && (
@@ -466,7 +466,7 @@ export default function MessageBubble({
                   title="Delete"
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
-                  <span className="text-[9px] text-destructive">Delete</span>
+                  <span className="text-xs text-destructive">Delete</span>
                 </button>
               )}
               <button
@@ -481,13 +481,13 @@ export default function MessageBubble({
             {/* Delete confirmation */}
             {showDeleteConfirm && (
               <div className="p-2.5 bg-destructive/5">
-                <p className="text-[10px] text-muted-foreground mb-1.5 text-center">
+                <p className="text-xs text-muted-foreground mb-1.5 text-center">
                   Delete this message?
                 </p>
                 <div className="flex gap-1.5">
                   <button
                     onClick={() => setShowDeleteConfirm(false)}
-                    className="flex-1 py-1.5 text-[10px] text-muted-foreground bg-muted rounded-lg hover:bg-muted/80 transition-colors"
+                    className="flex-1 py-1.5 text-xs text-muted-foreground bg-muted rounded-lg hover:bg-muted/80 transition-colors"
                   >
                     Cancel
                   </button>
@@ -496,7 +496,7 @@ export default function MessageBubble({
                       onDelete?.(message.id);
                       closeMenu();
                     }}
-                    className="flex-1 py-1.5 text-[10px] text-white bg-destructive rounded-lg hover:bg-destructive/90 transition-colors"
+                    className="flex-1 py-1.5 text-xs text-white bg-destructive rounded-lg hover:bg-destructive/90 transition-colors"
                   >
                     Delete
                   </button>

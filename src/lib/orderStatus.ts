@@ -20,6 +20,8 @@
 export const ORDER_STATUSES = [
   "order_placed",
   "approved",
+  // The shop has set it aside; the buyer comes with the pickup code (Phase 3).
+  "ready_for_pickup",
   "en_route",
   "arrived",
   "agent_assigned",
@@ -34,6 +36,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   order_placed: "Awaiting shop",
   approved: "Shop confirmed",
+  ready_for_pickup: "Ready for pickup",
   en_route: "Customer started off",
   arrived: "Customer arrived",
   agent_assigned: "Courier assigned",
@@ -66,6 +69,7 @@ const LEGACY_STATUS_MAP: Record<string, OrderStatus> = {
   // Prisma rows misclassify every order as "order_placed".
   OrderPlaced: "order_placed",
   Approved: "approved",
+  ReadyForPickup: "ready_for_pickup",
   AgentAssigned: "agent_assigned",
   DeliveryInProgress: "delivery_in_progress",
   Delivered: "delivered",
@@ -79,8 +83,7 @@ const LEGACY_STATUS_MAP: Record<string, OrderStatus> = {
   confirmed: "approved",
   preparing: "approved",
   out_for_delivery: "delivery_in_progress",
-  ready_for_pickup: "delivery_in_progress",
-  ready: "delivery_in_progress",
+  ready: "ready_for_pickup",
   delivered: "delivered",
   received: "completed",
   completed: "completed",
@@ -116,6 +119,7 @@ export type OrderStatusTone = "success" | "danger" | "progress" | "pending" | "n
 const STATUS_TONES: Record<OrderStatus, OrderStatusTone> = {
   order_placed: "pending",
   approved: "progress",
+  ready_for_pickup: "progress",
   en_route: "progress",
   arrived: "progress",
   agent_assigned: "progress",
@@ -193,11 +197,12 @@ export function nextShopStatus(status: string, deliveryMethod?: string): OrderSt
     case "order_placed":
       return "approved";
     case "approved":
-      // Pickup waits for the customer to start off and arrive; the shop only
-      // hands the goods over once the customer says they are there.
-      return deliveryMethod === "pickup" ? null : "delivery_in_progress";
+      // Pickup: the shop sets the order aside and the buyer gets a pickup code.
+      return deliveryMethod === "pickup" ? "ready_for_pickup" : "delivery_in_progress";
+    case "ready_for_pickup":
     case "arrived":
-      return deliveryMethod === "pickup" ? "delivered" : null;
+      // Handing over checks the buyer's pickup code and closes the sale.
+      return deliveryMethod === "pickup" ? "completed" : null;
     case "agent_assigned":
       return "delivery_in_progress";
     case "delivery_in_progress":
@@ -210,6 +215,8 @@ export function nextShopStatus(status: string, deliveryMethod?: string): OrderSt
 /** Wording for the shop's action button that moves the order to `next`. */
 export function shopActionLabel(next: OrderStatus, deliveryMethod?: string) {
   if (next === "approved") return "Confirm order";
+  if (next === "ready_for_pickup") return "Mark ready for pickup";
+  if (next === "completed") return "Hand over (pickup code)";
   if (next === "delivery_in_progress") {
     if (deliveryMethod === "pickup") return "Mark ready for pickup";
     return "Hand to courier";
@@ -227,7 +234,7 @@ export function customerCanConfirmCompletion(status: string) {
 
 /** Both sides may back out until the goods are delivered. */
 export function canCancelOrder(status: string) {
-  return ["order_placed", "approved", "en_route", "arrived", "agent_assigned", "delivery_in_progress"].includes(
+  return ["order_placed", "approved", "ready_for_pickup", "en_route", "arrived", "agent_assigned", "delivery_in_progress"].includes(
     normalizeOrderStatus(status)
   );
 }

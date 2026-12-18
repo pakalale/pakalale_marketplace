@@ -115,7 +115,7 @@ function NumberField(props: {
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-[11px] text-muted-foreground">{props.label}</p>
+      <p className="text-xs text-muted-foreground">{props.label}</p>
       <Input
         type="number"
         min={props.min}
@@ -132,7 +132,7 @@ function NumberField(props: {
 function CheckboxField(props: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
     <div className="flex items-center justify-between">
-      <p className="text-[11px] text-muted-foreground">{props.label}</p>
+      <p className="text-xs text-muted-foreground">{props.label}</p>
       <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} className="accent-primary" />
     </div>
   );
@@ -151,7 +151,6 @@ export default function AdminRevenuePage() {
   const [rentalForm, setRentalForm] = useState<RentalConfigForm | null>(null);
   const [rentalOpen, setRentalOpen] = useState(false);
   const [savingRentalConfig, setSavingRentalConfig] = useState(false);
-  const [reloadTick, setReloadTick] = useState(0);
 
   const updateRentalForm = (patch: Partial<RentalConfigForm>) => {
     setRentalForm((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -185,7 +184,7 @@ export default function AdminRevenuePage() {
     return () => {
       active = false;
     };
-  }, [buildParams, reloadTick]);
+  }, [buildParams]);
 
   useEffect(() => {
     let active = true;
@@ -304,7 +303,7 @@ export default function AdminRevenuePage() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold">Rental &amp; Commissions</h3>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Shop rental, activation target, and commission module rates
               </p>
             </div>
@@ -344,7 +343,7 @@ export default function AdminRevenuePage() {
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize ${
                   period === p ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
                 }`}
               >
@@ -368,10 +367,10 @@ export default function AdminRevenuePage() {
 
       {/* Revenue KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Total Platform Revenue</p><p className="text-xl font-bold text-brand">K{summary.totalPlatformRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">GMV: K{summary.totalGmv.toLocaleString()}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Today / This Week</p><p className="text-xl font-bold">K{summary.todayRevenue.toLocaleString()} / K{summary.weekRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Month: K{summary.monthRevenue.toLocaleString()}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Annual Revenue</p><p className="text-xl font-bold">K{summary.annualRevenue.toLocaleString()}</p><p className="text-[10px] flex items-center gap-0.5 mt-0.5">{summary.growthPct >= 0 ? <ArrowUpRight className="h-3 w-3 text-emerald-500" /> : <ArrowDownRight className="h-3 w-3 text-destructive" />}<span className={summary.growthPct >= 0 ? "text-emerald-600" : "text-destructive"}>{summary.growthPct}% vs prev {period}</span></p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Pending / Shop Payouts</p><p className="text-xl font-bold text-orange-600">K{summary.pendingRevenue.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Escrow payouts: K{summary.outstandingSellerPayouts.toLocaleString()} · Refunds: K{summary.refundsAndAdjustments.toLocaleString()}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Platform Revenue</p><p className="text-xl font-bold text-brand">K{summary.totalPlatformRevenue.toLocaleString()}</p><p className="text-xs text-muted-foreground">GMV: K{summary.totalGmv.toLocaleString()}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Today / This Week</p><p className="text-xl font-bold">K{summary.todayRevenue.toLocaleString()} / K{summary.weekRevenue.toLocaleString()}</p><p className="text-xs text-muted-foreground">Month: K{summary.monthRevenue.toLocaleString()}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Annual Revenue</p><p className="text-xl font-bold">K{summary.annualRevenue.toLocaleString()}</p><p className="text-xs flex items-center gap-0.5 mt-0.5">{summary.growthPct >= 0 ? <ArrowUpRight className="h-3 w-3 text-emerald-500" /> : <ArrowDownRight className="h-3 w-3 text-destructive" />}<span className={summary.growthPct >= 0 ? "text-emerald-600" : "text-destructive"}>{summary.growthPct}% vs prev {period}</span></p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Pending / Shop Payouts</p><p className="text-xl font-bold text-orange-600">K{summary.pendingRevenue.toLocaleString()}</p><p className="text-xs text-muted-foreground">Escrow payouts: K{summary.outstandingSellerPayouts.toLocaleString()} · Refunds: K{summary.refundsAndAdjustments.toLocaleString()}</p></CardContent></Card>
       </div>
 
       {/* Revenue Trend */}
@@ -478,7 +477,7 @@ export default function AdminRevenuePage() {
                       <td className="py-2 pr-3 text-right font-semibold text-brand">K{r.commission.toLocaleString()}</td>
                       <td className="py-2 pr-3 text-right">K{r.shopPayout.toLocaleString()}</td>
                       <td className="py-2">
-                        <Badge variant="secondary" className="text-[9px] capitalize">{r.status}</Badge>
+                        <Badge variant="secondary" className="text-xs capitalize">{r.status}</Badge>
                       </td>
                     </tr>
                   ))

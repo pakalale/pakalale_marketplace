@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { countsStock } from "@/lib/stockCount";
 import { Prisma } from "@prisma/client";
+import { activePromotions } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { feedKind } from "@/lib/feedKind";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function scorePost(post: {
   content: string; createdAt: Date; likesCount: number; commentsCount: number; shares: number;
   imagesUrl: string[]; isPromotion: boolean; postType: string; productSnapshot: Prisma.JsonValue | null;
-  locationSlug?: string | null;
+  locationSlug?: string | null; featuredUntil?: Date | null; followed?: boolean;
 }, interests: string[], userLocation?: string | null) {
   const ageHours = (Date.now() - post.createdAt.getTime()) / 3_600_000;
   let score = ageHours < 1 ? 30 : ageHours < 6 ? 25 : ageHours < 24 ? 20 : ageHours < 72 ? 12 : ageHours < 168 ? 5 : 1;
@@ -20,6 +23,12 @@ function scorePost(post: {
   if (post.productSnapshot) score += 3;
   const content = post.content.toLowerCase();
   score += Math.min(10, interests.filter((interest) => content.includes(interest.toLowerCase())).length * 3);
+  // A Featured post rides at the top of feeds in its own market, and high
+  // elsewhere; shops the viewer follows come before shops they don't.
+  if (post.featuredUntil && post.featuredUntil.getTime() > Date.now()) {
+    score += !userLocation || post.locationSlug === userLocation ? 60 : 25;
+  }
+  if (post.followed) score += 20;
   return score;
 }
 
@@ -29,49 +38,93 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get("type") || "customer";
     const locationParam = searchParams.get("locationId");
     const authorParam = searchParams.get("authorId");
+    // One post in the same card shape, for the post page.
+    const idParam = searchParams.get("id");
     const filter = searchParams.get("filter");
+    // view=home is the redesigned home feed: everyone's posts, Looking for
+    // included, with the extra fields the new cards need.
+    const homeView = searchParams.get("view") === "home";
+    const newestFirst = searchParams.get("sort") === "new";
     const requestedPage = Number.parseInt(searchParams.get("page") || "1", 10);
     const requestedLimit = Number.parseInt(searchParams.get("limit") || "20", 10);
     const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
     const limit = Number.isFinite(requestedLimit) ? Math.min(60, Math.max(1, requestedLimit)) : 20;
     const session = await getSessionUser(request);
-    const location = locationParam ? await prisma.location.findFirst({ where: { OR: [{ slug: locationParam }, ...(UUID_PATTERN.test(locationParam) ? [{ id: locationParam }] : [])] }, select: { id: true, slug: true } }) : null;
+    const viewerLocation = filter === "nearby" && !locationParam && session
+      ? (await prisma.user.findUnique({ where: { id: session.id }, select: { location: true } }))?.location ?? null
+      : null;
+    const nearbyParam = filter === "nearby" ? locationParam || viewerLocation : null;
+    if (filter === "nearby" && !nearbyParam) {
+      // Nobody to be near yet: the page asks the visitor to choose a market.
+      return NextResponse.json({ posts: [], total: 0, page, totalPages: 0, needsLocation: true });
+    }
+    const effectiveLocation = nearbyParam || locationParam;
+    const location = effectiveLocation ? await prisma.location.findFirst({ where: { OR: [{ slug: effectiveLocation }, ...(UUID_PATTERN.test(effectiveLocation) ? [{ id: effectiveLocation }] : [])] }, select: { id: true, slug: true } }) : null;
     const where: Prisma.FeedPostWhereInput = {
       ...(filter === "promotions" ? { isPromotion: true } : {}),
+      ...(filter === "promos" ? { OR: [{ isPromotion: true }, { postType: { in: ["Promotion", "PriceDrop"] } }] } : {}),
       ...(filter === "requests" ? { postType: "CustomerRequest" } : {}),
       ...(filter === "reviews" ? { postType: "CustomerReview" } : {}),
-      ...(location ? { locationId: location.id } : locationParam ? { id: "00000000-0000-0000-0000-000000000000" } : {}),
+      // A market's posts: posts tagged with it, and posts by its shops (most
+      // shop posts carry no market of their own).
+      ...(location
+        ? { AND: [{ OR: [{ locationId: location.id }, { author: { shops: { some: { locationId: location.id } } } }] }] }
+        : effectiveLocation
+          ? { id: "00000000-0000-0000-0000-000000000000" }
+          : {}),
       ...(authorParam && UUID_PATTERN.test(authorParam) ? { authorId: authorParam } : {}),
-      ...(type === "customer" ? { NOT: { postType: "CustomerRequest" } } : {}),
+      ...(idParam ? { id: UUID_PATTERN.test(idParam) ? idParam : "00000000-0000-0000-0000-000000000000" } : {}),
+      ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };
+    // A Looking-for post comes down when the buyer closes it or after 7 days.
+    // Its own page still opens (id=), to say so.
+    if (!idParam) {
+      const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+      where.AND = [...and, { NOT: { lookingFor: { is: { OR: [{ closedAt: { not: null } }, { expiresAt: { lte: new Date() } }] } } } }];
+    }
     const [candidates, searches, viewer] = await Promise.all([
       prisma.feedPost.findMany({
         where,
         orderBy: { createdAt: "desc" },
         take: Math.min(200, (page - 1) * limit + limit * 3),
         include: {
-          author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, locationId: true, status: true, specialties: true } } } },
+          author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, locationId: true, status: true, specialties: true, location: { select: { name: true } } } } } },
           likes: session ? { where: { userId: session.id }, select: { userId: true } } : false,
           _count: { select: { likes: true, comments: true } },
-          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true } },
-          location: { select: { slug: true } },
+          relatedProduct: { select: { id: true, name: true, price: true, originalPrice: true, discount: true, imagesUrl: true, shopId: true, stock: true, isService: true, trackStock: true, isAvailable: true, slug: true, optionNames: true } },
+          location: { select: { slug: true, name: true } },
+          savedBy: session && homeView ? { where: { userId: session.id }, select: { id: true } } : false,
         },
       }),
       session ? prisma.searchHistory.findMany({ where: { userId: session.id }, orderBy: { timestamp: "desc" }, take: 20, select: { query: true } }) : Promise.resolve([]),
       session ? prisma.user.findUnique({ where: { id: session.id }, select: { location: true } }) : Promise.resolve(null),
     ]);
+    const followedShops = session && homeView
+      ? new Set((await prisma.shopFollow.findMany({ where: { userId: session.id }, select: { shopId: true } })).map((f) => f.shopId))
+      : new Set<string>();
     const interests = searches.map((entry) => entry.query);
+    // A running promotion sets the price shown on the post, as everywhere else.
+    const promos = await activePromotions(candidates.flatMap((post) => (post.relatedProduct ? [post.relatedProduct.id] : [])));
+    // Ranked for the home feed; a storefront's or market's own list (sort=new) reads newest first.
     const scored = candidates.map((post) => {
       const shop = post.author.shops[0];
       const authorName = post.author.role === "ShopOwner" ? shop?.name : `${post.author.firstName} ${post.author.lastName}`.trim();
+      const promo = post.relatedProduct ? promos.get(post.relatedProduct.id) : undefined;
       const product = post.relatedProduct ? {
         id: post.relatedProduct.id,
         name: post.relatedProduct.name,
-        price: Number(post.relatedProduct.price),
-        originalPrice: post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
+        price: promo ? Number(promo.promoPrice) : Number(post.relatedProduct.price),
+        originalPrice: promo ? Number(promo.normalPrice) : post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
+        endsAt: promo ? promo.endsAt.toISOString() : null,
         discount: post.relatedProduct.discount === null ? undefined : Number(post.relatedProduct.discount),
         image: post.relatedProduct.imagesUrl[0],
         shopId: post.relatedProduct.shopId,
+        // Live stock, never the snapshot taken when the post was written.
+        stock: post.relatedProduct.stock,
+        isService: !countsStock(post.relatedProduct),
+        isAvailable: post.relatedProduct.isAvailable,
+        slug: post.relatedProduct.slug,
+        hasOptions: post.relatedProduct.optionNames.length > 0,
       } : post.productSnapshot;
       return {
         id: post.id,
@@ -90,7 +143,8 @@ export async function GET(request: NextRequest) {
         },
         locationId: post.location?.slug || post.locationId,
         likes: post._count.likes,
-        likedBy: post.likes.length && session ? [session.id] : [],
+        // Likes are only loaded for a signed-in viewer.
+        likedBy: post.likes?.length && session ? [session.id] : [],
         comments: [],
         commentsCount: post._count.comments,
         shares: post.shares,
@@ -98,11 +152,15 @@ export async function GET(request: NextRequest) {
         postType: post.postType.toLowerCase(),
         autoGenerated: post.autoGenerated,
         product,
+        kind: feedKind(post.postType, post.featuredUntil),
+        featuredUntil: post.featuredUntil,
+        marketName: post.location?.name || shop?.location?.name || null,
+        saved: Array.isArray(post.savedBy) && post.savedBy.length > 0,
         createdAt: post.createdAt,
         updatedAt: post.updatedAt,
-        score: scorePost(post, interests, viewer?.location),
+        score: scorePost({ ...post, locationSlug: post.location?.slug, followed: Boolean(shop && followedShops.has(shop.id)) }, interests, viewer?.location),
       };
-    }).sort((a, b) => b.score - a.score);
+    }).sort((a, b) => (newestFirst ? b.createdAt.getTime() - a.createdAt.getTime() : b.score - a.score));
     const total = await prisma.feedPost.count({ where });
     const pagePosts = scored.slice((page - 1) * limit, page * limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
     return NextResponse.json({ posts: pagePosts, total, page, totalPages: Math.ceil(total / limit) });

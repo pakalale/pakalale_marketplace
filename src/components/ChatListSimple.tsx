@@ -134,7 +134,7 @@ export default function ChatListSimple({
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-bold">Messages</h2>
             {totalUnread > 0 && (
-              <Badge variant="secondary" className="text-[10px] bg-pink-500/10 text-pink-500 border-0">
+              <Badge variant="secondary" className="text-xs bg-pink-500/10 text-pink-500 border-0">
                 {totalUnread} unread
               </Badge>
             )}
@@ -155,15 +155,15 @@ export default function ChatListSimple({
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input placeholder="Search chats..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 bg-muted/50" />
+            <Input aria-label="Search chats" placeholder="Search chats..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 bg-muted/50" />
           </div>
-          <Button variant={showUnreadOnly ? "default" : "outline"} size="icon" className="h-9 w-9 shrink-0" onClick={() => setShowUnreadOnly(!showUnreadOnly)}>
+          <Button variant={showUnreadOnly ? "default" : "outline"} size="icon" className="h-9 w-9 shrink-0" aria-label="Unread chats only" aria-pressed={showUnreadOnly} onClick={() => setShowUnreadOnly(!showUnreadOnly)}>
             <Inbox className={cn("h-4 w-4", showUnreadOnly ? "text-primary-foreground" : "")} />
           </Button>
         </div>
 
         {showUnreadOnly && (
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Filter className="h-3 w-3" />
             <span>Showing unread chats only</span>
             <button onClick={() => setShowUnreadOnly(false)} className="text-brand hover:underline ml-1">Clear</button>
@@ -269,7 +269,7 @@ export default function ChatListSimple({
                           <h3 className={cn("text-sm truncate", hasUnread ? "font-bold" : "font-semibold")}>
                             {other?.name || "Unknown"}
                           </h3>
-                          <span className={cn("text-[10px] shrink-0 ml-2", hasUnread ? "text-brand font-semibold" : "text-muted-foreground")}>
+                          <span className={cn("text-xs shrink-0 ml-2", hasUnread ? "text-brand font-semibold" : "text-muted-foreground")}>
                             {chat.lastMessageTime ? formatTimeShort(chat.lastMessageTime) : ""}
                           </span>
                         </div>
@@ -301,7 +301,7 @@ export default function ChatListSimple({
                           )}
 
                           {hasUnread && (
-                            <span className="shrink-0 bg-pink-500 text-white text-[9px] font-bold rounded-full h-4 min-w-[16px] flex items-center justify-center px-1">
+                            <span className="shrink-0 bg-pink-500 text-white text-xs font-bold rounded-full h-5 min-w-[20px] flex items-center justify-center px-1">
                               {unread > 99 ? "99+" : unread}
                             </span>
                           )}

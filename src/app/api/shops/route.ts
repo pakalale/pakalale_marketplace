@@ -32,14 +32,6 @@ function isVideo(url: string) {
   return /\/video\/upload\/|\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
 }
 
-function hasVerificationDocuments(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const docs = value as Record<string, unknown>;
-  return ["businessLicense", "taxCertificate", "nationalId"].some(
-    (key) => typeof docs[key] === "string" && docs[key].trim().length > 0
-  ) || (Array.isArray(docs.other) && docs.other.some((doc) => typeof doc === "string" && doc.trim().length > 0));
-}
-
 function jsonInput(value: unknown) {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
@@ -303,12 +295,10 @@ export async function PUT(request: NextRequest) {
     if (!current) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
     const documents = body.verificationDocuments;
     const submittingDocuments = !isAdmin && documents !== undefined;
+    // ID photos now go through /api/shop/verification, which stores them
+    // privately. This older way stored public links, so it's closed to shops.
     if (submittingDocuments) {
-      if (current.status === "Verified") return NextResponse.json({ error: "A verified shop cannot change its documents" }, { status: 409 });
-      if (!hasVerificationDocuments(documents)) return NextResponse.json({ error: "Upload at least one verification document" }, { status: 400 });
-      if (current.status === "Pending" && !current.infoRequestedAt && hasVerificationDocuments(current.verificationDocuments)) {
-        return NextResponse.json({ error: "Your documents are already under review" }, { status: 409 });
-      }
+      return NextResponse.json({ error: "Send verification photos from Verify your shop", code: "USE_VERIFY_PAGE" }, { status: 410 });
     }
 
     const requestedLocation = body.locationId === undefined ? undefined : await resolveLocation(body.locationId);

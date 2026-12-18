@@ -1,0 +1,147 @@
+/* Pakalale design tokens. Copied from design/design-system/tokens.css (the only
+   source of colours and sizes). The type classes are prefixed pk- here so they
+   can't clash with class names already in the app. Edit the design file and
+   re-copy rather than editing values here. */
+:root, [data-theme="light"] {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --fill-muted: #eef1f7;
+  --fill-hover: #e5e8ef;
+  --line: #dfe4ee;
+  --line-strong: #818ca5;
+  --ink: #0b1736;
+  --ink-muted: #5b6683;
+  --ink-disabled: #9aa3b8;
+  --brand: #002583;
+  --brand-hover: #001c66;
+  --on-brand: #ffffff;
+  --brand-soft: #e9eef9;
+  --ink-brand: #002583;
+  --primary: #ffb800;
+  --primary-hover: #f0a800;
+  --on-primary: #002583;
+  --primary-soft: #fff6dc;
+  --ink-primary: #7a4f00;
+  --success: #0d7a4e;
+  --success-soft: #e6f5ed;
+  --warning: #8f5000;
+  --warning-soft: #fff1d9;
+  --danger: #c62828;
+  --danger-soft: #fdeceb;
+  --danger-fill: #c62828;
+  --on-danger: #ffffff;
+  --info: #1d4ed8;
+  --info-soft: #e8eefc;
+  --focus: #002583;
+  --scrim: #0b173666;
+  --badge-count: #d72660;
+  --on-badge: #ffffff;
+  --inverse: #0b1736;
+  --on-inverse: #ffffff;
+  --shadow-sm: 0 1px 2px 0 rgba(11,23,54,0.06), 0 1px 1px 0 rgba(11,23,54,0.04);
+  --shadow-md: 0 4px 12px -2px rgba(11,23,54,0.10), 0 2px 4px -2px rgba(11,23,54,0.06);
+  --shadow-lg: 0 16px 32px -8px rgba(11,23,54,0.18), 0 4px 8px -4px rgba(11,23,54,0.08);
+  --shadow-focus: 0 0 0 2px #ffffff, 0 0 0 4px #002583;
+}
+[data-theme="dark"] {
+  --bg: #070d1f;
+  --surface: #0e1630;
+  --surface-raised: #16203f;
+  --fill-muted: #18223f;
+  --fill-hover: #202b4c;
+  --line: #222d4d;
+  --line-strong: #6a7699;
+  --ink: #eef2fb;
+  --ink-muted: #a3adc6;
+  --ink-disabled: #56617f;
+  --brand: #3d5fcf;
+  --brand-hover: #4a6bd8;
+  --on-brand: #ffffff;
+  --brand-soft: #152150;
+  --ink-brand: #ffc23d;
+  --primary: #ffb800;
+  --primary-hover: #ffc533;
+  --on-primary: #002583;
+  --primary-soft: #2d2307;
+  --ink-primary: #ffc23d;
+  --success: #4cc98f;
+  --success-soft: #0d2b20;
+  --warning: #ffb35c;
+  --warning-soft: #33230c;
+  --danger: #ff8a8a;
+  --danger-soft: #3a1518;
+  --danger-fill: #c43333;
+  --on-danger: #ffffff;
+  --info: #93b1ff;
+  --info-soft: #142449;
+  --focus: #ffb800;
+  --scrim: #000000a3;
+  --badge-count: #ff5c8a;
+  --on-badge: #0b1736;
+  --inverse: #eef2fb;
+  --on-inverse: #0b1736;
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.45);
+  --shadow-md: 0 8px 20px -4px rgba(0,0,0,0.55), 0 2px 4px -2px rgba(0,0,0,0.4);
+  --shadow-lg: 0 20px 40px -8px rgba(0,0,0,0.65), 0 4px 8px -4px rgba(0,0,0,0.5);
+  --shadow-focus: 0 0 0 2px #070d1f, 0 0 0 4px #ffb800;
+}
+:root {
+  --space-half: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --tap-min: 44px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --avatar-sm: 24px;
+  --avatar-md: 32px;
+  --avatar-lg: 40px;
+  --avatar-xl: 64px;
+  --topbar-h: 56px;
+  --topbar-h-desktop: 64px;
+  --bottomnav-h: 64px;
+  --sidebar-w: 240px;
+  --rail-w: 320px;
+  --feed-w: 600px;
+  --content-max: 1248px;
+  --bp-md: 600px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+  --z-sticky: 100;
+  --z-nav: 200;
+  --z-overlay: 300;
+  --z-sheet: 400;
+  --z-toast: 500;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.pk-display { font-family: var(--font-sans); font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; }
+.pk-headline { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.015em; }
+.pk-title { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.pk-title-sm { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; }
+.pk-body-lg { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.pk-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+.pk-body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.pk-label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
+.pk-label-sm { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.pk-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+.pk-price { font-family: var(--font-sans); font-size: 16px; line-height: 20px; font-weight: 700; }
+.pk-price-lg { font-family: var(--font-sans); font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.pk-stat { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; }

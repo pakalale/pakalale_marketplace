@@ -1,5 +1,9 @@
 @AGENTS.md
 
+## UI redesign in progress
+
+UI redesign in progress. Follow `design/REDESIGN_PLAN.md` and `docs/redesign/PROGRESS.md` (its "Working rules added by Davy" extend the plan: backend work is in scope, and commits carry no co-author trailer). Phase branches come off `redesign`, never `main`.
+
 # Pakalale Marketplace
 
 Local-market trading platform: a public storefront (products, cart, wishlist, checkout), a community feed, buyer–seller chat with "deals", and dashboards for customers, shop owners and admins. Next.js 16 App Router + React 19, Supabase PostgreSQL via Prisma 7, Supabase Realtime for live chat/presence, Cloudinary for media, Tailwind v4 + shadcn (`base-nova` style on `@base-ui/react`).
@@ -38,6 +42,8 @@ The app uses PostgreSQL only. Never commit `.env` or print connection credential
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` for uploads.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` are optional. Without SMTP, dev prints email links to the server log, and production skips email verification (`src/lib/email.ts`).
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` turn on "Continue with Google". Without them, the button sends people back to `/login` with a message.
+- `CRON_SECRET` lets `/api/cron/expire-orders` run (the 1-hour order limit). Set the same value in Vercel and as a GitHub repository secret; `.github/workflows/expire-orders.yml` calls the route every 5 minutes and `vercel.json` adds a daily run (Hobby allows cron once a day). Without it the route refuses every call; overdue orders still cancel when anyone reads them.
+- `MAINTENANCE_MODE` shows the maintenance page everywhere (checked in the root layout).
 - `PORT`, `HOSTNAME`
 
 ## Architecture
@@ -49,7 +55,7 @@ The app deploys to Vercel as a normal Next.js build; there is no custom Node ser
 - `src/lib/realtime/topics.ts` names the topics: `user:<id>` (notifications, order updates, chat badges), `chat:<chatId>` (messages, typing), `presence:online` (who is online) and `typing:global` (chat-list typing previews).
 - Server code publishes with `src/lib/realtime/server.ts`, which POSTs to the Realtime REST broadcast endpoint — no WebSocket per request, which matters on serverless. `src/lib/chatRealtime.ts`, `src/lib/orderRealtime.ts` and `src/lib/notifications.ts` are the callers.
 - Browsers authenticate the channel with a short-lived JWT minted from the session cookie by `/api/realtime/token` (`src/lib/realtime/token.ts`) and apply it through `src/lib/realtime/client.ts`. RLS policies on `realtime.messages` (`supabase/migrations/*_realtime_authorization.sql`) decide which topics a user may read or publish to, so never trust a topic name alone.
-- Presence replaces the old in-memory online-user map, so nothing depends on a single process. The rate limiter (`src/lib/rateLimit.ts`) and API cache (`src/lib/cache.ts`) are still per-instance, so treat them as best-effort on serverless.
+- Presence replaces the old in-memory online-user map, so nothing depends on a single process. Rate limits (small in-memory counters inside the routes that need them, such as password reset and contact) and the API cache (`src/lib/cache.ts`) are still per-instance, so treat them as best-effort on serverless.
 
 ### Auth (custom; NextAuth has been removed)
 
@@ -64,7 +70,7 @@ The app deploys to Vercel as a normal Next.js build; there is no custom Node ser
 - There is no `src/proxy.ts`. Signed-out visitors are redirected to `/login` by the route-group layouts (`(dashboard)`, and the nested `customer`/`shop` layouts, plus `(admin)`), which check the session store; API routes still enforce auth themselves with `requireSession`.
 - Email verification and password reset use `src/lib/authTokens.ts`: random tokens, only the SHA-256 hash is stored. Routes are under `src/app/api/auth/*`.
 - Google sign-in (`src/lib/google.ts`) is a server-side OAuth code flow with state, PKCE and a nonce. `components/auth/GoogleButton` opens `GET /api/auth/google?mode=popup&next=` in a **popup**, so the main tab's history never contains Google's pages. The callback (`/api/auth/google/callback`, the URI registered with Google) links the Google account by `googleId` or by email; if that address was never verified, it drops the existing password. A new user becomes a `customer`. The callback then sets the session cookie and sends the popup to `/google-done`, which reports to the opening tab over a `BroadcastChannel` (plus `postMessage`) and closes. The opening tab loads the user from `/api/auth/me` and calls `router.replace` to the return page. If popups are blocked, the button falls back to a full-page redirect, and the callback lands on `/login?google=done`. Google-only users have no `password`.
-- After any sign-in, `returnTarget(next)` in `src/lib/authRedirect.ts` uses an explicit `?next=` or a page saved by a "sign in to continue" button; otherwise the user goes to their role's dashboard (`homeForRole`). The last public/customer page is used only by the auth Back button, not as an implicit login destination. `safeNextPath` allows only internal paths and rejects sign-in pages, `/api/` and the account landing page `/` (exact match, never a prefix). Every hand-off uses `router.replace`, so Back never returns to `/login`. `/login` and `/signup` are guest-only and send signed-in people to their role's dashboard. `validateSession()` also restores a session from the cookie when nothing is stored in the browser.
+- After any sign-in, `returnTarget(next)` in `src/lib/authRedirect.ts` uses an explicit `?next=` or a page saved by a "sign in to continue" button; otherwise the user goes to their role's dashboard (`homeForRole`). The last public/customer page is used only by the auth Back button, not as an implicit login destination. `safeNextPath` allows only internal paths and rejects sign-in pages, `/api/` and the account landing page `/` (exact match, never a prefix). Every hand-off uses `router.replace`, so Back never returns to `/login`. `/login` and `/signup` are guest-only and send signed-in people to their role's dashboard. `validateSession()` only checks a login already saved in the browser (`auth-storage`) against `/api/auth/me`; it does not rebuild one from the cookie alone, so the account layouts send such a visitor to `/login`.
 - Client side: `src/store/authStore.ts` (Zustand, persisted as `auth-storage`) holds the client user (`toClientUser` in `src/lib/authUser.ts`). `validateSession()` checks `/api/auth/me`. `logout()` calls `/api/auth/logout`, because only the server can clear the cookie.
 - Roles: `customer`, `shop_owner`, `admin`. After login, customers go to `/customer`, shop owners to `/shop/feed`, admins to `/admin`. `src/lib/authRedirect.ts` builds `next=` links.
 
@@ -72,12 +78,13 @@ The app deploys to Vercel as a normal Next.js build; there is no custom Node ser
 
 Route groups in parentheses do not appear in URLs.
 
-- `(landing)`: public marketplace. `/` (`Storefront`: hero, `FilterPanel`, product grid, live `CartPanel`; filters are URL params), `/cart`, `/saved`, `/feed`. Everyone, signed in or not, uses these. Layout is `StoreLayout` (`components/landing/StoreHeader`, `Footer`, cart/wishlist sheets). Store UI and assets live in `src/components/landing/`. The public checkout lives at `/customer/checkout` (account area); guests are prompted to sign in first and then land on their account. Authenticated visitors are redirected to their own account area, so the landing frame never hosts a checkout.
-- `(auth)`: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/google-done`. These stand alone, with no site header or footer, inside `components/auth/AuthShell`. Its Back button returns to the last landing page, which the landing layout saves in sessionStorage (`rememberSitePage` / `lastSitePage` in `src/lib/authRedirect.ts`).
-- `(dashboard)`: shared layout (`DashboardLayout`) handles session validation and role redirects for both customers and shop owners.
-  - `/customer/*`: customer area. Nested `customer/layout.tsx` gates on the session. Pages: overview, `cart`, `checkout`, `orders`, `orders/[orderId]`, `saved`, `settings`, `chat`, `notifications`, `locations`, `locations/[locationId]`, `search`, `profile/[userId]`. Account pages use `components/customer/CustomerTopBar` (hidden on home/account pages) plus page-level headers; there is no shared `AccountShell`.
-  - `/shop/*`: seller dashboard (`ShopNav`/`ShopBottomNav`). Nested `shop/layout.tsx` gates on `shop_owner`/`admin`. Pages: `feed`, `overview`, `products`, `orders`, `analytics`, `sales`, `history`, `chat`, `notifications`, `settings`, `profile/[userId]`, `virtual-shop`.
-- `(admin)`: `/admin/*` (dashboard, shops, users). Its own layout with sidebar; logo and "View store" link go to `/`.
+- `(landing)`: `/` (`components/home/HomePage`: the shared feed with Looking-for, deals and shop rails) and `/saved`. Signed-in visitors are moved to their own account area by the landing layout (`accountPageFor`), which also shows the guest top bars and `Footer`.
+- `(discover)`: public pages for everyone: `/search`, `/markets`, `/markets/[slug]`, `/c/[slug]` (category), `/p/[slug]` (product, with meta tags), `/s/[shopId]` (storefront), `/deals`, `/post/[postId]`, `/cart`, `/sell`, `/how-it-works`, `/help`, `/contact`, `/legal/[slug]`. Their pieces live in `components/discover`, `components/product`, `components/info`. Old links (`/feed`, `/checkout`, `/customer/search`, `/customer/locations/*`, `/?q=`) are redirected in `next.config.ts`.
+- `(auth)`: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/google-done`. These stand alone, with no site header or footer, inside `components/auth/AuthFrame`. Its Back button returns to the last public page, which the app frame saves in sessionStorage (`rememberSitePage` / `lastSitePage` in `src/lib/authRedirect.ts`).
+- `(dashboard)`: shared layout (`DashboardLayout`, inside `components/app/AppFrame`) handles session validation and role redirects for both customers and shop owners.
+  - `/customer/*`: buyer account. Nested `customer/layout.tsx` gates on the session. Pages: home, `checkout`, `orders`, `orders/[orderId]`, `saved`, `chat`, `notifications`, `settings/*`, `profile/[userId]`.
+  - `/shop/*`: seller area (sidebar and bottom bar from `AppFrame`). Nested `shop/layout.tsx` gates on `shop_owner`/`admin`. Pages: home (`/shop`), `orders`, `products`, `chat`, `notifications`, `analytics`, `sales`, `smart-products`, `my-shop`, `setup`, `verify`, `open`, `settings/*`, `visitors`, `profile/[userId]`. `/shop/feed`, `/shop/overview` and `/shop/virtual-shop` redirect.
+- `(admin)`: `/admin/*` with its own sidebar (`components/admin/AdminShell`): dashboard, orders, verify, shops, users, reports, markets (`locations`), categories, deals and banners, broadcasts, analytics, content, team, logs, settings. Older pages (revenue, transactions, opportunities, notifications) are still linked. Admins sign in at `/chickenpoop`. Permissions per role are in `src/lib/adminPermissions.ts`; routes use `requireAdmin(request, permission)` and log with `logAdminAction`.
 - `api/`: REST route handlers (`route.ts`). `feed/v2` and `search/v2` are the versions current clients use. The v1 routes remain. `api/products/facets` returns the filter-panel counts; `api/user/addresses` manages saved addresses.
 
 `PROJECT_DOCUMENTATION.md` has a page-by-page table, but parts of it are outdated.
@@ -92,8 +99,8 @@ API conventions: return `NextResponse.json({ error, code? }, { status })` on fai
 
 - Data fetching: `src/hooks/useApi.ts` (in-memory stale-while-revalidate cache with request dedupe) and `useCountPolling`. Realtime goes through `useSocket` / `useGlobalSocket`.
 - State: Zustand stores in `src/store/` (auth, cart with the chosen `delivery`, wishlist, deals, notifications, online presence, typing).
-- UI: shadcn primitives in `src/components/ui/`, public-storefront pieces in `src/components/landing/`, customer area pieces in `src/components/customer/`, feature components at the top of `src/components/`. Icons come from lucide-react, animation from framer-motion, toasts from react-hot-toast, and forms use react-hook-form + zod.
-- Theme: light is the default. Dark mode uses the `.dark` class. `src/lib/theme.ts` holds the storage key `pakalale-theme` and an inline init script loaded in `app/layout.tsx`. Colour tokens live in `src/app/globals.css`. Use the existing palette: mustard `#ffb800` and brand blue `#002583`.
+- UI: the redesign's design system is `src/components/pk` (classes prefixed `pk-`, styles in `src/styles/pakalale/`) with icons from `src/components/icons` (lucide-react). shadcn primitives in `src/components/ui/` remain for older pages. Feature folders: `home`, `discover`, `product`, `buying`, `orders`, `chat`, `talking`, `shop`, `account`, `admin`, `info`, `system`. Cloudinary photos go through `src/lib/cdnImage.ts` (WebP at screen width). Toasts use `showToast` from pk (older pages: react-hot-toast); forms use react-hook-form + zod.
+- Theme: follows the phone by default ("Same as phone"); light and dark can be chosen in Appearance. The theme is `data-theme` on `<html>`, which Tailwind's `dark:` variant reads. `src/lib/theme.ts` holds the storage key `pakalale-theme` and an inline init script loaded in `app/layout.tsx`. Colour tokens live in `src/app/globals.css`. Use the existing palette: mustard `#ffb800` and brand blue `#002583`.
 - Path alias: `@/*` → `src/*`.
 
 ## Deployment

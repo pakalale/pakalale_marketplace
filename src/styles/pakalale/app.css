@@ -1,0 +1,162 @@
+/* What the app adds on top of the reference components.css: real overlay
+   positioning (the reference only draws them in place), their enter and leave
+   motion, and a few states the previews don't show. Tokens only. */
+
+/* ---------- Overlays: scrim ---------- */
+.pk-overlay-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--scrim);
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+.pk-overlay-scrim[data-starting-style],
+.pk-overlay-scrim[data-ending-style] { opacity: 0; }
+/* Fade the scrim as a sheet is dragged down. */
+.pk-overlay-scrim[data-swiping] { transition-duration: 0ms; }
+.pk-overlay-scrim.pk-sheet-scrim { opacity: calc(1 - var(--drawer-swipe-progress, 0)); }
+.pk-overlay-scrim.pk-sheet-scrim[data-starting-style],
+.pk-overlay-scrim.pk-sheet-scrim[data-ending-style] { opacity: 0; }
+
+/* ---------- Bottom sheet ---------- */
+.pk-sheet-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pk-sheet-popup {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90dvh;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  outline: 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.pk-sheet-popup[data-swiping] { transition-duration: 0ms; user-select: none; }
+.pk-sheet-popup[data-starting-style],
+.pk-sheet-popup[data-ending-style] { transform: translateY(100%); }
+.pk-sheet-popup[data-ending-style] { transition-timing-function: var(--ease-in); }
+.pk-sheet-popup .pk-sheet { max-height: 90dvh; }
+.pk-sheet-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1; }
+.pk-sheet-foot { display: flex; gap: var(--space-2); padding-top: var(--space-2); }
+.pk-sheet-foot > * { flex: 1; }
+
+/* ---------- Dialog ---------- */
+.pk-dialog-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.pk-dialog-popup {
+  outline: 0;
+  transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
+}
+.pk-dialog-popup[data-starting-style],
+.pk-dialog-popup[data-ending-style] { opacity: 0; transform: scale(0.97); }
+.pk-dialog-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.pk-dialog-text { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-muted); }
+.pk-dialog-wide { max-width: 560px; }
+
+/* ---------- Menu ---------- */
+.pk-menu-positioner { z-index: var(--z-sheet); outline: 0; }
+.pk-menu {
+  outline: 0;
+  transform-origin: var(--transform-origin);
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
+}
+.pk-menu[data-starting-style],
+.pk-menu[data-ending-style] { opacity: 0; transform: scale(0.97); }
+.pk-menu-item[data-highlighted] { background: var(--fill-hover); outline: 0; }
+.pk-menu-item .pk-ico { color: var(--ink-muted); }
+.pk-menu-item-danger .pk-ico { color: var(--danger); }
+
+/* ---------- Toast (custom, with an action) ---------- */
+.pk-toast { pointer-events: auto; }
+
+/* ---------- Buttons: links styled as buttons, focus on overflow-hidden parents ---------- */
+a.pk-btn, a.pk-iconbtn { text-decoration: none; }
+.pk-btn:focus-visible, .pk-iconbtn:focus-visible, .pk-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- App shell ---------- */
+.pk-shell { min-height: 100dvh; background: var(--bg); color: var(--ink); }
+.pk-shell-mobile { display: flex; flex-direction: column; min-height: 100dvh; }
+.pk-shell-main { flex: 1; min-width: 0; }
+.pk-shell-pad { padding: var(--space-4); }
+@media (min-width: 600px) { .pk-shell-pad { padding: var(--space-4) var(--space-5); } }
+@media (min-width: 1024px) {
+  .pk-shell-pad { padding: var(--space-6); }
+  .pk-bottomnav-wrap { display: none; }
+}
+.pk-shell-frame { display: flex; flex-direction: column; min-height: 100dvh; }
+/* One tree for every width: the sidebar only appears from 1024px, so page
+   content never renders twice. */
+.pk-shell-frame > .pk-sidebar { display: none; }
+@media (min-width: 1024px) {
+  .pk-shell-frame > .pk-sidebar { display: flex; }
+  .pk-shell-frame {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    max-width: calc(var(--content-max) + var(--sidebar-w));
+    margin: 0 auto;
+    min-height: 100dvh;
+  }
+  .pk-shell-mobile-only { display: none; }
+}
+@media (min-width: 1280px) {
+  .pk-shell-frame { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+}
+.pk-shell-frame > .pk-sidebar { position: sticky; top: 0; height: 100dvh; z-index: var(--z-nav); }
+.pk-shell-columns { display: flex; gap: var(--space-6); justify-content: center; align-items: flex-start; padding: var(--space-6); }
+.pk-shell-feed { width: 100%; max-width: var(--feed-w); min-width: 0; }
+.pk-shell-wide { width: 100%; min-width: 0; }
+.pk-shell-rail { display: none; width: var(--rail-w); flex: none; flex-direction: column; gap: var(--space-4); position: sticky; top: calc(var(--topbar-h-desktop) + var(--space-6)); }
+@media (min-width: 1280px) { .pk-shell-rail { display: flex; } }
+.pk-topbar-desktop { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: var(--topbar-h-desktop); padding: 0 var(--space-6); background: var(--surface); border-bottom: 1px solid var(--line); }
+@media (max-width: 1023.98px) { .pk-topbar-desktop { display: none; } }
+.pk-topbar-desktop .pk-search { flex: 1; max-width: var(--feed-w); }
+
+/* Sidebar shrinks to a 72px icon rail between 1024 and 1279. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .pk-sidebar { width: 72px; align-items: center; padding: var(--space-3) var(--space-2); }
+  .pk-sidebar .pk-side-label, .pk-sidebar .pk-side-head, .pk-sidebar .pk-side-user-text, .pk-sidebar .pk-side-footer { display: none; }
+  .pk-sidebar .pk-side-item { width: 48px; justify-content: center; padding: 0; position: relative; }
+  .pk-sidebar .pk-side-item .pk-side-n { position: absolute; top: 2px; right: 0; margin: 0; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; }
+  .pk-sidebar .pk-side-logo { margin: var(--space-1) 0 var(--space-4); align-self: center; }
+  .pk-sidebar .pk-side-user { justify-content: center; width: 48px; padding: var(--space-2) 0; }
+}
+
+/* ---------- Bottom nav ---------- */
+.pk-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px)); }
+.pk-bottomnav-spacer { height: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px)); }
+.pk-nav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: var(--radius-md); }
+
+/* ---------- Cover: the one decorative element ----------
+   A Pakalale-navy band opened by the logo's speed lines (yellow, then two
+   fading white), used at most once per page. The design draws it navy with
+   white text in both themes, so the colours are fixed here on purpose. */
+.pk-cover { background: #002583; color: #ffffff; padding: 28px var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+@media (min-width: 1024px) { .pk-cover { border-radius: var(--radius-xl); padding: var(--space-12); } }
+.pk-cover-lines { display: flex; gap: 6px; }
+.pk-cover-lines span { display: block; height: 8px; border-radius: var(--radius-xs); }
+.pk-cover-lines span:nth-child(1) { width: 56px; background: #ffb800; }
+.pk-cover-lines span:nth-child(2) { width: 32px; background: rgba(255, 255, 255, 0.55); }
+.pk-cover-lines span:nth-child(3) { width: 18px; background: rgba(255, 255, 255, 0.35); }
+.pk-cover-title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; max-width: 640px; }
+@media (min-width: 1024px) { .pk-cover-title { font-size: 40px; line-height: 48px; } }
+.pk-cover-text { margin: 0; font-size: 16px; line-height: 24px; color: rgba(255, 255, 255, 0.85); max-width: 560px; }
+.pk-cover-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pk-cover-note { margin: 0; font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.75); }
+.pk-cover .pk-btn-on-cover { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.5); }
+.pk-cover .pk-btn-on-cover:hover { background: rgba(255, 255, 255, 0.08); }
+.pk-cover :focus-visible { outline-color: #ffb800; }
+
+/* ---------- Count badge change ---------- */
+.pk-count[data-changed] { animation: pk-pulse-once 320ms var(--ease-out); }

@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Image as ImageIcon, Paperclip, Mic, X, Camera, FileText, Square, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface MessageInputProps {
   onSendMessage: (content: string, type?: "text" | "image" | "file" | "voice") => void;
@@ -208,7 +207,7 @@ export default function MessageInput({
         alert("Could not access microphone. Please check your browser settings and try again.");
       }
     }
-  }, [onSendMessage]);
+  }, [onSendMessage, onPendingVoice]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
@@ -302,7 +301,7 @@ export default function MessageInput({
         <div className="mb-2 p-2 bg-muted rounded-lg border-l-4 border-primary">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] text-muted-foreground">Replying to {replyTo.senderName}</p>
+              <p className="text-xs text-muted-foreground">Replying to {replyTo.senderName}</p>
               <p className="text-xs truncate">{replyTo.content}</p>
             </div>
             <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCancelReply}>
@@ -349,7 +348,7 @@ export default function MessageInput({
 
         {uploading && (
           <div className="absolute bottom-full left-0 right-0 mb-1 px-3">
-            <div className="flex items-center gap-2 bg-primary/10 text-brand text-[10px] px-2 py-1 rounded-lg">
+            <div className="flex items-center gap-2 bg-primary/10 text-brand text-xs px-2 py-1 rounded-lg">
               <Loader2 className="h-3 w-3 animate-spin" />
               <span>Uploading media...</span>
             </div>

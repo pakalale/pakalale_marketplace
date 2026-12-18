@@ -16,7 +16,6 @@ export function TrendBarChart({
   primaryLabel = "Value",
   barColor = "bg-primary",
   heightClass = "h-40",
-  allowTableToggle = true,
 }: {
   data: TrendBarPoint[];
   valuePrefix?: string;
@@ -24,9 +23,7 @@ export function TrendBarChart({
   secondaryLabel?: string;
   barColor?: string;
   heightClass?: string;
-  allowTableToggle?: boolean;
 }) {
-  const [asTable, setAsTable] = useState(false);
   const maxVal = Math.max(1, ...data.map((d) => d.value));
 
   if (data.length === 0) {
@@ -39,93 +36,40 @@ export function TrendBarChart({
 
   return (
     <div className="space-y-2">
-      {allowTableToggle && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setAsTable((prev) => !prev)}
-            className="text-[11px] font-semibold text-brand hover:underline"
-          >
-            {asTable ? "View as chart" : "View as table"}
-          </button>
-        </div>
-      )}
-
-      {asTable ? (
-        <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border bg-muted/60 text-muted-foreground">
-                <th className="px-2.5 py-1.5 text-left font-medium">Period</th>
-                <th className="px-2.5 py-1.5 text-right font-medium">{primaryLabel}</th>
-                {secondaryLabel && (
-                  <th className="px-2.5 py-1.5 text-right font-medium">{secondaryLabel}</th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {data.map((item, idx) => (
-                <tr key={`tbl-${item.label}-${idx}`} className="hover:bg-muted/40">
-                  <td className="px-2.5 py-1.5 font-medium">{item.label}</td>
-                  <td className="px-2.5 py-1.5 text-right font-semibold tabular-nums">
-                    {valuePrefix}
-                    {item.value.toLocaleString()}
-                  </td>
-                  {secondaryLabel && (
-                    <td className="px-2.5 py-1.5 text-right text-muted-foreground tabular-nums">
-                      {item.secondary !== undefined ? `${valuePrefix}${item.secondary.toLocaleString()}` : "—"}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <>
-          <div className={`flex items-end gap-1.5 ${heightClass} pt-5`}>
-            {data.map((item, idx) => {
-              const pct = Math.max(4, Math.round((item.value / maxVal) * 100));
-              const isPeak = item.value > 0 && item.value === maxVal;
-              return (
-                <div
-                  key={`${item.label}-${idx}`}
-                  className="group relative flex-1 flex flex-col items-center justify-end h-full min-w-0"
-                >
-                  {isPeak && (
-                    <span className="mb-1 text-[10px] font-semibold text-foreground tabular-nums">
-                      {valuePrefix}
-                      {item.value.toLocaleString()}
-                    </span>
-                  )}
-                  <div className="pointer-events-none absolute -top-2 z-10 hidden group-hover:block rounded bg-popover px-2 py-1 text-[10px] font-medium text-popover-foreground shadow border border-border whitespace-nowrap">
-                    {item.label}: {valuePrefix}
-                    {item.value.toLocaleString()}
-                    {secondaryLabel && item.secondary !== undefined
-                      ? ` · ${secondaryLabel}: ${item.secondary.toLocaleString()}`
-                      : ""}
-                  </div>
-                  <div
-                    className={`w-full max-w-8 rounded-t-sm transition-all ${barColor} opacity-85 group-hover:opacity-100`}
-                    style={{ height: `${item.value === 0 ? 4 : pct}%` }}
-                    aria-label={`${item.label} ${primaryLabel}: ${item.value}`}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-1.5">
-            {data.map((item, idx) => (
-              <div
-                key={`lbl-${item.label}-${idx}`}
-                className="flex-1 text-center text-[9px] text-muted-foreground truncate"
-              >
-                {item.label}
+      <div className={`flex items-end gap-1.5 ${heightClass} pt-4`}>
+        {data.map((item, idx) => {
+          const pct = Math.max(4, Math.round((item.value / maxVal) * 100));
+          return (
+            <div
+              key={`${item.label}-${idx}`}
+              className="group relative flex-1 flex flex-col items-center justify-end h-full min-w-0"
+            >
+              <div className="pointer-events-none absolute -top-2 z-10 hidden group-hover:block rounded bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow border border-border whitespace-nowrap">
+                {item.label}: {valuePrefix}
+                {item.value.toLocaleString()}
+                {secondaryLabel && item.secondary !== undefined
+                  ? ` · ${secondaryLabel}: ${item.secondary.toLocaleString()}`
+                  : ""}
               </div>
-            ))}
+              <div
+                className={`w-full max-w-8 rounded-t-sm transition-all ${barColor} opacity-85 group-hover:opacity-100`}
+                style={{ height: `${item.value === 0 ? 4 : pct}%` }}
+                aria-label={`${item.label} ${primaryLabel}: ${item.value}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-1.5">
+        {data.map((item, idx) => (
+          <div
+            key={`lbl-${item.label}-${idx}`}
+            className="flex-1 text-center text-xs text-muted-foreground truncate"
+          >
+            {item.label}
           </div>
-        </>
-      )}
+        ))}
+      </div>
     </div>
   );
 }
@@ -154,7 +98,7 @@ export function HorizontalBreakdown({
               <span className="font-medium truncate">
                 {item.label}
                 {item.sublabel && (
-                  <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                     ({item.sublabel})
                   </span>
                 )}
@@ -229,7 +173,7 @@ export function ZambiaLocationMap({
               key={key}
               type="button"
               onClick={() => setRegion(key)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                 region === key
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -239,7 +183,7 @@ export function ZambiaLocationMap({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" /> Active
           </span>
@@ -266,10 +210,10 @@ export function ZambiaLocationMap({
         {/* Reference cities when viewing full Zambia */}
         {region === "zambia" && (
           <>
-            <span className="absolute left-[53%] top-[44%] text-[10px] font-medium text-muted-foreground/60 pointer-events-none">
+            <span className="absolute left-[53%] top-[44%] text-xs font-medium text-muted-foreground/60 pointer-events-none">
               Lusaka
             </span>
-            <span className="absolute left-[54%] top-[71%] text-[10px] font-medium text-muted-foreground/60 pointer-events-none">
+            <span className="absolute left-[54%] top-[71%] text-xs font-medium text-muted-foreground/60 pointer-events-none">
               Lusaka
             </span>
           </>
@@ -307,7 +251,7 @@ const isCbu = false;
                 <MapPin className="h-3 w-3" />
               </span>
               <span
-                className={`mt-1 block rounded px-1.5 py-0.5 text-[10px] font-semibold shadow-sm whitespace-nowrap ${
+                className={`mt-1 block rounded px-1.5 py-0.5 text-xs font-semibold shadow-sm whitespace-nowrap ${
                   isSelected
                     ? "bg-brand text-white"
                     : "bg-card/95 text-foreground border border-border"

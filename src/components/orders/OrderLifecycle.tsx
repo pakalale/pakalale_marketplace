@@ -70,7 +70,7 @@ export default function OrderLifecycle({ status, deliveryMethod, className }: Or
             />
             <span
               className={cn(
-                "mt-1.5 max-w-full px-0.5 text-[9.5px] leading-tight sm:text-[10px]",
+                "mt-1.5 max-w-full px-0.5 text-xs leading-tight sm:text-xs",
                 active ? "font-semibold text-foreground" : done ? "text-foreground/80" : "text-muted-foreground"
               )}
             >

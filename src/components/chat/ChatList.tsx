@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Icons } from "@/components/icons";
+import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, ListRowSkeleton, SearchField } from "@/components/pk";
+import { formatRelative, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { aboutLine, previewText, type ChatListItem } from "./chatShared";
+
+type Filter = "all" | "unread" | "orders" | "shops";
+
+/** Today's messages show the time; older ones the weekday, then the date. */
+function listTime(iso: string) {
+  const sameDay = new Date(iso).toDateString() === new Date().toDateString();
+  return sameDay ? formatTime(iso) : formatRelative(iso);
+}
+
+function Row({ chat, viewerId, viewerName, active, href }: { chat: ChatListItem; viewerId: string; viewerName: string; active: boolean; href: string }) {
+  const name = chat.shop?.name ?? chat.otherParticipant?.name ?? "Pakalale user";
+  const unread = (chat.unreadCount ?? 0) > 0;
+  const about = aboutLine(chat.about);
+  const preview = previewText(chat.lastMessage, viewerId, true, { shop: name, buyer: viewerName });
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn("pk-row items-start transition-colors duration-[120ms]", unread && "pk-row-unread", active ? "bg-brand-soft" : "hover:bg-fill-muted")}
+    >
+      <Avatar name={name} src={chat.shop ? chat.shop.logo : chat.otherParticipant?.avatar} kind={chat.shop ? "shop" : "person"} soft={!unread} />
+      <span className="pk-row-main">
+        <span className="pk-row-title">{name}</span>
+        <span className="pk-row-sub">{preview}</span>
+        {about && <span className="truncate text-caption text-ink-muted">{about}</span>}
+      </span>
+      <span className="pk-row-end flex-col items-end gap-1.5 self-center">
+        <span className="text-caption text-ink-muted">{listTime(chat.lastMessageTime)}</span>
+        {unread ? (
+          <>
+            <span className="pk-unread" aria-hidden />
+            <span className="sr-only">Unread</span>
+          </>
+        ) : (
+          <span className="h-2" aria-hidden />
+        )}
+      </span>
+    </Link>
+  );
+}
+
+interface ChatListProps {
+  chats: ChatListItem[] | undefined;
+  failed: boolean;
+  onRetry: () => void;
+  viewerId: string;
+  viewerName: string;
+  activeId?: string;
+  /** Where a row goes: /customer/chat/<id>. */
+  hrefFor: (chatId: string) => string;
+}
+
+/** Search, the four filters and the conversations, newest first. */
+export function ChatList({ chats, failed, onRetry, viewerId, viewerName, activeId, hrefFor }: ChatListProps) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const unreadCount = chats?.filter((c) => (c.unreadCount ?? 0) > 0).length ?? 0;
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (chats ?? []).filter((c) => {
+      if (filter === "unread" && !(c.unreadCount ?? 0)) return false;
+      if (filter === "orders" && c.about?.kind !== "order") return false;
+      if (filter === "shops" && (!c.shop || c.about?.kind === "order")) return false;
+      if (!q) return true;
+      const name = (c.shop?.name ?? c.otherParticipant?.name ?? "").toLowerCase();
+      return name.includes(q) || (c.lastMessage?.content ?? "").toLowerCase().includes(q) || (aboutLine(c.about) ?? "").toLowerCase().includes(q);
+    });
+  }, [chats, filter, query]);
+
+  if (failed && !chats) {
+    return (
+      <div className="p-4">
+        <Banner tone="danger" title="We couldn't load your messages" actions={<Button size="sm" onClick={onRetry}>Try again</Button>}>
+          Check your connection and try again.
+        </Banner>
+      </div>
+    );
+  }
+  if (chats && chats.length === 0) {
+    return (
+      <EmptyState icon={Icons.messages} title="No messages yet" action={<Button variant="primary" href="/markets">Browse markets</Button>} className="pt-24 lg:pt-32">
+        Ask a shop about a product, the price or pickup. Tap Message on any product or shop.
+      </EmptyState>
+    );
+  }
+
+  const filters: { value: Filter; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "unread", label: unreadCount ? `Unread (${unreadCount})` : "Unread" },
+    { value: "orders", label: "Orders" },
+    { value: "shops", label: "Shops" },
+  ];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
+        <SearchField placeholder="Search messages" value={query} onChange={(e) => setQuery(e.target.value)} label="Search messages" />
+        <ChipRow label="Show">
+          {filters.map((f) => (
+            <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
+              {f.label}
+            </Chip>
+          ))}
+        </ChipRow>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-line bg-surface lg:border-t-0">
+        {!chats ? (
+          Array.from({ length: 5 }, (_, i) => <ListRowSkeleton key={i} />)
+        ) : shown.length === 0 ? (
+          <EmptyState icon={Icons.search} title={query ? "No chats match" : "Nothing here"} className="pt-12">
+            {query ? "Try another name or word." : filter === "unread" ? "You've read everything." : filter === "orders" ? "Chats about an order show here." : "Chats with shops show here."}
+          </EmptyState>
+        ) : (
+          shown.map((c) => <Row key={c.id} chat={c} viewerId={viewerId} viewerName={viewerName} active={c.id === activeId} href={hrefFor(c.id)} />)
+        )}
+      </div>
+    </div>
+  );
+}

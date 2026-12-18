@@ -1143,7 +1143,7 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
   );
 }
 
-function AddAdmin({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+export function AddAdmin({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");

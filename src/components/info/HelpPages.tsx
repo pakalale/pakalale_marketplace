@@ -55,7 +55,26 @@ function ArticleLinks({ slugs, title }: { slugs: string[]; title?: string }) {
   );
 }
 
+/** The support number, once an admin sets it in Settings; nothing shows until then. */
+function useSupportPhone() {
+  const [phone, setPhone] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/help/support")
+      .then((r) => r.json())
+      .then((d) => live && setPhone(typeof d.phone === "string" ? d.phone : null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return phone;
+}
+
+const showPhone = (p: string) => p.replace(/^\+260(\d{2})(\d{3})(\d{4})$/, "+260 $1 $2 $3");
+
 function StillStuck() {
+  const phone = useSupportPhone();
   return (
     <section className="flex flex-col gap-2">
       <h2 className="m-0 px-1 text-title-sm text-ink">Still stuck?</h2>
@@ -69,6 +88,18 @@ function StillStuck() {
         </span>
         <ChevronRight className="h-5 w-5 flex-none text-ink-muted" aria-hidden />
       </Link>
+      {phone && (
+        <a href={`tel:${phone}`} className="flex min-h-16 items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-surface px-4 py-3 hover:bg-fill-hover">
+          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brand-soft text-ink-brand">
+            <Icons.call className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="flex flex-1 flex-col">
+            <span className="text-body font-semibold text-ink">Call us</span>
+            <span className="text-body-sm text-ink-muted">{showPhone(phone)}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 flex-none text-ink-muted" aria-hidden />
+        </a>
+      )}
     </section>
   );
 }
@@ -304,6 +335,7 @@ const TOPICS = [
 ];
 
 export function ContactView() {
+  const supportPhone = useSupportPhone();
   const mounted = useHydrated();
   const user = useAuthStore((s) => s.user);
   const pathname = usePathname();
@@ -393,7 +425,18 @@ export function ContactView() {
     <Frame title="Contact us" back="/help">
       <div className="mx-auto flex max-w-[560px] flex-col gap-5 pb-24 lg:pb-0">
         <h1 className="m-0 hidden text-headline font-bold text-ink lg:block">Contact us</h1>
-        <p className="m-0 text-body text-ink-muted">Tell us what happened. The Pakalale team reads every message and replies in your notifications.</p>
+        <p className="m-0 text-body text-ink-muted">
+          Tell us what happened. The Pakalale team reads every message and replies in your notifications.
+          {supportPhone && (
+            <>
+              {" "}Or call us on{" "}
+              <a href={`tel:${supportPhone}`} className="font-semibold text-ink-brand underline underline-offset-2">
+                {showPhone(supportPhone)}
+              </a>
+              .
+            </>
+          )}
+        </p>
         <SelectField label="What is it about?" value={topic} placeholder="Choose one" options={TOPICS} onChange={(e) => setTopic(e.target.value)} error={errors.topic} />
         {user?.role === "customer" && (topic === "order" || topic === "shop") && (
           orders ? (

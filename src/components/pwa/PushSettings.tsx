@@ -55,7 +55,7 @@ export default function PushSettings({ description }: { description: string }) {
           disabled={busy || !canSwitch}
           onClick={toggle}
           className={cn(
-            "relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
+            "relative h-6 w-11 shrink-0 rounded-full transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
             isOn ? "bg-primary" : "bg-muted-foreground/40"
           )}
         >

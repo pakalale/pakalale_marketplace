@@ -37,8 +37,9 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44, 9g #45) | #38–#45 | in progress |
-| 10 Final check and release | redesign → main (Davy merges) | | to do |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44, 9g #45) | #38–#45 | merged |
+| 10a Final check, fixes, release notes | redesign-10a-check | #46 | in review |
+| 10 Release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
 
@@ -692,6 +693,23 @@ CLAUDE.md now matches the app: the routes after the redesign (discover pages, sh
 Left for a decision (L10): **Text size** can't be a small change. The design system sets most text in fixed pixels, so a size switch means converting every size to rem and re-checking every page; phones' own text-size settings already apply. **Save data**: 9e already sends photos about 10 times smaller; a switch would only lower quality further. Both stay off the Appearance page until you say they're worth it.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
+
+## Phase 10: Final check and release
+
+### 10a The check, its fixes and the release notes
+The plan's §5 check on a local production build: 85 addresses as a visitor, a buyer (Maloz Dev) and a shop owner (Jay, Technology Space), at 320, 360, 390, 768 and 1440 wide, light and dark (595 page loads), with a script measuring sideways scroll, console and network errors, tap sizes, labels, alt text, yellow buttons, contrast and text patterns (money, times, plurals, "undefined", test text), plus screenshots of the main pages against the designs.
+
+- [x] Nothing scrolls sideways at any width; no test or dummy text; money, 24-hour times and plurals right everywhere; every old link redirects (see `RELEASE_NOTES.md`), including old market links by id
+- [x] Fixed: review stars were always empty (`--mustard` doesn't exist; now `--primary`)
+- [x] Fixed: a video in a post or product went to the image optimizer and showed broken; `Picture` now shows its first frame with a play badge, and the viewer plays it
+- [x] Fixed: chips, small buttons, the heart on photos and tabs get an invisible 44 × 44 tap frame on touch screens (`pointer: coarse`), without changing their look; scrolling rows give it room. Checked by tapping 20px above and below each one
+- [x] Fixed: photo counters ("1/3") read clearly on light photos; the shop chat list's search box and unread filter have labels; the push switch has a taller tap area
+- [x] `docs/redesign/RELEASE_NOTES.md`: what changed, redirects, database (all 9 migrations already applied, nothing to run), environment variables, launch-day steps, what waits on Davy
+- [x] Checked and left: the yellow Add on each product card and Confirm on each new order row are as the designs draw them; 12–14px helper and caption text are the design's small sizes; `/dev/components` answers 404 on production; `/track/<token>` answers 503 because delivery is off; the 404 screen for unknown products and shops answers 200 (as noted in 7c)
+- [ ] Admin screens: a test admin session can't be created here. Davy to check them on the preview
+- [ ] A real phone, both themes: Davy
+
+Question for Davy: visitors' browsers log a 401 from `/api/auth/me` (the layouts ask whether the visitor is signed in). Harmless; answering 200 with no user would remove it, but that changes the sign-in endpoint, so it waits for a yes.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

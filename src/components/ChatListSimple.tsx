@@ -155,9 +155,9 @@ export default function ChatListSimple({
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input placeholder="Search chats..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 bg-muted/50" />
+            <Input aria-label="Search chats" placeholder="Search chats..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 bg-muted/50" />
           </div>
-          <Button variant={showUnreadOnly ? "default" : "outline"} size="icon" className="h-9 w-9 shrink-0" onClick={() => setShowUnreadOnly(!showUnreadOnly)}>
+          <Button variant={showUnreadOnly ? "default" : "outline"} size="icon" className="h-9 w-9 shrink-0" aria-label="Unread chats only" aria-pressed={showUnreadOnly} onClick={() => setShowUnreadOnly(!showUnreadOnly)}>
             <Inbox className={cn("h-4 w-4", showUnreadOnly ? "text-primary-foreground" : "")} />
           </Button>
         </div>

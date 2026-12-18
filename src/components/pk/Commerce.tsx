@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { cdnLoader } from "@/lib/cdnImage";
+import { isProductVideo } from "@/lib/product";
 import Link from "next/link";
-import { ChevronRight, Heart, Image as ImageIcon, Plus, Store, Trash2 } from "lucide-react";
+import { ChevronRight, Heart, Image as ImageIcon, Play, Plus, Store, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
@@ -29,7 +30,16 @@ interface PictureProps {
 export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority }: PictureProps) {
   return (
     <div className={cn("pk-pic", `pk-r${ratio}`, className)}>
-      {src ? (
+      {src && isProductVideo(src) ? (
+        // Posts and products can carry a video. The image optimizer can't read
+        // one, so its first frame is the thumbnail and the viewer plays it.
+        <>
+          <video src={`${src}#t=0.1`} muted playsInline preload="metadata" aria-label={alt} className="absolute inset-0 h-full w-full object-cover" />
+          <span className="pk-pic-play" aria-hidden>
+            <Play />
+          </span>
+        </>
+      ) : src ? (
         <Image src={src} loader={cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
         <Store aria-hidden />

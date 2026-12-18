@@ -34,8 +34,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 7c 404, error, offline, maintenance | redesign-07c-system | #32 | merged |
 | 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
 | 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
-| 8c Reports and contact messages | redesign-08c-admin-reports | #35 | in review |
-| 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | to do |
+| 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
+| 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | | in review |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
@@ -559,6 +559,25 @@ Not carried over (Davy to confirm):
 - Take the post down: nobody can report a post, product or review yet, only an order.
 - Price check and "other reports on this post today": nothing to compare against yet.
 - Message shop: the warning is the way to reach the shop from a report.
+
+### 8d Markets, categories, deals and banners, broadcasts
+No migration.
+
+- [x] Markets `/admin/locations` (new look): every market with its area, live shops and a Shown to buyers switch; Add a market and Edit (name, area, Shown / Coming soon / Hidden, the main gate on the map, usual hours, which must read as one range like 07:00 to 18:00 because buyers see Open now or Closed from it). The old page with provinces, areas and each market's numbers is kept at `/admin/locations/structure`
+- [x] Categories `/admin/categories` (new): the one list, in the order buyers see, moved with up and down arrows; per category its sub-categories (add, rename, remove; one with products can't be removed until they're moved), search words, and on or off; Add a category. New ones get their own web address
+- [x] Deals and banners `/admin/deals` (new): banners with what they're about, their days, and Draft, Scheduled, Live, Ended or Stopped worked out from the dates; a preview; first and last day side by side so they always fit the panel (correction 4); Save as draft, Publish, Stop it
+- [x] Fixed on the way: a banner aimed at categories never showed, because Home and Deals ask for a banner without naming a category. They now show any live banner; a category's own page would show banners for every category or for that one
+- [x] Broadcasts `/admin/broadcasts` (new): shop owners, buyers or everyone, all markets or chosen ones (buyers by the nearest market they chose, owners by their shop's market), a live count of who gets it, the message as it shows on a phone, Send a test to me, and Send with a confirm. It goes out now as an in-app notification and a push; past broadcasts are listed
+- [x] New permissions: categories and banners (edit: Super Administrator; look: Support and Verification), broadcasts (Super Administrator only). Every change is in the audit log
+- [x] Tested on the shared database, everything made deleted and the category order put back: hours and dates refused when wrong, categories moved and restored, a category with a sub-category saved, a draft banner, audience counts, a test broadcast to one person
+
+Not carried over (Davy to confirm):
+- SMS on broadcasts, and "About K0.20 each": there's no SMS provider.
+- Scheduling a broadcast (Tomorrow 08:00, Pick a time): nothing runs jobs on a timer yet; broadcasts go out now.
+- "People who turned off news from Pakalale are left out": there's no news switch yet (6c), so nobody is left out.
+- Banners for one market ("Christmas at Kamwala"): pages don't know the viewer's market yet, so market banners wouldn't show.
+- Drag to reorder categories: up and down arrows instead (they work by keyboard too).
+- "Categories with no products hide by themselves": not checked; a category is shown until it's switched off.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

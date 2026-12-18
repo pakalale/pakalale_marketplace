@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ElementType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, Bell, Flag, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, Bell, Flag, ListTree, Megaphone, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
 import { AppShell, BottomSheet, CountBadge, IconButton, Sidebar, type SidebarGroup } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import Logo from "@/components/brand/Logo";
@@ -44,6 +44,9 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
       { key: "users", label: "Users", href: "/admin/users", icon: Icons.users, permission: "users:read" },
       { key: "orders", label: "Orders", href: "/admin/orders", icon: Icons.ordersShop, permission: "transactions:read" },
       { key: "markets", label: "Markets", href: "/admin/locations", icon: Icons.markets, permission: "locations:read" },
+      { key: "categories", label: "Categories", href: "/admin/categories", icon: ListTree, permission: "catalogue:read" },
+      { key: "deals", label: "Deals and banners", href: "/admin/deals", icon: Icons.deals, permission: "catalogue:read" },
+      { key: "broadcasts", label: "Broadcasts", href: "/admin/broadcasts", icon: Megaphone, permission: "broadcasts:send" },
     ],
   },
   {

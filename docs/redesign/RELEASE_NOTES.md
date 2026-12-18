@@ -68,12 +68,13 @@ Nine new migrations (15 to 17 Dec 2026). They only add tables, columns and seed 
 
 ## Launch day
 
-1. Set `CRON_SECRET` in Vercel (Production) and as a GitHub repository secret named `CRON_SECRET`.
-2. Merge `redesign` into `main`, and wait for the Vercel production deploy.
-3. In GitHub > Actions > "Expire unconfirmed orders", press **Run workflow** once. It should finish green, with `{"cancelled":…}` in the log.
-4. Check on a phone: open the home page, a product, add to cart, check out a test order, confirm it from the shop, hand it over with the code. Then sign in to admin and open the dashboard and Orders.
-5. Decide when to clean out the test data (test shops, products, orders, chats). The database is shared, so that is a separate step, to be done carefully and announced first.
-6. The 6 old test orders made before the reply limit existed have no reply-by time. They stay "New" until someone confirms or declines them, and you decided to handle them later. Cleaning the test data covers them too.
+1. Settle #47 first (Nchimunya's two newer commits on `main`). The release PR merges cleanly only after it.
+2. Set `CRON_SECRET` in Vercel (Production) and as a GitHub repository secret named `CRON_SECRET`.
+3. Merge `redesign` into `main`, and wait for the Vercel production deploy.
+4. In GitHub > Actions > "Expire unconfirmed orders", press **Run workflow** once. It should finish green, with `{"cancelled":…}` in the log.
+5. Check on a phone: open the home page, a product, add to cart, check out a test order, confirm it from the shop, hand it over with the code. Then sign in to admin and open the dashboard and Orders.
+6. Decide when to clean out the test data (test shops, products, orders, chats). The database is shared, so that is a separate step, to be done carefully and announced first.
+7. The 6 old test orders made before the reply limit existed have no reply-by time. They stay "New" until someone confirms or declines them, and you decided to handle them later. Cleaning the test data covers them too.
 
 ## Waiting on you
 

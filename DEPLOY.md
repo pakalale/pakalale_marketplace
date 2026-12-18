@@ -99,7 +99,7 @@ Google sign-in redirect URI for the deployed domain:
 
 ## 5. Verify the deployment
 
-- [ ] Signed-out `/api/auth/me` returns 401; sign-in sets `pakalale-session`.
+- [ ] Signed-out `/api/auth/me` returns 200 with `{"user":null}`; sign-in sets `pakalale-session`.
 - [ ] `GET /api/realtime/token` returns a token when signed in and 501 when
       `SUPABASE_JWT_SECRET` is missing.
 - [ ] Two browsers signed in as different users: a chat message appears in the

@@ -28,13 +28,11 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
     fetch("/api/auth/me")
       .then(async (response) => {
         if (!active) return;
-        if (!response.ok) {
-          // A stored user whose session has ended browses as a guest.
-          if (response.status === 401 && useAuthStore.getState().isAuthenticated) await logout();
-          return;
-        }
+        if (!response.ok) return;
         const data = await response.json();
         if (data.user) login(data.user);
+        // A stored user whose session has ended browses as a guest.
+        else if (useAuthStore.getState().isAuthenticated) await logout();
       })
       .catch(() => {})
       .finally(() => {

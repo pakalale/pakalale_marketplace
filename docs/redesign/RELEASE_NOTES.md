@@ -109,4 +109,4 @@ Every page was checked on a local production build: 85 addresses as a visitor, a
 - Not checked here:
   - **Admin screens:** a test admin session can't be created from this machine. Please check them on the preview.
   - **A real phone:** please do this as well, in both themes.
-- Known and harmless: every page asks `/api/auth/me` whether the visitor is signed in, and for visitors the browser console shows that answer as a 401. Changing that touches sign-in, so it was left alone.
+- Fixed in #49: every page asks `/api/auth/me` whether the visitor is signed in, and visitors' browsers logged the "no" as a 401 error. Signed out now answers 200 with `{"user":null}`; a saved login whose session has ended is still signed out.

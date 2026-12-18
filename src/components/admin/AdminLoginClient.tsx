@@ -46,9 +46,10 @@ export default function AdminLoginClient() {
             router.replace(homeForRole(data.user.role));
             return;
           }
-        } else if (res.status === 401 && isAuthenticated) {
-          // Clear stale client-only auth state when no server cookie exists.
-          logout();
+          if (isAuthenticated) {
+            // Clear stale client-only auth state when no server cookie exists.
+            logout();
+          }
         }
       } catch {
         if (active && isAuthenticated && user) {

@@ -3,6 +3,7 @@ import { lusakaNow } from "@/lib/openingHours";
 import { formatMoney } from "@/lib/format";
 import { lusakaMidnight, ownShop, setupSteps } from "@/lib/shopHome";
 import { smartIdeas } from "@/lib/smartProducts";
+import { verifyStateOf } from "@/lib/shopVerification";
 
 /**
  * The shop's analytics (Phase 5d) and the My shop hub's numbers. Read-only;
@@ -226,7 +227,7 @@ export async function shopAnalytics(ownerId: string, range: Range): Promise<Shop
   };
 }
 
-export type Verification = "verified" | "in_review" | "not_started" | "rejected" | "suspended";
+export type Verification = "verified" | "in_review" | "info_requested" | "not_started" | "rejected" | "suspended";
 
 export interface MyShopData {
   shop: {
@@ -254,17 +255,16 @@ export async function myShopData(ownerId: string): Promise<MyShopData | null> {
   if (!shop) return null;
   const end = new Date(lusakaMidnight().getTime() + DAY);
   const [extra, followers, products, hidden, week] = await Promise.all([
-    prisma.shop.findUnique({ where: { id: shop.id }, select: { rating: true, totalReviews: true, specialties: true, searchableCategories: true, verificationDocuments: true } }),
+    prisma.shop.findUnique({ where: { id: shop.id }, select: { rating: true, totalReviews: true, specialties: true, searchableCategories: true, verificationDocuments: true, infoRequestedAt: true } }),
     prisma.shopFollow.count({ where: { shopId: shop.id } }),
     prisma.product.count({ where: { shopId: shop.id } }),
     prisma.product.count({ where: { shopId: shop.id, isAvailable: false } }),
     salesIn(shop.id, new Date(end.getTime() - 7 * DAY), end),
   ]);
   const [steps, smart] = await Promise.all([setupSteps(shop, products), smartIdeas(ownerId)]);
-  const docs = extra?.verificationDocuments;
-  const sentDocs = Boolean(docs && typeof docs === "object" && Object.keys(docs).length);
-  const verification: Verification =
-    shop.status === "Verified" ? "verified" : shop.status === "Rejected" ? "rejected" : shop.status === "Suspended" ? "suspended" : sentDocs ? "in_review" : "not_started";
+  // The same rule as the Verify page; photos saved but not sent are "not started".
+  const state = verifyStateOf({ status: shop.status, verificationDocuments: extra?.verificationDocuments ?? null, infoRequestedAt: extra?.infoRequestedAt ?? null });
+  const verification: Verification = state === "editing" ? "not_started" : state;
   return {
     shop: {
       id: shop.id,

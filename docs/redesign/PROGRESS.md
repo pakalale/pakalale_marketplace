@@ -37,7 +37,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41) | #38–#41 | in progress |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42) | #38–#42 | in progress |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -660,6 +660,20 @@ Orders still cancel the moment the buyer, shop or an admin opens their orders, a
 - Every 9, 10 and 11px text (about 150 places, on the pages the redesign didn't reach: old admin pages, shop chat and notifications, visitors, tracking, message bubbles) is now 12px. The chat list's unread pill grew to fit. Only the design system's small-avatar initials stay at 11px.
 - Alt text: every image already has one (product photos the product name, decoration empty), so nothing changed.
 - Raw names: products store category names, not slugs, and the old storefront that showed "soweto-market" and "— (0)" was removed in 9b. The old admin market and analytics pages now hide "0 views".
+
+### 9d Numbers that agree, cancel wording (M1, M2)
+Each pair §11 names, checked:
+- **Hours not done while set:** the setup list reads the saved week (5a); nothing to fix.
+- **Not verified / Verification pending / In review:** My shop said "In review" as soon as any photo was saved, even an unsent draft or after we asked for more. Shop home, My shop and the Verify page now share one rule (`verifyStateOf` in `src/lib/shopVerification.ts`); My shop shows "Action needed" when we asked for more.
+- **"Awaiting shop" on Orders vs Analytics:** the new Analytics has no such count. The shop home's "new orders" count now cancels overdue orders before counting, as the Orders page does.
+- **0 online vs 2 active:** both market pages count trading shops the same way (2c); neither shows "online".
+- **Messages 0 while 1 unread:** that was the old shop Notifications page. Shops now get the redesigned Notifications (`NotificationsView scope="shop"`): All, Orders and Messages, unread chats listed, the shop's own settings link.
+- **Response rate 0%:** gone with the old analytics (5d).
+- **Cancel wording:** the buyer's cancel sheet and every cancel notice speak of cash pickup; no couriers or escrow.
+
+Not carried over (Davy to confirm):
+- The old shop Notifications page's summary cards (Messages, Order alerts), the bin on each row, and marking everything read on opening, as on the buyer's page (4b).
+- A buyer who has reached the shop ("At the shop") can still cancel, for example when the item isn't as shown. The spec says no cancelling after the trip starts; for pickup that would leave the buyer only the shop's decline. Say if you want it blocked.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

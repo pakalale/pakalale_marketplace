@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { expireUnconfirmed } from "@/lib/orderFlow";
 import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/openingHours";
-import { hasSentDocuments } from "@/lib/shopVerification";
+import { verifyStateOf } from "@/lib/shopVerification";
 
 /**
  * The shop owner's home (Phase 5a): today's numbers, what needs them now,
@@ -96,7 +96,7 @@ export async function setupSteps(shop: OwnShop, productCount: number): Promise<S
   ]);
   const week = readShopWeek(shop.hours);
   const openDays = week?.filter((d) => !d.closed).length ?? 0;
-  const checking = shop.status === "Pending" && !sent?.infoRequestedAt && hasSentDocuments(sent?.verificationDocuments);
+  const checking = verifyStateOf({ status: shop.status, verificationDocuments: sent?.verificationDocuments ?? null, infoRequestedAt: sent?.infoRequestedAt ?? null }) === "in_review";
   return [
     { key: "profile", label: "Shop name, logo and cover", done: Boolean(shop.name && shop.profileImageUrl && shop.coverImageUrl), detail: null, href: "/shop/settings/profile" },
     {
@@ -120,9 +120,6 @@ function namesLine(names: string[], total: number) {
 }
 
 async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Promise<NeedItem[]> {
-  // Cancel overdue orders first, so the card never asks the shop to answer
-  // an order that has already timed out.
-  await expireUnconfirmed({ shopId: shop.id }).catch((error) => console.error("No-reply cancel failed:", error));
   const weekAgo = new Date(Date.now() - 7 * DAY);
   const [newOrders, unread, soldOut, looking] = await Promise.all([
     prisma.order.findMany({
@@ -263,6 +260,9 @@ export async function featuredState(shopId: string, ownerId: string) {
 export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null> {
   const shop = await ownShop(ownerId);
   if (!shop) return null;
+  // Cancel overdue orders first, so the "new orders" count and card never
+  // include an order that has already timed out (the Orders page does the same).
+  await expireUnconfirmed({ shopId: shop.id }).catch((error) => console.error("No-reply cancel failed:", error));
   const now = new Date();
   const today = lusakaMidnight(now);
   const tomorrow = new Date(today.getTime() + DAY);

@@ -12,7 +12,7 @@ import { ShopDesktopBar, Stat } from "./ShopHome";
 import { useAuthStore } from "@/store/authStore";
 import { useOwnShop } from "./useOwnShop";
 
-type Verification = "verified" | "in_review" | "not_started" | "rejected" | "suspended";
+type Verification = "verified" | "in_review" | "info_requested" | "not_started" | "rejected" | "suspended";
 
 interface MyShopData {
   shop: { id: string; name: string; logo: string | null; cover: string | null; category: string | null; marketName: string | null; verification: Verification };
@@ -29,6 +29,7 @@ interface MyShopData {
 const VERIFY: Record<Verification, { text: string; pill: string; tone: PillTone }> = {
   not_started: { text: "Not started", pill: "Not verified", tone: "neutral" },
   in_review: { text: "We're checking your documents", pill: "In review", tone: "warning" },
+  info_requested: { text: "We need a little more from you", pill: "Action needed", tone: "warning" },
   verified: { text: "Buyers see the blue tick", pill: "Verified", tone: "success" },
   rejected: { text: "See what to fix and send again", pill: "Not accepted", tone: "danger" },
   suspended: { text: "Your shop is hidden from buyers", pill: "Suspended", tone: "danger" },

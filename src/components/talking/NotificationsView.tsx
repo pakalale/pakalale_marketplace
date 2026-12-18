@@ -27,6 +27,26 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "saved", label: "Saved" },
 ];
 
+/** Shops get the same list with their own words and links; they have nothing saved. */
+const SCOPES = {
+  buyer: {
+    home: "/customer",
+    settings: "/customer/settings/notifications",
+    filters: FILTERS,
+    empty: "We’ll tell you here when a shop confirms an order, replies to you, or a saved item drops in price.",
+    orders: "News about your orders shows here.",
+    messages: "Unread replies from shops show here.",
+  },
+  shop: {
+    home: "/shop",
+    settings: "/shop/settings/notifications",
+    filters: FILTERS.filter((f) => f.value !== "saved"),
+    empty: "We’ll tell you here when a buyer places an order or sends you a message.",
+    orders: "News about your shop’s orders shows here.",
+    messages: "Unread messages from buyers show here.",
+  },
+} as const;
+
 function inFilter(n: Item, f: Filter) {
   if (f === "all") return true;
   if (f === "orders") return n.type === "order" || n.type === "review";
@@ -94,8 +114,9 @@ function Row({ n, onOpen }: { n: Item; onOpen: (n: Item) => void }) {
   );
 }
 
-/** Notifications (Phase 4b): orders, replies and saved-item news, newest first. */
-export function NotificationsView() {
+/** Notifications (Phase 4b): orders, replies and saved-item news, newest first. Shops use it too (9d). */
+export function NotificationsView({ scope = "buyer" }: { scope?: keyof typeof SCOPES }) {
+  const words = SCOPES[scope];
   const [items, setItems] = useState<Item[] | null | undefined>(undefined);
   const [filter, setFilter] = useState<Filter>("all");
   const [attempt, setAttempt] = useState(0);
@@ -172,12 +193,12 @@ export function NotificationsView() {
       </div>
     ) : items && items.length === 0 ? (
       <EmptyState icon={Icons.notifications} title="You're all caught up" className="pt-24">
-        We&rsquo;ll tell you here when a shop confirms an order, replies to you, or a saved item drops in price.
+        {words.empty}
       </EmptyState>
     ) : (
       <>
         <ChipRow label="Show" className="px-4 lg:px-0">
-          {FILTERS.map((f) => (
+          {words.filters.map((f) => (
             <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
               {f.label}
             </Chip>
@@ -188,7 +209,7 @@ export function NotificationsView() {
             Array.from({ length: 6 }, (_, i) => <ListRowSkeleton key={i} />)
           ) : shown.length === 0 ? (
             <EmptyState icon={Icons.notifications} title="Nothing here" className="py-12">
-              {filter === "orders" ? "News about your orders shows here." : filter === "messages" ? "Unread replies from shops show here." : "Price drops and restocks on things you saved show here."}
+              {filter === "orders" ? words.orders : filter === "messages" ? words.messages : "Price drops and restocks on things you saved show here."}
             </EmptyState>
           ) : (
             groups.map((g) => (
@@ -203,7 +224,7 @@ export function NotificationsView() {
         </div>
         <p className="m-0 px-4 text-body-sm text-ink-muted lg:px-0">
           Choose what we send as push notifications in{" "}
-          <Link href="/customer/settings/notifications" className="font-semibold text-ink-brand underline">
+          <Link href={words.settings} className="font-semibold text-ink-brand underline">
             Settings
           </Link>
           .
@@ -213,8 +234,9 @@ export function NotificationsView() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar title="Notifications" backHref="/customer" actions={markAllButton || undefined} />
-      <DesktopBar />
+      <TopBar title="Notifications" backHref={words.home} actions={markAllButton || undefined} />
+      {/* The shop frame has its own sidebar; the store's search bar is for buyers. */}
+      {scope === "buyer" && <DesktopBar />}
       <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3 pb-8 pt-3 lg:gap-4 lg:px-6 lg:pt-6">
         <div className="hidden items-center justify-between lg:flex">
           <h1 className="m-0 text-headline font-bold">Notifications</h1>

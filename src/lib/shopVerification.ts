@@ -54,6 +54,20 @@ export function hasSentDocuments(value: unknown): boolean {
   return [...LEGACY, ...DOC_KEYS].some((k) => Boolean(str(docs[k]))) || (Array.isArray(docs.other) && docs.other.some((u) => Boolean(str(u))));
 }
 
+/**
+ * Where a shop's check stands. Shop home, My shop and the Verify page all read
+ * this, so they can't disagree (spec §11, "Numbers that don't agree").
+ */
+export function verifyStateOf(row: { status: string; verificationDocuments: unknown; infoRequestedAt: Date | null }): VerifyState {
+  if (row.status === "Verified") return "verified";
+  if (row.status === "Suspended") return "suspended";
+  if (row.status === "Rejected") return "rejected";
+  if (row.infoRequestedAt) return "info_requested";
+  if (hasSentDocuments(row.verificationDocuments)) return "in_review";
+  const draft = asDocs(asDocs(row.verificationDocuments).draft);
+  return DOC_KEYS.some((k) => str(draft[k])) ? "editing" : "not_started";
+}
+
 /** What an admin needs before verifying: the four photos, or the full older set. */
 export function missingForVerify(value: unknown): string[] {
   const docs = asDocs(value);
@@ -98,20 +112,7 @@ export async function verificationView(ownerId: string): Promise<VerificationVie
       return [k, url ? { url, isPdf: isPdf(url) } : null];
     }),
   ) as VerificationView["photos"];
-  const state: VerifyState =
-    row.status === "Verified"
-      ? "verified"
-      : row.status === "Suspended"
-        ? "suspended"
-        : row.status === "Rejected"
-          ? "rejected"
-          : row.infoRequestedAt
-            ? "info_requested"
-            : sent
-              ? "in_review"
-              : DOC_KEYS.some((k) => str(draft[k]))
-                ? "editing"
-                : "not_started";
+  const state = verifyStateOf(row);
   return {
     shopId: shop.id,
     state,

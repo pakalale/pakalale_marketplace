@@ -232,7 +232,7 @@ export default function AdminTransactionsPage() {
       {summary && (
         <>
           <div className="space-y-2">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Period totals include all statuses and are independent of the table filters.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -243,9 +243,9 @@ export default function AdminTransactionsPage() {
               ].map(({ label, totals }) => (
                 <Card key={label}>
                   <CardContent className="p-3">
-                    <p className="text-[11px] text-muted-foreground">Transactions · {label}</p>
+                    <p className="text-xs text-muted-foreground">Transactions · {label}</p>
                     <p className="text-lg font-bold">{totals.count.toLocaleString()}</p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Gross order value: K{totals.amount.toLocaleString()}
                     </p>
                   </CardContent>
@@ -254,11 +254,11 @@ export default function AdminTransactionsPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground">Total Value</p><p className="text-lg font-bold">K{summary.totalValue.toLocaleString()}</p></CardContent></Card>
-            <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><CheckCircle className="h-3 w-3 text-emerald-500" /> Successful</p><p className="text-lg font-bold text-emerald-600">{summary.successfulCount}</p></CardContent></Card>
-            <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><Clock className="h-3 w-3 text-orange-500" /> Pending</p><p className="text-lg font-bold text-orange-600">{summary.pendingCount}</p></CardContent></Card>
-            <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><XCircle className="h-3 w-3 text-destructive" /> Failed</p><p className="text-lg font-bold text-destructive">{summary.failedCount}</p></CardContent></Card>
-            <Card><CardContent className="p-3"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><RotateCcw className="h-3 w-3 text-purple-500" /> Refunded</p><p className="text-lg font-bold text-purple-600">{summary.refundedCount}</p></CardContent></Card>
+            <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total Value</p><p className="text-lg font-bold">K{summary.totalValue.toLocaleString()}</p></CardContent></Card>
+            <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><CheckCircle className="h-3 w-3 text-emerald-500" /> Successful</p><p className="text-lg font-bold text-emerald-600">{summary.successfulCount}</p></CardContent></Card>
+            <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="h-3 w-3 text-orange-500" /> Pending</p><p className="text-lg font-bold text-orange-600">{summary.pendingCount}</p></CardContent></Card>
+            <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><XCircle className="h-3 w-3 text-destructive" /> Failed</p><p className="text-lg font-bold text-destructive">{summary.failedCount}</p></CardContent></Card>
+            <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><RotateCcw className="h-3 w-3 text-purple-500" /> Refunded</p><p className="text-lg font-bold text-purple-600">{summary.refundedCount}</p></CardContent></Card>
           </div>
         </>
       )}
@@ -336,21 +336,21 @@ export default function AdminTransactionsPage() {
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-xs font-semibold">{tx.reference}</span>
-                    <Badge variant="secondary" className={`text-[9px] capitalize ${statusBadge(tx.status)}`}>
+                    <Badge variant="secondary" className={`text-xs capitalize ${statusBadge(tx.status)}`}>
                       {tx.status}
                     </Badge>
-                    <Badge variant="outline" className="text-[9px] capitalize">
+                    <Badge variant="outline" className="text-xs capitalize">
                       {tx.paymentMethod.replace("_", " ")}
                     </Badge>
                   </div>
                   <p className="text-xs font-medium truncate">
                     Customer: {tx.buyerName} · Shop: {tx.shopName}
                   </p>
-                  <p className="text-[10px] text-muted-foreground truncate">
+                  <p className="text-xs text-muted-foreground truncate">
                     {tx.itemSummary || "Order items"} · {formatTimeAgo(tx.transactionAt)}
                   </p>
                   {tx.orderStatus === "cancelled" && (
-                    <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[10px]">
+                    <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-xs">
                       <p className="font-semibold text-destructive">
                         Cancelled {tx.cancelledAt ? formatTimeAgo(tx.cancelledAt) : formatTimeAgo(tx.transactionAt)}
                       </p>
@@ -360,7 +360,7 @@ export default function AdminTransactionsPage() {
                     </div>
                   )}
                   {tx.status === "pending" && (
-                    <div className="rounded-md border border-orange-500/20 bg-orange-500/5 p-2 text-[10px] space-y-1">
+                    <div className="rounded-md border border-orange-500/20 bg-orange-500/5 p-2 text-xs space-y-1">
                       <OrderLifecycle status={tx.orderStatus} deliveryMethod={tx.deliveryMethod} className="scale-90 origin-left" />
                       <p className="font-semibold text-orange-700 dark:text-orange-400">
                         Pending stage: {tx.pendingStage || "Awaiting update"}
@@ -377,7 +377,7 @@ export default function AdminTransactionsPage() {
                     </div>
                   )}
                   {tx.status === "failed" && tx.orderStatus !== "cancelled" && (
-                    <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-[10px]">
+                    <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-xs">
                       <p className="font-semibold text-destructive">
                         Failure responsibility: {partyLabel(tx.failureParty)}
                       </p>
@@ -392,7 +392,7 @@ export default function AdminTransactionsPage() {
                 </div>
                 <div className="sm:text-right shrink-0">
                   <p className="text-sm font-bold">K{tx.amount.toLocaleString()}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Commission: K{tx.commission.toLocaleString()} · Escrow: {tx.escrowStatus}
                   </p>
                 </div>
@@ -421,7 +421,7 @@ export default function AdminTransactionsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-bold text-base font-mono">{selected.reference}</h2>
-                <p className="text-[11px] text-muted-foreground">ID: {selected.id}</p>
+                <p className="text-xs text-muted-foreground">ID: {selected.id}</p>
               </div>
               <button onClick={() => setSelected(null)} className="p-1 rounded hover:bg-muted">
                 <X className="h-4 w-4" />
@@ -430,30 +430,30 @@ export default function AdminTransactionsPage() {
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-2.5 rounded-lg bg-muted/50">
-                <p className="text-[10px] text-muted-foreground">Customer</p>
+                <p className="text-xs text-muted-foreground">Customer</p>
                 <p className="font-semibold">{selected.buyerName}</p>
-                <p className="text-[10px] text-muted-foreground truncate">{selected.buyerEmail}</p>
+                <p className="text-xs text-muted-foreground truncate">{selected.buyerEmail}</p>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/50">
-                <p className="text-[10px] text-muted-foreground">Shop</p>
+                <p className="text-xs text-muted-foreground">Shop</p>
                 <p className="font-semibold">{selected.shopName}</p>
-                <p className="text-[10px] text-muted-foreground">{selected.shopLocation || "No location"}</p>
+                <p className="text-xs text-muted-foreground">{selected.shopLocation || "No location"}</p>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/50">
-                <p className="text-[10px] text-muted-foreground">Payment</p>
+                <p className="text-xs text-muted-foreground">Payment</p>
                 <p className="font-semibold capitalize">{selected.paymentMethod.replace("_", " ")}</p>
-                <p className="text-[10px] text-muted-foreground">Escrow: {selected.escrowStatus}</p>
+                <p className="text-xs text-muted-foreground">Escrow: {selected.escrowStatus}</p>
               </div>
               <div className="p-2.5 rounded-lg bg-muted/50">
-                <p className="text-[10px] text-muted-foreground">Breakdown</p>
+                <p className="text-xs text-muted-foreground">Breakdown</p>
                 <p className="font-semibold">Total: K{selected.amount.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Fee: K{selected.commission} · Payout: K{selected.shopPayout}
                 </p>
               </div>
             </div>
 
-            <div className="text-[10px] text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               <p>Created: {new Date(selected.createdAt).toLocaleString()}</p>
               <p>Transaction date: {new Date(selected.transactionAt).toLocaleString()}</p>
             </div>

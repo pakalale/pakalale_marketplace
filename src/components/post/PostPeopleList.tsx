@@ -49,7 +49,7 @@ export default function PostPeopleList({ postId, kind }: PostPeopleListProps) {
           <div className="min-w-0">
             <h1 className="text-sm font-bold leading-tight">{title}</h1>
             {post && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {people.length} {people.length === 1 ? "person" : "people"}
               </p>
             )}
@@ -92,11 +92,11 @@ export default function PostPeopleList({ postId, kind }: PostPeopleListProps) {
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-medium">{person.name}</span>
                       {person.role === "shop_owner" && (
-                        <Badge variant="secondary" className="h-5 bg-primary/10 text-[10px] text-brand">Shop</Badge>
+                        <Badge variant="secondary" className="h-5 bg-primary/10 text-xs text-brand">Shop</Badge>
                       )}
                       {person.isShopVerified && <VerifiedBadge size="sm" />}
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {person.role === "shop_owner" ? "Shop" : "Customer"}
                     </p>
                   </div>
@@ -107,7 +107,7 @@ export default function PostPeopleList({ postId, kind }: PostPeopleListProps) {
         )}
 
         {kind === "likes" && people.length > 0 && (
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Users className="h-3.5 w-3.5" />
             People who reacted to this post
           </p>

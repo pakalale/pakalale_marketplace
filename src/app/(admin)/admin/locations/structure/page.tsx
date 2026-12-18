@@ -319,12 +319,12 @@ export default function AdminLocationsPage() {
       {/* Summary KPIs */}
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Total Locations</p><p className="text-lg font-bold">{summary.totalLocations}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Active Markets</p><p className="text-lg font-bold text-emerald-600">{summary.activeLocations}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Coming Soon</p><p className="text-lg font-bold text-amber-600">{summary.comingSoonLocations}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Provinces / Clusters</p><p className="text-lg font-bold">{summary.totalProvinces} / {summary.totalClusters}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><Navigation className="h-3 w-3 text-emerald-500" /> Permitted Physical</p><p className="text-lg font-bold text-emerald-600">{summary.totalPhysicalVisits}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3 text-brand" /> Remote Browsing</p><p className="text-lg font-bold text-brand">{summary.totalRemoteVisits}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total Locations</p><p className="text-lg font-bold">{summary.totalLocations}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Active Markets</p><p className="text-lg font-bold text-emerald-600">{summary.activeLocations}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Coming Soon</p><p className="text-lg font-bold text-amber-600">{summary.comingSoonLocations}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Provinces / Clusters</p><p className="text-lg font-bold">{summary.totalProvinces} / {summary.totalClusters}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><Navigation className="h-3 w-3 text-emerald-500" /> Permitted Physical</p><p className="text-lg font-bold text-emerald-600">{summary.totalPhysicalVisits}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3 text-brand" /> Remote Browsing</p><p className="text-lg font-bold text-brand">{summary.totalRemoteVisits}</p></CardContent></Card>
         </div>
       )}
 
@@ -337,7 +337,7 @@ export default function AdminLocationsPage() {
                 <Compass className="h-4 w-4 text-brand" />
                 Geographical Distribution
               </h2>
-              <span className="text-[10px] text-muted-foreground">Click a pin to inspect</span>
+              <span className="text-xs text-muted-foreground">Click a pin to inspect</span>
             </div>
             <ZambiaLocationMap
               locations={locations.filter((location) => location.locationType === "area").map((l) => ({
@@ -374,12 +374,12 @@ export default function AdminLocationsPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-base font-bold">{detailLoc.name}</h2>
-                      <Badge variant="secondary" className={`text-[10px] capitalize ${statusBadge(detailLoc.status)}`}>
+                      <Badge variant="secondary" className={`text-xs capitalize ${statusBadge(detailLoc.status)}`}>
                         {detailLoc.status.replace("_", " ")}
                       </Badge>
 
                     </div>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {[detailLoc.hierarchy?.country, detailLoc.hierarchy?.province, detailLoc.hierarchy?.cluster, detailLoc.hierarchy?.location]
                         .filter(Boolean)
                         .join(" → ") || "Location hierarchy not configured"}
@@ -403,24 +403,24 @@ export default function AdminLocationsPage() {
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-brand">Privacy-Conscious Visit Signals</span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Physical visits require explicit location permission inside boundary
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
-                    <div><p className="text-[10px] text-muted-foreground">Physical (Permitted)</p><p className="font-bold text-emerald-600">{detailLoc.analytics.physicalVisits}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground">Remote Browsing</p><p className="font-bold text-brand">{detailLoc.analytics.remoteVisits}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground">Unique Visitors</p><p className="font-bold">{detailLoc.analytics.uniqueVisitors}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground">Returning Visitors</p><p className="font-bold">{detailLoc.analytics.returningVisitors}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Physical (Permitted)</p><p className="font-bold text-emerald-600">{detailLoc.analytics.physicalVisits}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Remote Browsing</p><p className="font-bold text-brand">{detailLoc.analytics.remoteVisits}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Unique Visitors</p><p className="font-bold">{detailLoc.analytics.uniqueVisitors}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Returning Visitors</p><p className="font-bold">{detailLoc.analytics.returningVisitors}</p></div>
                   </div>
                 </div>
 
                 {/* Engagement & Funnel Metrics */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-2 rounded bg-muted/50"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><Eye className="h-3 w-3" /> Product Views</p><p className="font-bold">{detailLoc.analytics.productViews}</p></div>
-                  <div className="p-2 rounded bg-muted/50"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><Store className="h-3 w-3" /> Shop Views</p><p className="font-bold">{detailLoc.analytics.shopViews}</p></div>
-                  <div className="p-2 rounded bg-muted/50"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><Heart className="h-3 w-3" /> Favourites / Cart</p><p className="font-bold">{detailLoc.analytics.favoritesAdded} / {detailLoc.analytics.cartsAdded}</p></div>
-                  <div className="p-2 rounded bg-muted/50"><p className="text-[10px] text-muted-foreground flex items-center gap-1"><ShoppingCart className="h-3 w-3" /> Orders Completed</p><p className="font-bold">{detailLoc.analytics.transactionsCompleted}</p></div>
+                  <div className="p-2 rounded bg-muted/50"><p className="text-xs text-muted-foreground flex items-center gap-1"><Eye className="h-3 w-3" /> Product Views</p><p className="font-bold">{detailLoc.analytics.productViews}</p></div>
+                  <div className="p-2 rounded bg-muted/50"><p className="text-xs text-muted-foreground flex items-center gap-1"><Store className="h-3 w-3" /> Shop Views</p><p className="font-bold">{detailLoc.analytics.shopViews}</p></div>
+                  <div className="p-2 rounded bg-muted/50"><p className="text-xs text-muted-foreground flex items-center gap-1"><Heart className="h-3 w-3" /> Favourites / Cart</p><p className="font-bold">{detailLoc.analytics.favoritesAdded} / {detailLoc.analytics.cartsAdded}</p></div>
+                  <div className="p-2 rounded bg-muted/50"><p className="text-xs text-muted-foreground flex items-center gap-1"><ShoppingCart className="h-3 w-3" /> Orders Completed</p><p className="font-bold">{detailLoc.analytics.transactionsCompleted}</p></div>
                 </div>
 
                 {detailAnalytics && (
@@ -453,39 +453,39 @@ export default function AdminLocationsPage() {
                 {/* Top Shops, Top Products & Searches */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="p-2.5 rounded-lg bg-muted/30 space-y-1">
-                    <p className="font-semibold text-[11px]">Most Visited Shops</p>
+                    <p className="font-semibold text-xs">Most Visited Shops</p>
                     {detailLoc.topShops.length === 0 ? (
-                      <p className="text-[10px] text-muted-foreground">No shops in this location yet</p>
+                      <p className="text-xs text-muted-foreground">No shops in this location yet</p>
                     ) : (
                       detailLoc.topShops.map((s) => (
-                        <div key={s.id} className="flex justify-between text-[11px]">
+                        <div key={s.id} className="flex justify-between text-xs">
                           <span className="truncate">{s.name}</span>
-                          <span className="text-muted-foreground shrink-0">{s.views} views</span>
+                          {s.views > 0 && <span className="text-muted-foreground shrink-0">{s.views} views</span>}
                         </div>
                       ))
                     )}
                   </div>
                   <div className="p-2.5 rounded-lg bg-muted/30 space-y-1">
-                    <p className="font-semibold text-[11px]">Most Viewed Products</p>
+                    <p className="font-semibold text-xs">Most Viewed Products</p>
                     {detailLoc.topProducts.length === 0 ? (
-                      <p className="text-[10px] text-muted-foreground">No products listed yet</p>
+                      <p className="text-xs text-muted-foreground">No products listed yet</p>
                     ) : (
                       detailLoc.topProducts.map((p) => (
-                        <div key={p.id} className="flex justify-between text-[11px]">
+                        <div key={p.id} className="flex justify-between text-xs">
                           <span className="truncate">{p.name}</span>
-                          <span className="text-muted-foreground shrink-0">{p.views} views</span>
+                          {p.views > 0 && <span className="text-muted-foreground shrink-0">{p.views} views</span>}
                         </div>
                       ))
                     )}
                   </div>
                   <div className="p-2.5 rounded-lg bg-muted/30 space-y-1">
-                    <p className="font-semibold text-[11px]">Searches &amp; Interests</p>
+                    <p className="font-semibold text-xs">Searches &amp; Interests</p>
                     {!detailAnalytics?.topSearches.length ? (
-                      <p className="text-[10px] text-muted-foreground">No location searches yet</p>
+                      <p className="text-xs text-muted-foreground">No location searches yet</p>
                     ) : (
                       <div className="flex flex-wrap gap-1">
                         {detailAnalytics?.topSearches.map((s) => (
-                          <Badge key={s.query} variant="secondary" className="text-[9px]">
+                          <Badge key={s.query} variant="secondary" className="text-xs">
                             {s.query} ({s.count})
                           </Badge>
                         ))}
@@ -577,12 +577,12 @@ export default function AdminLocationsPage() {
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <h3 className="font-semibold text-sm">{loc.name}</h3>
-                                <Badge variant="secondary" className={`text-[9px] capitalize ${statusBadge(loc.status)}`}>
+                                <Badge variant="secondary" className={`text-xs capitalize ${statusBadge(loc.status)}`}>
                                   {loc.status.replace("_", " ")}
                                 </Badge>
 
                               </div>
-                              <p className="text-[10px] text-muted-foreground mt-0.5">
+                              <p className="text-xs text-muted-foreground mt-0.5">
                                 {[loc.hierarchy?.province || province.name,
                                   loc.hierarchy?.cluster || cluster.name,
                                   loc.name]
@@ -595,7 +595,7 @@ export default function AdminLocationsPage() {
 
                           <p className="text-xs text-muted-foreground line-clamp-2">{loc.description}</p>
 
-                          <div className="grid grid-cols-4 gap-2 pt-1 text-[10px] text-muted-foreground">
+                          <div className="grid grid-cols-4 gap-2 pt-1 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {loc.registeredUsers} users</span>
                             <span className="flex items-center gap-1"><Store className="h-3 w-3" /> {loc.shopCount} shops</span>
                             <span className="flex items-center gap-1"><Package className="h-3 w-3" /> {loc.productCount} items</span>
@@ -716,9 +716,9 @@ export default function AdminLocationsPage() {
                     />
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="space-y-1"><Label className="text-[11px]">Latitude</Label><Input value={form.lat} onChange={(e) => setForm((p) => ({ ...p, lat: e.target.value }))} /></div>
-                    <div className="space-y-1"><Label className="text-[11px]">Longitude</Label><Input value={form.lng} onChange={(e) => setForm((p) => ({ ...p, lng: e.target.value }))} /></div>
-                    <div className="space-y-1"><Label className="text-[11px]">Boundary (km)</Label><Input value={form.radiusKm} onChange={(e) => setForm((p) => ({ ...p, radiusKm: e.target.value }))} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Latitude</Label><Input value={form.lat} onChange={(e) => setForm((p) => ({ ...p, lat: e.target.value }))} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Longitude</Label><Input value={form.lng} onChange={(e) => setForm((p) => ({ ...p, lng: e.target.value }))} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Boundary (km)</Label><Input value={form.radiusKm} onChange={(e) => setForm((p) => ({ ...p, radiusKm: e.target.value }))} /></div>
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">Boundary Description</Label>

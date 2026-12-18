@@ -507,7 +507,7 @@ export default function ShopChatPage() {
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm font-bold truncate">{otherName}</h1>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {typingUser
                     ? <span className="text-emerald-500">typing...</span>
                     : otherOnline
@@ -540,7 +540,7 @@ export default function ShopChatPage() {
             <section key={group.key} className="shrink-0">
               {/* Day label: pinned to the top of its own day, then pushed away by the next one. */}
               <div className="sticky top-0 z-20 flex justify-center py-2 pointer-events-none">
-                <span className="rounded-full bg-muted px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground shadow-sm">
+                <span className="rounded-full bg-muted px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground shadow-sm">
                   {group.label}
                 </span>
               </div>
@@ -552,7 +552,7 @@ export default function ShopChatPage() {
                   className="flex items-center gap-2 my-4"
                 >
                   <div className="flex-1 h-px bg-primary/30" />
-                  <span className="text-[10px] font-semibold text-brand bg-primary/10 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold text-brand bg-primary/10 px-2 py-0.5 rounded-full">
                     Unread messages
                   </span>
                   <div className="flex-1 h-px bg-primary/30" />

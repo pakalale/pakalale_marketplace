@@ -112,7 +112,7 @@ function EditPostForm({
 
         {images.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{images.length} {images.length === 1 ? "attachment" : "attachments"}</span>
               <button
                 type="button"

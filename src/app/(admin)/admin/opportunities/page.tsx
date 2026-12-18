@@ -151,10 +151,10 @@ export default function AdminOpportunitiesPage() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold leading-tight">Missed Opportunities</h1>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Platform-wide missed-opportunity analytics derived from recorded activity events
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Subscription status counts are current; activity and paid subscription figures use the selected date range.
             Paid shops include both first-time activations and renewals.
           </p>
@@ -200,7 +200,7 @@ export default function AdminOpportunitiesPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold">{metric.value}</p>
-                    <p className="truncate text-[9px] text-muted-foreground">{metric.label}</p>
+                    <p className="truncate text-xs text-muted-foreground">{metric.label}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -215,7 +215,7 @@ export default function AdminOpportunitiesPage() {
                   Most requested products
                 </h2>
                 {data.topRequestedProducts.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">No product-level availability requests in this period.</p>
+                  <p className="text-xs text-muted-foreground">No product-level availability requests in this period.</p>
                 ) : (
                   <ol className="divide-y divide-border">
                     {data.topRequestedProducts.map((entry, index) => (
@@ -225,9 +225,9 @@ export default function AdminOpportunitiesPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{entry.productName}</p>
-                          <p className="truncate text-[10px] text-muted-foreground">{entry.shopName}</p>
+                          <p className="truncate text-xs text-muted-foreground">{entry.shopName}</p>
                         </div>
-                        <Badge variant="outline" className="shrink-0 text-[10px]">
+                        <Badge variant="outline" className="shrink-0 text-xs">
                           {entry.count} request{entry.count === 1 ? "" : "s"}
                         </Badge>
                       </li>
@@ -243,11 +243,11 @@ export default function AdminOpportunitiesPage() {
                   <Store className="h-4 w-4 text-brand" />
                   Highest customer interest while suspended
                 </h2>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Current subscription suspensions; activity is counted only from each shop&apos;s suspension date.
                 </p>
                 {data.highestInterestSuspendedShops.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">No recorded customer interest for suspended shops in this period.</p>
+                  <p className="text-xs text-muted-foreground">No recorded customer interest for suspended shops in this period.</p>
                 ) : (
                   <ol className="divide-y divide-border">
                     {data.highestInterestSuspendedShops.map((shop, index) => (
@@ -257,16 +257,16 @@ export default function AdminOpportunitiesPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{shop.shopName}</p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {shop.uniqueInterestedCustomers} unique interested customer{shop.uniqueInterestedCustomers === 1 ? "" : "s"}
                           </p>
                           <div className="mt-1 flex flex-wrap gap-1">
-                            {shop.missedProfileVisits > 0 && <Badge variant="outline" className="text-[9px]">{shop.missedProfileVisits} profile visit{shop.missedProfileVisits === 1 ? "" : "s"}</Badge>}
-                            {shop.productViews > 0 && <Badge variant="outline" className="text-[9px]">{shop.productViews} product view{shop.productViews === 1 ? "" : "s"}</Badge>}
-                            {shop.availabilityRequests > 0 && <Badge variant="outline" className="text-[9px]">{shop.availabilityRequests} availability request{shop.availabilityRequests === 1 ? "" : "s"}</Badge>}
-                            {shop.favourites > 0 && <Badge variant="outline" className="text-[9px]">{shop.favourites} favourite{shop.favourites === 1 ? "" : "s"}</Badge>}
-                            {shop.addToCartAttempts > 0 && <Badge variant="outline" className="text-[9px]">{shop.addToCartAttempts} cart attempt{shop.addToCartAttempts === 1 ? "" : "s"}</Badge>}
-                            {shop.checkoutAttempts > 0 && <Badge variant="outline" className="text-[9px]">{shop.checkoutAttempts} checkout attempt{shop.checkoutAttempts === 1 ? "" : "s"}</Badge>}
+                            {shop.missedProfileVisits > 0 && <Badge variant="outline" className="text-xs">{shop.missedProfileVisits} profile visit{shop.missedProfileVisits === 1 ? "" : "s"}</Badge>}
+                            {shop.productViews > 0 && <Badge variant="outline" className="text-xs">{shop.productViews} product view{shop.productViews === 1 ? "" : "s"}</Badge>}
+                            {shop.availabilityRequests > 0 && <Badge variant="outline" className="text-xs">{shop.availabilityRequests} availability request{shop.availabilityRequests === 1 ? "" : "s"}</Badge>}
+                            {shop.favourites > 0 && <Badge variant="outline" className="text-xs">{shop.favourites} favourite{shop.favourites === 1 ? "" : "s"}</Badge>}
+                            {shop.addToCartAttempts > 0 && <Badge variant="outline" className="text-xs">{shop.addToCartAttempts} cart attempt{shop.addToCartAttempts === 1 ? "" : "s"}</Badge>}
+                            {shop.checkoutAttempts > 0 && <Badge variant="outline" className="text-xs">{shop.checkoutAttempts} checkout attempt{shop.checkoutAttempts === 1 ? "" : "s"}</Badge>}
                           </div>
                         </div>
                       </li>
@@ -282,12 +282,12 @@ export default function AdminOpportunitiesPage() {
               <h2 className="text-sm font-semibold">Discovery sources</h2>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(data.bySource).map(([source, count]) => (
-                  <Badge key={source} variant="outline" className="text-[10px]">
+                  <Badge key={source} variant="outline" className="text-xs">
                     {source}: {count}
                   </Badge>
                 ))}
               </div>
-              <p className="text-[9px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 These figures are missed-opportunity measurements from recorded events, not sales or revenue.
               </p>
             </CardContent>
@@ -298,7 +298,7 @@ export default function AdminOpportunitiesPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">Suspended-shop event records</h2>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Event rows omit customer identifiers and require shop-read permission.
                   </p>
                 </div>
@@ -327,13 +327,13 @@ export default function AdminOpportunitiesPage() {
                   <p className="text-xs text-muted-foreground">No suspended-shop event records in this period.</p>
                 ) : (
                   <>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Showing {events.length} of {eventsTotal} event records.
                     </p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[560px] text-left text-xs">
                         <thead>
-                          <tr className="border-b border-border text-[10px] text-muted-foreground">
+                          <tr className="border-b border-border text-xs text-muted-foreground">
                             <th className="py-2 pr-3 font-medium">Date</th>
                             <th className="py-2 pr-3 font-medium">Shop</th>
                             <th className="py-2 pr-3 font-medium">Event</th>

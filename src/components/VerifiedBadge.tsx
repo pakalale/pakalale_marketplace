@@ -7,8 +7,8 @@ interface VerifiedBadgeProps {
 
 export default function VerifiedBadge({ size = "sm", showLabel = true }: VerifiedBadgeProps) {
   const sizes = {
-    sm: { icon: 14, text: "text-[9px]", gap: "gap-0.5" },
-    md: { icon: 18, text: "text-[10px]", gap: "gap-0.5" },
+    sm: { icon: 14, text: "text-xs", gap: "gap-0.5" },
+    md: { icon: 18, text: "text-xs", gap: "gap-0.5" },
     lg: { icon: 24, text: "text-xs", gap: "gap-1" },
   };
 

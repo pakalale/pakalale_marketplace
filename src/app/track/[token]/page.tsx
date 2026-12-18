@@ -180,7 +180,7 @@ export default function DeliveryTrackingPage() {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md space-y-4 bg-background p-4 pb-16">
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pakalale delivery</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pakalale delivery</p>
         <h1 className="flex items-center gap-2 text-lg font-bold"><Truck className="h-5 w-5 text-brand" /> Delivery run</h1>
       </header>
 
@@ -208,7 +208,7 @@ export default function DeliveryTrackingPage() {
                   href={mapsSearch(order.deliveryAddress)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-brand"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-brand"
                 >
                   Map <ExternalLink className="h-3 w-3" />
                 </a>

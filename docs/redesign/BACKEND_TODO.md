@@ -9,7 +9,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | # | Item | Phase | Needs | Priority (spec §11) | Status |
 |---|---|---|---|---|---|
 | B1 | Order status mapping: show the 6 design words over today's 9 DB statuses, and add a "ready for pickup" step | 3 | Schema (new enum value or `readyAt`), API | High | done: words in `toDesignStatus` (3a); `ready_for_pickup` step with `readyAt` (3b) |
-| B2 | 1-hour reply limit: auto-cancel unconfirmed orders, tell the buyer, countdown for the shop, "No reply after 30 minutes" admin queue | 3, 5, 8 | Schema (`confirmBy`), a scheduled job (Vercel Cron or Supabase `pg_cron`), API | High | new orders get `confirmBy` (3a); cancelled when the buyer or shop opens their orders (3b, `expireUnconfirmed` in `src/lib/orderFlow.ts`); still to do: a scheduled job, the shop's countdown (5), the admin queue (8) |
+| B2 | 1-hour reply limit: auto-cancel unconfirmed orders, tell the buyer, countdown for the shop, "No reply after 30 minutes" admin queue | 3, 5, 8 | Schema (`confirmBy`), a scheduled job (Vercel Cron or Supabase `pg_cron`), API | High | new orders get `confirmBy` (3a); cancelled when the buyer or shop opens their orders (3b, `expireUnconfirmed` in `src/lib/orderFlow.ts`); shop countdown (5c) and admin "no reply" card (8a) done; a scheduled job is still to do (Phase 9 H1) |
 | B3 | Pickup code (4 digits) on ready orders; handover screen checks it, records payment method and who collected, writes the sales book | 3, 5 | Schema, API | Medium | code made when the shop marks it ready, shown to the buyer (3b); the API checks it on handover (5 tries) and records payment and who handed over; still to do: the handover screen and the sales book (5) |
 | B4 | Collect-by date chosen at checkout; blocked on closed days | 3 | Schema, API | Medium | done (3a): the next 3 days every shop is open, today only while there's time; checked again when placing |
 | B5 | Re-check stock and price when the cart opens and on placing; warn, never change silently; block stock 0 | 3 | API | High | done (3a): `POST /api/cart/check`, `POST /api/checkout` (`src/lib/checkout.ts`) |
@@ -23,12 +23,12 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B13 | Chats linked to a product or an order; order events as system messages | 4 | Schema (`Chat.productId`, `Chat.orderId`), API | Medium | done (4a): chats pin the order or product they were opened from; order steps become lines; product, order and location cards |
 | B14 | Looking-for posts: 7-day expiry (today 30), close by buyer, replies sorted by price | 4 | Schema (default), API | Medium | done (4c): migration `20261216090000_looking_for`, `src/lib/lookingFor.ts`, `/api/looking` |
 | B15 | Post types: map 8 DB types to the design's 5; promo old price, new price and end date | 2, 5 | Ask, maybe Schema | — | done (5a): types decided 15 Dec; promotions keep normal price, promo price and end date in `promotions`, shown in the feed and Discover deals |
-| B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | tables ready |
+| B16 | Walk-in sales in the sales book, lowering stock, 10-minute undo, spreadsheet download | 5 | Schema, API | Medium | done (5e) |
 | B17 | Services (products without a stock count) | 5 | Schema (`kind`), Ask | — | done (5b): services and "Track stock" off skip the stock count in checkout; migration `20261217090000_product_stock_options` |
 | B18 | Shop payment numbers (cash, Airtel Money, MTN MoMo, Zamtel Kwacha) shown to buyers | 5, 6 | Schema, Ask (payments) | — | tables ready |
-| B19 | Special opening days (holidays) | 6 | Schema (`hours` JSON shape) | — | tables ready |
-| B20 | Shop location loads into settings and is required | 6 | API/front end | High | to do |
-| B21 | Working password reset (the page exists, nothing behind it; `AuthTokenPurpose.PasswordReset` already exists) | 6 | API, Ask (sign-in) | Medium | to do |
+| B19 | Special opening days (holidays) | 6 | Schema (`hours` JSON shape) | — | done (6d) |
+| B20 | Shop location loads into settings and is required | 6 | API/front end | High | done (6d) |
+| B21 | Working password reset (the page exists, nothing behind it; `AuthTokenPurpose.PasswordReset` already exists) | 6 | API, Ask (sign-in) | Medium | done (6a, link by email) |
 | B22 | Phone-first sign-up and sign-in with 6-digit SMS codes, call fallback, lockout after 5 tries | 6 | Schema, Ext (SMS provider), Ask | High | tables ready; 6a kept email (Davy: phone later, no lockout); password reset by email link done in 6a |
 | B23 | Change password, devices list with sign out, download my data | 6 | Schema (sessions/devices), API, Ask | Medium | partly done in 6c: change password, sign out everywhere else, download my data; devices list not built (Davy) |
 | B24 | Delete account with 30 days to undo; blocked while an order is open | 6 | Schema, job, Ask | Medium | tables ready; Davy: not in 6c |
@@ -43,7 +43,7 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B33 | Broadcasts (push now, SMS later) | 8 | API, Ext (SMS) | — | push broadcasts done in 8d; SMS and scheduling wait |
 | B34 | Verification papers kept private, deleted 90 days after a decision; reasons for rejection | 5, 8 | Cloudinary private delivery, job | Medium | partly done in 5f: new uploads private, one rejection reason shown; the 90-day deletion job is still to do |
 | B35 | Trending searches: 3+ letters, with results, signed-in only; de-duplicate trending shops | 2 | API | Medium/Low | done (2b): also skips half-typed words |
-| B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | to do |
+| B36 | Order IDs shown as # + last 6 characters everywhere | 1 | front end helper | Medium | done (`shortOrderId`; last stragglers fixed in 8a) |
 | B37 | Offline: cache last feed, orders and pickup codes in the service worker | 7 | `sw.js` | Medium | to do |
 | B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | done: save API (2a); Saved → Posts tab (4b) |
 | B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); product page and quick view choice, cart line with variant done (2d); checkout takes and cancelling restores stock per variant (3a, migration `20261215190000_order_line_variants`); product form 5 |

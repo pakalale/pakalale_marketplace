@@ -141,7 +141,9 @@ function ShopRow({ shop }: { shop: ProductDetail["shop"] }) {
           <span className="truncate">{shop.name}</span>
           {shop.verified && <VerifiedTick />}
         </span>
-        {shop.market && <span className="truncate text-caption text-ink-muted">{shop.market.name}</span>}
+        {(shop.market || shop.replies) && (
+          <span className="truncate text-caption text-ink-muted">{[shop.market?.name, shop.replies].filter(Boolean).join(" · ")}</span>
+        )}
       </span>
       <Icons.open className="pk-ico flex-none text-ink-muted" aria-hidden />
     </Link>

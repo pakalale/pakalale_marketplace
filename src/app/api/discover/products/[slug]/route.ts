@@ -3,6 +3,7 @@ import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct } f
 import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
+import { shopReplyLine } from "@/lib/replyTime";
 import { getSessionUser } from "@/lib/session";
 import { getShopAvailability, redactShopContact } from "@/lib/shopAvailability";
 
@@ -126,6 +127,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         address: contact.physicalAddress || null,
         status: availability.trading ? shopStatus(week, specialDays) : null,
         payment: paymentLine(shop.paymentMethods.map((m) => m.method)),
+        replies: await shopReplyLine(row.shop.ownerId).catch(() => null),
       },
       more: others.map((p) => toDiscoverProduct(p, otherPromos.get(p.id))),
       isOwner: session?.id === row.shop.ownerId,

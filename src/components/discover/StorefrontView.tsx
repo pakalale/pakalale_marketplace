@@ -39,6 +39,8 @@ interface Shop {
   hasPhone: boolean;
   phone: string | null;
   payment: string | null;
+  /** "Replies in about 1 hour", from real chat answers; null with too few. */
+  replies: string | null;
   following: boolean;
 }
 
@@ -201,6 +203,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           <p className="m-0 flex flex-wrap items-center gap-x-1 text-caption text-ink-muted">
             <span>{plural(shop.productCount, "product")}</span>
             {followers > 0 && <span>· {plural(followers, "follower")}</span>}
+            {shop.replies && <span>· {shop.replies}</span>}
             {shop.reviewCount > 0 && (
               <>
                 <span aria-hidden>·</span>

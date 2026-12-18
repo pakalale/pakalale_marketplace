@@ -34,6 +34,7 @@ export interface ProductDetail {
     address: string | null;
     status: { label: string; tone: string } | null;
     payment: string | null;
+    replies: string | null;
   };
   more: DiscoverProduct[];
   isOwner: boolean;

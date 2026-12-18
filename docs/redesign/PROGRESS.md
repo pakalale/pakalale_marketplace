@@ -37,7 +37,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43) | #38–#43 | in progress |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44) | #38–#44 | in progress |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -681,6 +681,10 @@ Not carried over (Davy to confirm):
 - Signed links (verification papers) and videos are left untouched. Local files (`/brand`, icons) still go through Next.
 - `public/logo.png` (1.4 MB, used nowhere) is removed.
 - Checked on a local build as a buyer: home, a shop, Markets, chats at 390px; no image failed.
+
+### 9f Reply time, empty categories (L6, L7)
+- Storefronts and the product page's shop card say how fast the shop answers ("Replies in minutes", "Replies in about 1 hour", "… about 3 hours", "Replies within a day", "Replies in a few days"), from the middle of the owner's real chat answers over 60 days (`src/lib/replyTime.ts`, cached an hour). With fewer than 3 answers nothing is shown.
+- Category tiles and search already skipped empty categories; a category page's subcategory chips now do too (the one being viewed stays). Sellers still see every category when adding products or setting up, and buyers when posting a Looking-for, since those are about what isn't listed yet.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

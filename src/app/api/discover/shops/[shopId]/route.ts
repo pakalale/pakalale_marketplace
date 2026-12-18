@@ -3,6 +3,7 @@ import { LIVE_SHOP } from "@/lib/discover";
 import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus, weekSummary } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
+import { shopReplyLine } from "@/lib/replyTime";
 import { fairRating } from "@/lib/rating";
 import { getSessionUser } from "@/lib/session";
 import { getShopAvailability, redactShopContact } from "@/lib/shopAvailability";
@@ -103,6 +104,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         hasPhone: Boolean(contact.contactPhone),
         phone: session ? contact.contactPhone || null : null,
         payment: paymentLine(shop.paymentMethods.map((m) => m.method)),
+        replies: await shopReplyLine(shop.ownerId).catch(() => null),
         following: Boolean(following),
         isOwner: session?.id === shop.ownerId,
       },

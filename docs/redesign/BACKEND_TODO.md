@@ -48,6 +48,6 @@ Legend: **Schema** = Prisma migration · **API** = new or changed route · **Ext
 | B38 | Saved posts (bookmark), listed on the Saved page's Posts tab | 2, 4 | Schema, API | Medium | done: save API (2a); Saved → Posts tab (4b) |
 | B39 | Product variants (colour, size) with stock per variant: quick view choice, cart line, checkout reservation, sold-out per size | 2, 3, 5 | Schema, API | High | table ready (2a); product page and quick view choice, cart line with variant done (2d); checkout takes and cancelling restores stock per variant (3a, migration `20261215190000_order_line_variants`); product form 5 |
 | B40 | Featured posts: a shop features one product post; it rides at the top of nearby feeds for 48 hours; one at a time, once every 7 days, free for now | 2, 5 | Schema, API | Medium | column and feed ranking ready (2a); compose and limits in Phase 5 |
-| B41 | Shop response time ("Replies in about 1 hour") from how fast shops answer chats | 2, 5 | API (job or on read) | Low | to do |
+| B41 | Shop response time ("Replies in about 1 hour") from how fast shops answer chats | 2, 5 | API (job or on read) | Low | done (9f): on read, cached an hour |
 | B42 | Shop list checks: one batch availability lookup for lists (search, markets) | 2 | API | Medium | done (2c) |
 | B43 | Delivery at checkout: the address and courier price step (the old checkout had it for Yango). Rebuild it in the new checkout before `DELIVERY_INTEGRATION_ENABLED` is switched on; until then Delivery shows "Coming soon" | 3, 9 | API, front end | — | to do |

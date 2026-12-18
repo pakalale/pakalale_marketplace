@@ -159,6 +159,8 @@
 .pk-pic { position: relative; background: var(--fill-muted); color: var(--ink-disabled); display: grid; place-items: center; overflow: hidden; }
 .pk-pic > svg { width: 28px; height: 28px; opacity: .9; }
 .pk-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pk-pic .pk-pic-play { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: #0b1736b8; color: #ffffff; pointer-events: none; }
+.pk-pic .pk-pic-play svg { width: 18px; height: 18px; fill: currentColor; }
 .pk-r1 { aspect-ratio: 1 / 1; } .pk-r45 { aspect-ratio: 4 / 5; } .pk-r43 { aspect-ratio: 4 / 3; } .pk-r31 { aspect-ratio: 3 / 1; }
 
 /* ---------- Card ---------- */
@@ -192,7 +194,7 @@
 .pk-post-text .pk-more { color: var(--ink-muted); font-weight: 500; }
 .pk-post-media { display: grid; gap: 2px; }
 .pk-post-media-2 { grid-template-columns: 1fr 1fr; }
-.pk-post-count { position: absolute; top: var(--space-3); right: var(--space-3); padding: 2px var(--space-2); border-radius: var(--radius-full); background: var(--scrim); color: #ffffff; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pk-post-count { position: absolute; top: var(--space-3); right: var(--space-3); padding: 2px var(--space-2); border-radius: var(--radius-full); background: #0b1736b8; color: #ffffff; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pk-strip { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) var(--space-4) 0; padding: var(--space-2); border-radius: var(--radius-md); background: var(--fill-muted); }
 .pk-strip .pk-pic { width: 56px; height: 56px; border-radius: var(--radius-xs); flex: none; background: var(--surface); }
 .pk-strip-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -448,4 +450,18 @@ a.pk-market:hover, .pk-market-tile:hover { border-color: var(--line-strong); }
 @media print {
   .pk-sidebar, .pk-bottomnav-wrap, .pk-topbar-desktop, .pk-topbar { display: none !important; }
   .pk-shell, .pk-shell-frame, .pk-shell-main { display: block !important; padding: 0 !important; margin: 0 !important; }
+}
+
+/* Small controls keep the size the design draws (32px chips, small buttons,
+   floating heart), but on touch screens an invisible frame makes each one at
+   least 44 × 44 to tap (plan §5). Mouse users get the drawn size. */
+@media (pointer: coarse) {
+  .pk-btn, .pk-chip, .pk-seg-item { position: relative; }
+  .pk-btn::before, .pk-chip::before, .pk-seg-item::before, .pk-iconbtn::before, .pk-tab::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, var(--tap-min)); height: max(100%, var(--tap-min));
+    transform: translate(-50%, -50%);
+  }
+  /* A scrolling row clips what sticks out, so it gets the frame's room inside. */
+  .pk-chips { padding-block: 6px; margin-block: -6px; }
 }

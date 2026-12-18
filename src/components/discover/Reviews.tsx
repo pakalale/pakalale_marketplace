@@ -17,9 +17,9 @@ interface Review {
 
 function Stars({ value }: { value: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5`}>
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${value} out of 5`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} className={`h-3.5 w-3.5 ${i < value ? "fill-[var(--mustard)] text-[var(--mustard)]" : "text-line-strong"}`} aria-hidden />
+        <Star key={i} className={`h-3.5 w-3.5 ${i < value ? "fill-[var(--primary)] text-[var(--primary)]" : "text-line-strong"}`} aria-hidden />
       ))}
     </span>
   );

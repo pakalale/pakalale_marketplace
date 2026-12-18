@@ -578,7 +578,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
       {/* Composer */}
       <div className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)]">
         {quickReplies && (
-          <div className="flex gap-2 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
+          <div className="flex gap-2 overflow-x-auto px-4 pb-1.5 pt-3 [scrollbar-width:none]">
             <button type="button" className="pk-chip pk-chip-outline shrink-0" onClick={addAboutToCart}>
               Add to cart
             </button>

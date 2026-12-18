@@ -386,7 +386,7 @@ export function ShopHome() {
                 </button>
                 <IconButton icon={Icons.photos} label="Post a photo" onClick={() => setComposer("post")} />
               </div>
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              <div className="-mx-4 -mb-1.5 -mt-1.5 flex gap-2 overflow-x-auto px-4 pb-2.5 pt-1.5 [scrollbar-width:none]">
                 <Button size="sm" icon={Icons.newArrival} onClick={() => setComposer("arrival")} className="flex-none">
                   New arrival
                 </Button>

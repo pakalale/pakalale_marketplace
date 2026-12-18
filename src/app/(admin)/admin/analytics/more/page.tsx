@@ -260,7 +260,7 @@ export default function AdminDashboard() {
                 <Users className="h-4 w-4 text-emerald-500" />
               </div>
               <p className="text-2xl font-bold">{onlineUserCount.toLocaleString()}</p>
-              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Live connected users
               </p>
@@ -280,7 +280,7 @@ export default function AdminDashboard() {
                   <card.icon className={`h-4 w-4 ${card.color}`} />
                 </div>
                 <p className="text-2xl font-bold">{card.value}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">{card.sub}</p>
+                <p className="text-xs text-muted-foreground mt-1">{card.sub}</p>
               </CardContent>
             </Card>
           </Link>
@@ -297,7 +297,7 @@ export default function AdminDashboard() {
             <CardContent className="p-4">
               <p className="text-xs font-medium text-muted-foreground">Transactions · {label}</p>
               <p className="text-2xl font-bold mt-1">{totals.count.toLocaleString()}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Gross order value (all statuses): K{totals.amount.toLocaleString()}
               </p>
             </CardContent>
@@ -333,10 +333,10 @@ export default function AdminDashboard() {
                       className="mb-2 flex items-center justify-between rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <h3 className="text-xs font-semibold">{group.label}</h3>
-                      <span className="text-[10px] text-muted-foreground">{users.length}</span>
+                      <span className="text-xs text-muted-foreground">{users.length}</span>
                     </Link>
                     {users.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground">No one online</p>
+                      <p className="text-xs text-muted-foreground">No one online</p>
                     ) : (
                       <ul className="space-y-1.5">
                         {users.map((onlineUser) => (
@@ -373,7 +373,7 @@ export default function AdminDashboard() {
               <p className="text-sm font-semibold">
                 {stats.pendingShops} shop verification {stats.pendingShops === 1 ? "request" : "requests"} awaiting review
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Inspect uploaded business licenses, tax certificates, and national IDs
               </p>
             </div>
@@ -392,7 +392,7 @@ export default function AdminDashboard() {
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
                   period === p ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -407,7 +407,7 @@ export default function AdminDashboard() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-semibold">Platform Revenue ({period})</h3>
-                <span className="text-[10px] text-muted-foreground">ZMW</span>
+                <span className="text-xs text-muted-foreground">ZMW</span>
               </div>
               <TrendBarChart
                 data={stats.trends.map((t) => ({ label: t.label, value: t.revenue, secondary: t.gmv }))}
@@ -423,7 +423,7 @@ export default function AdminDashboard() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-semibold">Transaction Volume ({period})</h3>
-                <span className="text-[10px] text-muted-foreground">Orders</span>
+                <span className="text-xs text-muted-foreground">Orders</span>
               </div>
               <TrendBarChart
                 data={stats.trends.map((t) => ({ label: t.label, value: t.transactions }))}
@@ -437,7 +437,7 @@ export default function AdminDashboard() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-semibold">New Registrations ({period})</h3>
-                <span className="text-[10px] text-muted-foreground">Users &amp; Shops</span>
+                <span className="text-xs text-muted-foreground">Users &amp; Shops</span>
               </div>
               <TrendBarChart
                 data={stats.trends.map((t) => ({ label: t.label, value: t.newUsers, secondary: t.newShops }))}
@@ -458,7 +458,7 @@ export default function AdminDashboard() {
               <h3 className="text-sm font-semibold">Top-Performing Shops</h3>
               <button
                 onClick={() => router.push("/admin/revenue")}
-                className="text-[11px] text-brand hover:underline flex items-center gap-0.5"
+                className="text-xs text-brand hover:underline flex items-center gap-0.5"
               >
                 Revenue breakdown <ArrowRight className="h-3 w-3" />
               </button>
@@ -471,7 +471,7 @@ export default function AdminDashboard() {
                   <div key={shop.id} className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0">
                     <div className="min-w-0">
                       <p className="text-xs font-medium truncate">{shop.name}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {shop.locationId || "No location"} · {shop.totalSales} sales · ★ {shop.rating.toFixed(1)}
                       </p>
                     </div>
@@ -489,7 +489,7 @@ export default function AdminDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold">Most Popular Products</h3>
-              <span className="text-[10px] text-muted-foreground">By sales &amp; views</span>
+              <span className="text-xs text-muted-foreground">By sales &amp; views</span>
             </div>
             <div className="space-y-2">
               {stats.popularProducts.length === 0 ? (
@@ -499,14 +499,14 @@ export default function AdminDashboard() {
                   <div key={prod.id} className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0">
                     <div className="min-w-0">
                       <p className="text-xs font-medium truncate">{prod.name}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {prod.shopName} · {prod.category}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-xs font-semibold">K{prod.price.toLocaleString()}</p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {prod.soldCount} sold · {prod.views} views
+                      <p className="text-xs text-muted-foreground">
+                        {prod.soldCount} sold{prod.views > 0 ? ` · ${prod.views} views` : ""}
                       </p>
                     </div>
                   </div>
@@ -523,7 +523,7 @@ export default function AdminDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold">Recent Transactions</h3>
-              <button onClick={() => router.push("/admin/transactions")} className="text-[11px] text-brand hover:underline">
+              <button onClick={() => router.push("/admin/transactions")} className="text-xs text-brand hover:underline">
                 View all
               </button>
             </div>
@@ -535,12 +535,12 @@ export default function AdminDashboard() {
                   <div key={tx.id} className="flex items-center justify-between gap-2 py-1.5 border-b border-border/50 last:border-0">
                     <div className="min-w-0">
                       <p className="text-xs font-medium truncate">Customer: {tx.buyerName}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">Shop: {tx.shopName}</p>
-                      <p className="text-[10px] text-muted-foreground">{tx.reference} · {formatTimeAgo(tx.createdAt)}</p>
+                      <p className="text-xs text-muted-foreground truncate">Shop: {tx.shopName}</p>
+                      <p className="text-xs text-muted-foreground">{tx.reference} · {formatTimeAgo(tx.createdAt)}</p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-xs font-semibold">K{tx.amount.toLocaleString()}</p>
-                      <Badge variant="secondary" className="text-[9px] capitalize">{tx.status}</Badge>
+                      <Badge variant="secondary" className="text-xs capitalize">{tx.status}</Badge>
                     </div>
                   </div>
                 ))
@@ -553,7 +553,7 @@ export default function AdminDashboard() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold">Shop Verification Requests</h3>
-              <button onClick={() => router.push("/admin/shops")} className="text-[11px] text-brand hover:underline">
+              <button onClick={() => router.push("/admin/shops")} className="text-xs text-brand hover:underline">
                 View all
               </button>
             </div>
@@ -562,13 +562,13 @@ export default function AdminDashboard() {
                 <div key={s.id} className="flex items-center gap-2 py-1.5 border-b border-border/50 last:border-0">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium truncate">{s.name}</p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {s.locationId || "No location"} · {formatTimeAgo(s.createdAt)}
                     </p>
                   </div>
                   <Badge
                     variant="secondary"
-                    className={`text-[9px] shrink-0 ${
+                    className={`text-xs shrink-0 ${
                       s.status === "verified"
                         ? "bg-emerald-500/10 text-emerald-500"
                         : s.status === "rejected" || s.status === "suspended"
@@ -599,7 +599,7 @@ export default function AdminDashboard() {
                 <ScrollText className="h-3.5 w-3.5 text-brand" />
                 Recent Admin Activity
               </h3>
-              <button onClick={() => router.push("/admin/logs")} className="text-[11px] text-brand hover:underline">
+              <button onClick={() => router.push("/admin/logs")} className="text-xs text-brand hover:underline">
                 Audit log
               </button>
             </div>
@@ -611,9 +611,9 @@ export default function AdminDashboard() {
                   <div key={act.id} className="py-1.5 border-b border-border/50 last:border-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium truncate">{act.action}</span>
-                      <span className="text-[10px] text-muted-foreground shrink-0">{formatTimeAgo(act.createdAt)}</span>
+                      <span className="text-xs text-muted-foreground shrink-0">{formatTimeAgo(act.createdAt)}</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {act.adminName} {act.targetLabel ? `→ ${act.targetLabel}` : ""}
                     </p>
                   </div>

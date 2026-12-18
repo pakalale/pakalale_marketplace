@@ -144,7 +144,7 @@ export default function ShopNotificationsPage() {
             <CardContent className="p-3 text-center">
               <MessageSquare className="h-5 w-5 text-teal-500 mx-auto mb-1" />
               <p className="text-lg font-bold">{messageCount}</p>
-              <p className="text-[10px] text-muted-foreground">Messages</p>
+              <p className="text-xs text-muted-foreground">Messages</p>
             </CardContent>
           </Card>
           <Card
@@ -154,7 +154,7 @@ export default function ShopNotificationsPage() {
             <CardContent className="p-3 text-center">
               <ShoppingBag className="h-5 w-5 text-brand mx-auto mb-1" />
               <p className="text-lg font-bold">{orderCount}</p>
-              <p className="text-[10px] text-muted-foreground">Order Alerts</p>
+              <p className="text-xs text-muted-foreground">Order Alerts</p>
             </CardContent>
           </Card>
         </div>
@@ -207,7 +207,7 @@ export default function ShopNotificationsPage() {
                           <h4 className="text-sm font-medium break-words">
                             {n.title}
                           </h4>
-                          <span className="text-[10px] text-muted-foreground shrink-0">
+                          <span className="text-xs text-muted-foreground shrink-0">
                             {formatTimeAgo(n.createdAt)}
                           </span>
                         </div>

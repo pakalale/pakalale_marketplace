@@ -177,7 +177,7 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
 
         {/* Time */}
         <div className={cn(
-          "flex items-center justify-between text-[10px]",
+          "flex items-center justify-between text-xs",
           isOwn ? "text-primary-foreground/60" : "text-muted-foreground"
         )}>
           <span>{formatTime(safeCurrent)}</span>

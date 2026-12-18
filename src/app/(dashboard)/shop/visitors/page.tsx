@@ -35,7 +35,7 @@ export default function ShopVisitorsPage() {
               People who viewed your storefront
             </p>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {visitors.length} unique{" "}
             {visitors.length === 1 ? "visitor" : "visitors"}
           </span>

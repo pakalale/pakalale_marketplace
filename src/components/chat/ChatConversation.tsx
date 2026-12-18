@@ -1,5 +1,6 @@
 "use client";
 
+import { cdnUrl } from "@/lib/cdnImage";
 import { Copy, Mic } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -461,7 +462,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
       return (
         <a href={m.content} target="_blank" rel="noreferrer" className="-mx-1 -mt-0.5 mb-1 block overflow-hidden rounded-[var(--radius-md)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- chat photos come from any Cloudinary size */}
-          <img src={m.content} alt="Photo" className="block max-h-72 w-full object-cover" loading="lazy" />
+          <img src={cdnUrl(m.content, 800)} alt="Photo" className="block max-h-72 w-full object-cover" loading="lazy" />
         </a>
       );
     }

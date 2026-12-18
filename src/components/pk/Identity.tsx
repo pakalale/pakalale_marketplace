@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cdnFixed } from "@/lib/cdnImage";
 import { BadgeCheck, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatMoney, initials } from "@/lib/format";
@@ -31,7 +32,7 @@ export function Avatar({ name, src, kind = "person", size = "lg", soft, classNam
         className
       )}
     >
-      {src ? <Image src={src} alt="" width={px} height={px} /> : <span aria-hidden>{initials(name) || "?"}</span>}
+      {src ? <Image {...cdnFixed(src, px)} alt="" width={px} height={px} /> : <span aria-hidden>{initials(name) || "?"}</span>}
       <span className="sr-only">{name}</span>
     </span>
   );

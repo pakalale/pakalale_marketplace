@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cdnFixed } from "@/lib/cdnImage";
 import { cn } from "@/lib/utils";
 
 interface LogoSlotProps {
@@ -28,7 +29,7 @@ export function LogoSlot({ name, src, size = "md", comingSoon, className }: Logo
         className
       )}
     >
-      {src ? <Image src={src} alt={name} width={80} height={size === "sm" ? 16 : 20} /> : name}
+      {src ? <Image {...cdnFixed(src, 80)} alt={name} width={80} height={size === "sm" ? 16 : 20} /> : name}
       {comingSoon && <span className="sr-only"> coming soon</span>}
     </span>
   );

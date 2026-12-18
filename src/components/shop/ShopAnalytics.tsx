@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cdnLoader } from "@/lib/cdnImage";
 import { useCallback, useEffect, useState } from "react";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, IconButton, SegmentedControl, ShellColumns, Skeleton } from "@/components/pk";
@@ -232,7 +233,7 @@ function TopProducts({ data, days }: { data: Analytics; days: Range }) {
             <li key={p.id} className="flex items-center gap-3 py-2">
               <span className="w-4 flex-none text-body-sm text-ink-muted">{i + 1}</span>
               <span className="grid size-10 flex-none place-items-center overflow-hidden rounded-[var(--radius-sm)] bg-fill-muted">
-                {p.photo ? <Image src={p.photo} alt="" width={40} height={40} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
+                {p.photo ? <Image src={p.photo} loader={cdnLoader(p.photo)} alt="" width={40} height={40} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body text-ink">{p.name}</span>

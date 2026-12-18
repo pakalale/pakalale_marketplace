@@ -37,7 +37,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42) | #38–#42 | in progress |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43) | #38–#43 | in progress |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -674,6 +674,13 @@ Each pair §11 names, checked:
 Not carried over (Davy to confirm):
 - The old shop Notifications page's summary cards (Messages, Order alerts), the bin on each row, and marking everything read on opening, as on the buyer's page (4b).
 - A buyer who has reached the shop ("At the shop") can still cancel, for example when the item isn't as shown. The spec says no cancelling after the trip starts; for pickup that would leave the buyer only the shop's decline. Say if you want it blocked.
+
+### 9e Lighter photos (L4)
+- Cloudinary photos are now resized and converted by Cloudinary (`src/lib/cdnImage.ts`): `f_auto` (WebP or AVIF), `q_auto`, and a width that follows the screen through next/image's sizes. A sample product photo went from 147 KB (JPEG) to 13 KB (WebP) for a phone card. This also keeps photos off Vercel Hobby's monthly image-optimizer allowance.
+- Avatars and logos take a fixed size at twice the box; feed, chat and viewer photos (`ImageWithFallback`) get WebP and lazy loading, and fall back to the original link, then the placeholder, if Cloudinary can't serve them.
+- Signed links (verification papers) and videos are left untouched. Local files (`/brand`, icons) still go through Next.
+- `public/logo.png` (1.4 MB, used nowhere) is removed.
+- Checked on a local build as a buyer: home, a shop, Markets, chats at 390px; no image failed.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

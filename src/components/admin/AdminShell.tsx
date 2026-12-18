@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ElementType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BarChart3, Bell, Flag, ListTree, Megaphone, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, Bell, FileText, Flag, ListTree, Megaphone, UsersRound, ExternalLink, LayoutDashboard, LogOut, Menu, Receipt, ScrollText, TrendingUp } from "lucide-react";
 import { AppShell, BottomSheet, CountBadge, IconButton, Sidebar, type SidebarGroup } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import Logo from "@/components/brand/Logo";
@@ -55,6 +55,7 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
       { key: "analytics", label: "Analytics", href: "/admin/analytics", icon: BarChart3, permission: "dashboard:read" },
       { key: "revenue", label: "Revenue", href: "/admin/revenue", icon: TrendingUp, permission: "revenue:read" },
       { key: "transactions", label: "Transactions", href: "/admin/transactions", icon: Receipt, permission: "transactions:read" },
+      { key: "content", label: "Content pages", href: "/admin/content", icon: FileText, permission: "catalogue:read" },
       { key: "missed", label: "Missed searches", href: "/admin/opportunities", icon: Activity, permission: "dashboard:read" },
     ],
   },
@@ -62,7 +63,9 @@ const GROUPS: { heading?: string; items: AdminNavItem[] }[] = [
     heading: "Admin",
     items: [
       { key: "alerts", label: "Alerts", href: "/admin/notifications", icon: Bell, permission: "notifications:read", count: "alerts" },
+      { key: "team", label: "Team and roles", href: "/admin/team", icon: UsersRound, permission: "users:read" },
       { key: "logs", label: "Audit log", href: "/admin/logs", icon: ScrollText, permission: "logs:read" },
+      { key: "settings", label: "Settings", href: "/admin/settings", icon: Icons.settings, permission: "dashboard:read" },
     ],
   },
 ];

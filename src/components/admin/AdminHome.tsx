@@ -94,7 +94,7 @@ function Stat({ label, value, change, note }: { label: string; value: string; ch
 }
 
 /** Orders per day: one series in the brand colour, the biggest day labelled, and the same numbers as a table. */
-function OrdersChart({ days }: { days: Dashboard["perDay"] }) {
+export function OrdersChart({ days, title = "Orders per day" }: { days: { date: string; count: number }[]; title?: string }) {
   const [asTable, setAsTable] = useState(false);
   const max = Math.max(0, ...days.map((d) => d.count));
   const top = max <= 4 ? 4 : Math.ceil(max / 4 / (max > 40 ? 10 : 5)) * 4 * (max > 40 ? 10 : 5);
@@ -104,7 +104,7 @@ function OrdersChart({ days }: { days: Dashboard["perDay"] }) {
     <section className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4" aria-labelledby="orders-chart">
       <div className="flex items-center justify-between">
         <h2 id="orders-chart" className="m-0 text-body font-semibold text-ink">
-          Orders per day
+          {title}
         </h2>
         <button type="button" onClick={() => setAsTable((v) => !v)} className="min-h-11 text-body-sm font-semibold text-ink-brand underline underline-offset-2">
           {asTable ? "View as chart" : "View as table"}
@@ -142,7 +142,7 @@ function OrdersChart({ days }: { days: Dashboard["perDay"] }) {
                 <span key={t} className={cn("h-px w-full", t === 0 ? "bg-line-strong" : "bg-line")} />
               ))}
             </div>
-            <ol className="relative m-0 flex h-[200px] list-none items-end gap-1.5 p-0" aria-label="Orders per day, last 14 days">
+            <ol className="relative m-0 flex h-[200px] list-none items-end gap-1.5 p-0" aria-label={`${title}, oldest first`}>
               {days.map((d, i) => {
                 const h = top ? (d.count / top) * 100 : 0;
                 return (

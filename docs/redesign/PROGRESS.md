@@ -35,8 +35,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8a Admin frame, sign-in, dashboard, orders | redesign-08a-admin | #33 | merged |
 | 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
-| 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | in review |
-| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | to do |
+| 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
+| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | in review |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
@@ -578,6 +578,25 @@ Not carried over (Davy to confirm):
 - Banners for one market ("Christmas at Kamwala"): pages don't know the viewer's market yet, so market banners wouldn't show.
 - Drag to reorder categories: up and down arrows instead (they work by keyboard too).
 - "Categories with no products hide by themselves": not checked; a category is shown until it's switched off.
+
+### 8e Analytics, content pages, team, audit log, settings
+No migration. This finishes Phase 8.
+
+- [x] Analytics `/admin/analytics` (new): 7, 14 or 90 days; orders and order value against the period before, how many finished orders were collected, how many cancelled for no reply; orders per day (per week for 90 days) with a table; from looking to collecting (signed-in people who looked at a product, then those of them who ordered and collected, so each step can only narrow); every market with orders. The old analytics (online users, revenue trends, top shops, popular products) is kept at `/admin/analytics/more`
+- [x] Content pages `/admin/content` (new): Returns, Terms and Privacy. Each starts from the app's draft with the gaps in [brackets]; edit the title, In short and the page ("## 2. Heading" sections), preview it, Save draft, or Publish version N with a note for the history. Publishing is refused while any [Text coming from Pakalale …] line is left. A published version replaces the draft in the app within 5 minutes; published versions are never changed, the next edit is a new version
+- [x] Team and roles `/admin/team` (new): everyone on the team with their role (changeable by Super Administrators) and last active; Add someone; what each role can do, read straight from the app's permission list
+- [x] Audit log `/admin/logs` (new look): Everything, Papers and phone numbers, Decisions, Settings; search; each action in words; Export to CSV. Nothing in the app edits or deletes it
+- [x] Settings `/admin/settings` (new): the support number (Super Administrators), which now shows as Call us on Help and Contact us once set (correction 5: you can enter it yourself); the 1-hour reply time (fixed, correction 1); payment at pickup; the free-launch rule with how many shops are open against the target; a link to Revenue for fees; how to turn maintenance on
+- [x] Tested on the shared database: analytics for 14 and 90 days (weeks add up to the orders), every audit filter, the team and role table, content drafts saved, replaced in place, refused with gaps or without a note, published (the public page reads it), a new draft after publishing, then removed; a support number saved, refused when wrong, and put back to none
+
+Not carried over (Davy to confirm):
+- 2-step codes for the team, as decided ("everyone signs in with a 2-step code" isn't claimed).
+- The design's roles (Owner, Admin, Support, Moderator): today's four roles, as decided.
+- Help articles in the content editor: they're written in the app for now.
+- Bold, lists and links buttons in the editor: plain text with "## " headings, which is what the policy pages show.
+- Settings with nothing behind them: changing the reply time, how long shops hold a ready order, Pay online, Delivery with Yango, SMS sender name. Maintenance mode is an environment switch, not a button here.
+- "Kept for 2 years": no clean-up rule exists; nothing is deleted.
+- Added to cart in the funnel: carts aren't stored on the server.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

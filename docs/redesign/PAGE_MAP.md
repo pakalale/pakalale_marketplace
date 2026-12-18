@@ -215,11 +215,11 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Categories-desktop` | Categories manager (the one list) | desktop | `/admin/categories` | Built in 8d. |
 | `Deals-desktop` | Deals and banners | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |
 | `Broadcast-desktop` | Broadcasts (push and SMS) | desktop | `/admin/broadcasts` | Built in 8d; push now, no SMS or scheduling. |
-| `Analytics-admin-desktop` | Platform analytics | desktop | `/admin/revenue`, `/admin/opportunities` |  |
-| `Content-desktop` | Content pages editor | desktop | new | Content pages stored in the DB (backend). |
-| `Team-desktop` | Team and roles | desktop | partly: `AdminSubRole` + `lib/adminPermissions.ts` | Design roles Owner/Admin/Support/Moderator vs today super/finance/verification/support (question). |
-| `Audit-desktop` | Audit log | desktop | `/admin/logs` (`AdminLog`) | Must be append-only. |
-| `Settings-admin-desktop` | Platform settings | desktop | partly: `api/admin/rental-config` (`PlatformConfig`), no page |  |
+| `Analytics-admin-desktop` | Platform analytics | desktop | `/admin/analytics` | Built in 8e (old at /more). |
+| `Content-desktop` | Content pages editor | desktop | `/admin/content` | Built in 8e (policies). |
+| `Team-desktop` | Team and roles | desktop | `/admin/team` | Built in 8e; today's roles. |
+| `Audit-desktop` | Audit log | desktop | `/admin/logs` | Built in 8e. |
+| `Settings-admin-desktop` | Platform settings | desktop | `/admin/settings` | Built in 8e; support number editable. |
 
 ## Pages in the app with no design
 

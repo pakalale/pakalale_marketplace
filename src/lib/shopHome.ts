@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { expireUnconfirmed } from "@/lib/orderFlow";
 import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/openingHours";
 import { hasSentDocuments } from "@/lib/shopVerification";
 
@@ -119,6 +120,9 @@ function namesLine(names: string[], total: number) {
 }
 
 async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Promise<NeedItem[]> {
+  // Cancel overdue orders first, so the card never asks the shop to answer
+  // an order that has already timed out.
+  await expireUnconfirmed({ shopId: shop.id }).catch((error) => console.error("No-reply cancel failed:", error));
   const weekAgo = new Date(Date.now() - 7 * DAY);
   const [newOrders, unread, soldOut, looking] = await Promise.all([
     prisma.order.findMany({

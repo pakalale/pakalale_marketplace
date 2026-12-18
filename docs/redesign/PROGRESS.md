@@ -36,8 +36,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
-| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | in review |
-| 9 Fixes outside the design | one branch per fix | | to do |
+| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
+| 9 Fixes outside the design | one branch per fix (list: redesign-09-fix-list) | | list ready, waiting for Davy |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -597,6 +597,51 @@ Not carried over (Davy to confirm):
 - Settings with nothing behind them: changing the reply time, how long shops hold a ready order, Pay online, Delivery with Yango, SMS sender name. Maintenance mode is an environment switch, not a button here.
 - "Kept for 2 years": no clean-up rule exists; nothing is deleted.
 - Added to cart in the funnel: carts aren't stored on the server.
+
+## Phase 9: Fixes outside the design
+The list below comes from spec §11, `BACKEND_TODO.md`, the "Not carried over" notes and what turned up while building. Most of §11 was fixed along the way when a page needed it (stock in one place, shop location, Browse the store, one category list, promises on the home page, order IDs, split orders, stock and price check, pickup code, chat links, Looking-for, walk-in sales, masked phones, trending, Capital K0, dashboard labels, saved-item alerts, error codes, policy and Help pages). Those are left out.
+
+Needs: **FE** front end only · **BE** backend (API or job) · **DB** schema change · **Davy** your decision or content. Every DB item and anything that deletes data, or touches payments or sign-in, waits for your yes.
+
+### High
+| # | Fix | Needs | Notes |
+|---|---|---|---|
+| H1 | Cancel unanswered orders on a timer, not only when someone opens their orders | BE (Vercel Cron, production only), Davy | Today an order is cancelled after 1 hour only when the buyer or shop next looks. The countdown (5c) and the admin "no reply" card (8a) exist. 6 older test orders have no reply deadline and never cancel: cancel them or leave them for the Phase 10 clean-up. |
+| H2 | Phone-first sign-up and sign-in with SMS codes, lockout after 5 tries (B22) | DB, BE, sign-in, Davy (SMS provider) | Held by your decision: email now, phone later, no lockout. Stays parked until you pick an SMS provider. |
+| H3 | Admin 2-step code (B29) | DB (columns ready), BE, sign-in, Davy | You said "not now" in Phase 8. Roles and the audit log are done. |
+| H4 | Real policies and the support number | Davy (content, legal check) | The pages and the admin editor are ready; Returns, Terms, Privacy and Rules for shops still carry "[Text coming from Pakalale" markers, and nothing is published until you replace them. |
+| H5 | Can a buyer account open a shop? | Davy, then BE + FE | Open since 6a. Today a signed-in buyer is told selling needs a separate seller account. |
+
+### Medium
+| # | Fix | Needs | Notes |
+|---|---|---|---|
+| M1 | Numbers that don't agree (§11): check each pair the spec names | FE/BE | Several now come from one query (shop home, orders, analytics); go through the list on the preview and fix what still differs. |
+| M2 | Cancel wording: cancel only before the buyer sets off; messages for cash, not couriers or escrow | FE/BE, check | The buyer pages were redone in 3b; this is a check, then a fix where needed. |
+| M3 | Raw system names on screen ("soweto-market", "— (0)", "0 views") | FE | Sweep the pages the redesign didn't touch (old admin pages, chat, notifications). |
+| M4 | Verification papers deleted 90 days after a decision (B34) | BE (job), deletes data, Davy | New papers are private already (5f). |
+| M5 | Delete account with 30 days to undo (B24) | DB (tables ready), BE, user data, Davy | You said not in 6c. |
+| M6 | Devices list and a code on new devices (B23) | DB, BE, sign-in, Davy (needs SMS) | "Sign out everywhere else" is there today. |
+| M7 | Automatic moderation flags (B31) | DB (tables ready), BE, Davy | You said "not now" in 8c. |
+| M8 | Offline: keep the last orders and pickup codes on the phone (B37) | FE (service worker), Davy | Left out on purpose in 7c: a shared phone mustn't show the last person's data. Pickup codes alone could be kept per signed-in user. |
+| M9 | Delivery step at checkout (B43) | BE + FE, payments, Davy | Needed only before delivery is switched on; it shows "Coming soon" now. |
+| M10 | Test and filler content | deletes data, Davy | Clean-up is Phase 10. The old auto post text ("NEW ARRIVAL! … message to order!") lives only in an unused component (see L2). |
+
+### Low
+| # | Fix | Needs | Notes |
+|---|---|---|---|
+| L1 | Text under 12px (§11) | FE | About 280 uses in 41 files, nearly all in old pages and components the redesign replaced or didn't reach (old admin pages, shop chat and notifications, old landing pieces). |
+| L2 | Remove unused old components (`Feed`, `FeedPost`, `Header`, `BottomNav`, `SearchOverlay`, `TrendingShopsSection`, `VisitorPanel`, `MissedOpportunitiesCard` and others nothing imports) | FE | Shrinks L1 and L3 and the lint list. Nothing a person can reach is removed. |
+| L3 | The 26 old lint errors, plus the warning on the old revenue page | FE | Many go with L2. |
+| L4 | Photos as WebP in 2 sizes, lazy below the first screen | FE (Cloudinary URL options) | Cloudinary photos are served at upload size today. `public/logo.png` (1.4 MB) looks unused. |
+| L5 | Logo as SVG plus a one-colour version | Davy (artwork) | |
+| L6 | Shop reply time ("Replies in about 1 hour", B41) | BE | Worked out from chat reply times. |
+| L7 | Hide categories with no products | BE | Today a category shows until an admin switches it off. |
+| L8 | Missing alt text sweep | FE | The new pages set alt; check the old ones left. |
+| L9 | Broadcast scheduling and market banners | BE (job), Davy | Need a timer and the viewer's market. |
+| L10 | Save data and text size settings | FE | No effect to switch yet (6c). |
+| L11 | Correct CLAUDE.md (no AuthShell, no `rateLimit.ts`, session restore needs a saved login) | docs | Asked in 6a. |
+
+Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

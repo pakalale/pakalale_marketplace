@@ -642,7 +642,12 @@ Needs: **FE** front end only · **BE** backend (API or job) · **DB** schema cha
 | L11 | Correct CLAUDE.md (no AuthShell, no `rateLimit.ts`, session restore needs a saved login) | docs | Asked in 6a. |
 
 ### 9a Order timer (H1)
-`/api/cron/expire-orders` cancels orders nobody confirmed within the hour, every 5 minutes, through Vercel Cron (`vercel.json`). It needs **`CRON_SECRET`** set in Vercel's project settings (any long random string; Vercel sends it to the route). Without it the route refuses every call and orders still cancel the moment the buyer, shop or an admin opens their orders, as before. Cron runs on production only. The shop home now cancels overdue orders before showing its "new orders" card. The 6 older orders without a deadline are left as they are (Davy, 18 Dec); Phase 10 cleans them.
+`/api/cron/expire-orders` cancels orders nobody confirmed within the hour. Vercel's Hobby plan allows its own cron once a day only (a 5-minute schedule failed the deployment), so:
+- `.github/workflows/expire-orders.yml` calls the route every 5 minutes (GitHub runs schedules from `main` only, so it starts after the release; GitHub can run them a few minutes late).
+- `vercel.json` keeps a daily run at 03:00 UTC as a backstop.
+- Both need the same **`CRON_SECRET`**: in Vercel's project settings and as a GitHub repository secret. Without it the route refuses every call and the workflow skips.
+
+Orders still cancel the moment the buyer, shop or an admin opens their orders, as before, so previews and local runs stay right. The shop home now cancels overdue orders before showing its "new orders" card. The 6 older orders without a deadline are left as they are (Davy, 18 Dec); Phase 10 cleans them.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

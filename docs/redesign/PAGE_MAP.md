@@ -34,9 +34,9 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Category-desktop` | Category | desktop | `/?category=` |  |
 | `Deals-phone` | Deals | phone | new | No deals model. Products have `originalPrice`/`discount`; promo posts have no end date. Live admin banner on top (correction 3). |
 | `Deals-empty-phone` | Deals · none running | phone | new |  |
-| `Deals-desktop` | Deals | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |
+| `Deals-desktop` | Deals | desktop | `/admin/deals` | Built in 8d; dates fit (correction 4). |
 | `Markets-phone` | Markets | phone | `/customer/locations` | Rename Locations → Markets. Public route needed for logged-out visitors. |
-| `Markets-desktop` | Markets | desktop | `/admin/locations` |  |
+| `Markets-desktop` | Markets | desktop | `/admin/locations` | Built in 8d (old page at /structure). |
 | `Market-phone` | Market page | phone | `/customer/locations/[locationId]` | Show display names, never slugs. |
 | `Market-desktop` | Market page | desktop | `/customer/locations/[locationId]` |  |
 | `Storefront-phone` | Shop storefront | phone | `/customer/profile/[userId]`, `/shop/profile/[userId]`; owner view `/shop/virtual-shop` | Shop page is keyed by owner user id today. A public `/s/<shop>` style route would need a redirect from the old ones. |
@@ -212,9 +212,9 @@ Totals: 170 screens, 110 with a page today, 60 new. "Have a page today" includes
 | `Orders-admin-desktop` | Orders (all shops) | desktop | `/admin/orders` | Built in 8a (30-minute queue). |
 | `Dispute-desktop` | Dispute · decide a case | desktop | not built | Davy: no disputes yet. |
 | `Markets-desktop` | Markets manager | desktop | `/admin/locations` |  |
-| `Categories-desktop` | Categories manager (the one list) | desktop | new | Category table (backend). |
+| `Categories-desktop` | Categories manager (the one list) | desktop | `/admin/categories` | Built in 8d. |
 | `Deals-desktop` | Deals and banners | desktop | new | Deals and banners (backend). Fields must fit (correction 4). |
-| `Broadcast-desktop` | Broadcasts (push and SMS) | desktop | new (`/admin/notifications` is an alert inbox, not broadcasts) | Push exists; SMS needs a provider. |
+| `Broadcast-desktop` | Broadcasts (push and SMS) | desktop | `/admin/broadcasts` | Built in 8d; push now, no SMS or scheduling. |
 | `Analytics-admin-desktop` | Platform analytics | desktop | `/admin/revenue`, `/admin/opportunities` |  |
 | `Content-desktop` | Content pages editor | desktop | new | Content pages stored in the DB (backend). |
 | `Team-desktop` | Team and roles | desktop | partly: `AdminSubRole` + `lib/adminPermissions.ts` | Design roles Owner/Admin/Support/Moderator vs today super/finance/verification/support (question). |

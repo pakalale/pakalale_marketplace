@@ -5,8 +5,8 @@ import { getCached, setCache } from "@/lib/cache";
 /**
  * The admin's live banner for a page (correction 3: top of Deals and of the
  * home feed). A banner is live while published and between its start and end.
- * Banners aimed at categories or markets show only there; one with no targets
- * shows everywhere. The one ending soonest wins.
+ * Home and Deals show any live banner; a category's page shows banners for
+ * every category or for that one. The one ending soonest wins.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +27,9 @@ export async function GET(request: NextRequest) {
         locationIds: { isEmpty: true },
         startsAt: { lte: now },
         endsAt: { gt: now },
-        OR: [{ categoryIds: { isEmpty: true } }, ...(categoryId ? [{ categoryIds: { has: categoryId } }] : [])],
+        // Home and Deals name no category and show any live banner; a category's
+        // page shows banners for everything or for that category.
+        ...(categoryId ? { OR: [{ categoryIds: { isEmpty: true } }, { categoryIds: { has: categoryId } }] } : {}),
       },
       orderBy: { endsAt: "asc" },
       select: { id: true, title: true, subtitle: true, endsAt: true },

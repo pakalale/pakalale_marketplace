@@ -151,7 +151,6 @@ export default function AdminRevenuePage() {
   const [rentalForm, setRentalForm] = useState<RentalConfigForm | null>(null);
   const [rentalOpen, setRentalOpen] = useState(false);
   const [savingRentalConfig, setSavingRentalConfig] = useState(false);
-  const [reloadTick, setReloadTick] = useState(0);
 
   const updateRentalForm = (patch: Partial<RentalConfigForm>) => {
     setRentalForm((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -185,7 +184,7 @@ export default function AdminRevenuePage() {
     return () => {
       active = false;
     };
-  }, [buildParams, reloadTick]);
+  }, [buildParams]);
 
   useEffect(() => {
     let active = true;

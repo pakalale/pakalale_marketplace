@@ -37,7 +37,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
-| 9 Fixes outside the design | one branch per fix (list: redesign-09-fix-list) | #38 | list ready, waiting for Davy |
+| 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40) | #38–#40 | list ready, waiting for Davy |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -648,6 +648,13 @@ Needs: **FE** front end only · **BE** backend (API or job) · **DB** schema cha
 - Both need the same **`CRON_SECRET`**: in Vercel's project settings and as a GitHub repository secret. Without it the route refuses every call and the workflow skips.
 
 Orders still cancel the moment the buyer, shop or an admin opens their orders, as before, so previews and local runs stay right. The shop home now cancels overdue orders before showing its "new orders" card. The 6 older orders without a deadline are left as they are (Davy, 18 Dec); Phase 10 cleans them.
+
+### 9b Unused code and lint (L2, L3)
+- 38 files nothing imported are removed: the old storefront (`Storefront`, `StoreHeader`, `Hero`, cart and wishlist sheets, `ProductCard`), the old feed (`Feed`, `FeedPost`, which held the "NEW ARRIVAL!" text), `Header`, `BottomNav`, the search overlay, visitor panels, the old pickup and delivery maps, `lib/storeCategories.ts`, `lib/cart.ts` and others. No page or route used them, so nothing a person can reach changes. The shadcn primitives and `lib/escrow.ts` (payments) stay.
+- Unused helpers in `hooks/useApi.ts` are removed. Its fetch hook now shows a new address's cached answer while rendering and sets state only when the answer arrives, so a chat no longer shows the last chat's messages for a moment.
+- `npm run lint` is clean: 0 errors, 0 warnings (was 26 errors).
+- Checked on a local build as a shop owner: Messages, opening and switching chats, Notifications, shop home; no console errors.
+- Found for M1: the old shop Notifications page says "Messages 0" while the sidebar shows 6 unread.
 
 Not on the list: Install and notification prompts already show once and remember the answer; Capital K0 is gone with the 5e sales book; "Top products" is the heading on the 5d analytics page.
 

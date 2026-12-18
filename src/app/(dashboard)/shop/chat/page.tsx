@@ -120,7 +120,7 @@ export default function ShopChatPage() {
     refetch: refetchMessages,
     setData: setMessagesData,
   } = useChatMessages(activeChat?.id || null);
-  const messages: MessageData[] = messagesData?.messages || [];
+  const messages: MessageData[] = useMemo(() => messagesData?.messages || [], [messagesData]);
 
   const allMessages = useMemo(() => {
     const serverIds = new Set(messages.map((m) => m.id));
@@ -128,12 +128,13 @@ export default function ShopChatPage() {
     return [...messages, ...stillPending];
   }, [messages, pendingMessages]);
 
+  const myId = user?.id;
   const unreadDividerIndex = useMemo(() => {
-    if (!user?.id || allMessages.length === 0) return -1;
+    if (!myId || allMessages.length === 0) return -1;
     return allMessages.findIndex(
-      (m) => !m.isRead && m.senderId !== user.id
+      (m) => !m.isRead && m.senderId !== myId
     );
-  }, [allMessages, user?.id]);
+  }, [allMessages, myId]);
 
   const hasUnread = unreadDividerIndex >= 0;
 

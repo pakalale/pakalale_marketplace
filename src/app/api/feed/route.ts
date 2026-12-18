@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FeedEventType, PostType, Prisma } from "@prisma/client";
+import { PostType, Prisma } from "@prisma/client";
 import { closeLookingForPost } from "@/lib/lookingFor";
 import { stopPostPromotion } from "@/lib/shopPosts";
 import { prisma } from "@/lib/prisma";

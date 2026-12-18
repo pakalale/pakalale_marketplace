@@ -19,12 +19,13 @@ function createPrismaClient() {
 
   // Wrap $transaction to add a default timeout (30s) because the pooled
   // connection has higher latency than a local database and 5s is too short.
-  const originalTransaction = client.$transaction.bind(client);
-  client.$transaction = ((fn: any, options?: any) => {
+  // $transaction is overloaded (array or callback), so call through one loose signature.
+  const run = client.$transaction.bind(client) as (fn: unknown, options?: object) => Promise<unknown>;
+  client.$transaction = ((fn: unknown, options?: object) => {
     if (Array.isArray(fn)) {
-      return originalTransaction(fn, options);
+      return run(fn, options);
     }
-    return originalTransaction(fn, { maxWait: 10000, timeout: 30000, ...options });
+    return run(fn, { maxWait: 10000, timeout: 30000, ...options });
   }) as typeof client.$transaction;
 
   return client;

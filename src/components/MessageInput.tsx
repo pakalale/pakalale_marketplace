@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Image as ImageIcon, Paperclip, Mic, X, Camera, FileText, Square, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface MessageInputProps {
   onSendMessage: (content: string, type?: "text" | "image" | "file" | "voice") => void;
@@ -208,7 +207,7 @@ export default function MessageInput({
         alert("Could not access microphone. Please check your browser settings and try again.");
       }
     }
-  }, [onSendMessage]);
+  }, [onSendMessage, onPendingVoice]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {

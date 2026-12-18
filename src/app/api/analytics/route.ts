@@ -93,7 +93,6 @@ export async function GET(request: NextRequest) {
     const sales = completed.map((order) => ({ order, soldAt: order.saleRecordedAt || order.createdAt }));
     const todaySales = sales.filter(({ soldAt }) => calendarDayInLusaka(soldAt) === todayKey);
     const weekSales = sales.filter(({ soldAt }) => soldAt >= weekAgo);
-    const firstOfSixMonths = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const salesTrend = Array.from({ length: 6 }, (_, index) => {
       const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
       const matching = sales.filter(({ soldAt }) => soldAt.getFullYear() === date.getFullYear() && soldAt.getMonth() === date.getMonth());

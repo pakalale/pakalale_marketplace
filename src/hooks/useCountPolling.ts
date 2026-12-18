@@ -14,37 +14,37 @@ export function useCountPolling(userId?: string, { newOrders = false }: { newOrd
   const setActiveOrderCount = useOrderStore((s) => s.setActiveOrderCount);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const fetchCounts = async () => {
-    if (!userId) return;
-    try {
-      const [notifRes, chatRes, ordersRes] = await Promise.all([
-        fetch(`/api/notifications?userId=${userId}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        fetch(`/api/chat?userId=${userId}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        fetch(`/api/orders?countOnly=true${newOrders ? "&new=true" : ""}`, { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ]);
-
-      if (notifRes?.unreadCount !== undefined) {
-        setUnreadCount(notifRes.unreadCount);
-      }
-
-      if (chatRes?.totalUnread !== undefined) {
-        setChatUnread(chatRes.totalUnread);
-      }
-      if (ordersRes?.count !== undefined) {
-        setActiveOrderCount(ordersRes.count);
-      }
-    } catch {
-      // Silently fail — will retry on next interval
-    }
-  };
-
   useEffect(() => {
+    const fetchCounts = async () => {
+      if (!userId) return;
+      try {
+        const [notifRes, chatRes, ordersRes] = await Promise.all([
+          fetch(`/api/notifications?userId=${userId}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetch(`/api/chat?userId=${userId}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetch(`/api/orders?countOnly=true${newOrders ? "&new=true" : ""}`, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ]);
+
+        if (notifRes?.unreadCount !== undefined) {
+          setUnreadCount(notifRes.unreadCount);
+        }
+
+        if (chatRes?.totalUnread !== undefined) {
+          setChatUnread(chatRes.totalUnread);
+        }
+        if (ordersRes?.count !== undefined) {
+          setActiveOrderCount(ordersRes.count);
+        }
+      } catch {
+        // Silently fail — will retry on next interval
+      }
+    };
+
     if (!userId) return;
 
     // Initial fetch

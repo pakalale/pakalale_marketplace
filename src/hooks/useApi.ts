@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 // ── Client-side cache with stale-while-revalidate ──
 const clientCache = new Map<string, { data: unknown; timestamp: number }>();
@@ -28,7 +28,7 @@ function setCachedData(key: string, data: unknown): void {
 }
 
 /** Drop cached responses whose URL starts with `prefix` (client-side only). */
-export function invalidateClientCache(prefix?: string): void {
+function invalidateClientCache(prefix?: string): void {
   for (const key of clientCache.keys()) {
     if (!prefix || key.startsWith(prefix)) clientCache.delete(key);
   }
@@ -42,7 +42,6 @@ function isStale(key: string): boolean {
 
 // Deduplicate in-flight requests across all component instances
 const inflight = new Map<string, Promise<unknown>>();
-const inflightResolvers = new Map<string, { resolve: (v: unknown) => void; reject: (e: unknown) => void }[]>();
 
 async function fetchWithDedupe<T>(url: string): Promise<T> {
   // If already in-flight, wait for the same request
@@ -65,7 +64,8 @@ async function fetchWithDedupe<T>(url: string): Promise<T> {
 }
 
 // ── Generic fetch hook with SWR ──
-function useFetch<T>(url: string | null, deps: unknown[] = []) {
+// Every caller's inputs are part of the URL, so the URL alone decides when to refetch.
+function useFetch<T>(url: string | null) {
   const [data, setData] = useState<T | null>(() => {
     if (!url) return null;
     return getCachedData<T>(url);
@@ -77,6 +77,18 @@ function useFetch<T>(url: string | null, deps: unknown[] = []) {
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const urlRef = useRef(url);
+
+  // A new URL shows its cached answer (or loading) straight away. Done while
+  // rendering, so the last URL's data never shows for a frame and the effect
+  // below only has to fetch.
+  const [shownUrl, setShownUrl] = useState(url);
+  if (shownUrl !== url) {
+    setShownUrl(url);
+    const cached = url ? getCachedData<T>(url) : null;
+    setData(cached);
+    setLoading(Boolean(url) && !cached);
+    setError(null);
+  }
 
   useEffect(() => {
     mountedRef.current = true;
@@ -91,41 +103,30 @@ function useFetch<T>(url: string | null, deps: unknown[] = []) {
   }, [url]);
 
   const fetchData = useCallback(
-    async (forceRefresh = false) => {
-      if (!url) {
-        setLoading(false);
-        return;
-      }
+    (forceRefresh = false): Promise<void> => {
+      if (!url) return Promise.resolve();
+      // Fresh cached data is already on screen; only refetch when it's stale.
+      if (!forceRefresh && getCachedData<T>(url) && !isStale(url)) return Promise.resolve();
 
-      // Check cache first
-      const cached = getCachedData<T>(url);
-
-      if (cached && !forceRefresh) {
-        setData(cached);
-        setLoading(false);
-
-        // Only refetch if data is stale
-        if (!isStale(url)) return;
-      } else if (!cached) {
-        setLoading(true);
-      }
-
-      try {
-        setError(null);
-        const json = await fetchWithDedupe<T>(url);
-
-        if (!mountedRef.current || urlRef.current !== url) return;
-        setData(json);
-        setCachedData(url, json);
-      } catch (e) {
-        if (!mountedRef.current || urlRef.current !== url) return;
-        setError(e instanceof Error ? e.message : "Unknown error");
-      } finally {
-        if (mountedRef.current) setLoading(false);
-      }
+      // State changes only once the answer is in, and only if this URL is
+      // still the one on screen.
+      const current = () => mountedRef.current && urlRef.current === url;
+      return fetchWithDedupe<T>(url).then(
+        (json) => {
+          setCachedData(url, json);
+          if (!current()) return;
+          setData(json);
+          setError(null);
+          setLoading(false);
+        },
+        (e: unknown) => {
+          if (!current()) return;
+          setError(e instanceof Error ? e.message : "Unknown error");
+          setLoading(false);
+        },
+      );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [url, ...deps]
+    [url]
   );
 
   useEffect(() => {
@@ -150,60 +151,6 @@ function useFetch<T>(url: string | null, deps: unknown[] = []) {
 }
 
 // ── Products ──
-export function useProducts(params?: {
-  shopId?: string;
-  search?: string;
-  category?: string | string[];
-  available?: boolean;
-  hasImage?: boolean;
-  hasMedia?: boolean;
-  onSale?: boolean;
-  locationId?: string;
-  sort?: string;
-  order?: "asc" | "desc";
-  page?: number;
-  limit?: number;
-}) {
-  const searchParams = new URLSearchParams();
-  if (params?.shopId) searchParams.set("shopId", params.shopId);
-  if (params?.search) searchParams.set("search", params.search);
-  [params?.category ?? []].flat().forEach((category) => {
-    if (category && category !== "all") searchParams.append("category", category);
-  });
-  if (params?.available) searchParams.set("available", "true");
-  if (params?.hasImage) searchParams.set("hasImage", "true");
-  if (params?.hasMedia) searchParams.set("hasMedia", "true");
-  if (params?.onSale) searchParams.set("onSale", "true");
-  if (params?.locationId && params.locationId !== "all") searchParams.set("locationId", params.locationId);
-  if (params?.sort) searchParams.set("sort", params.sort);
-  if (params?.order) searchParams.set("order", params.order);
-  if (params?.page) searchParams.set("page", String(params.page));
-  if (params?.limit) searchParams.set("limit", String(params.limit));
-
-  const qs = searchParams.toString();
-  const url = `/api/products${qs ? `?${qs}` : ""}`;
-
-  return useFetch<{
-    products: ProductData[];
-    total: number;
-    page?: number;
-    totalPages: number;
-    categories?: string[];
-  }>(url, [
-    params?.shopId,
-    params?.search,
-    params?.available,
-    params?.hasImage,
-    params?.hasMedia,
-    params?.onSale,
-    params?.locationId,
-    params?.sort,
-    params?.order,
-    params?.page,
-    params?.limit,
-  ]);
-}
-
 export interface ProductData {
   id: string;
   name: string;
@@ -228,55 +175,7 @@ export interface ProductData {
   updatedAt: string;
 }
 
-export async function updateProduct(id: string, data: Record<string, unknown>) {
-  const res = await fetch("/api/products", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, ...data }),
-  });
-  return res.json();
-}
-
-export async function deleteProduct(id: string) {
-  const res = await fetch(`/api/products?id=${id}`, { method: "DELETE" });
-  return res.json();
-}
-
-export async function createProduct(data: Record<string, unknown>) {
-  const res = await fetch("/api/products", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  return res.json();
-}
-
 // ── Shops ──
-export function useShops(params?: { locationId?: string; ownerId?: string; search?: string; trending?: boolean }) {
-  const searchParams = new URLSearchParams();
-  if (params?.locationId) searchParams.set("locationId", params.locationId);
-  if (params?.ownerId) searchParams.set("ownerId", params.ownerId);
-  if (params?.search) searchParams.set("search", params.search);
-  if (params?.trending) searchParams.set("trending", "true");
-
-  const qs = searchParams.toString();
-  const url = `/api/shops${qs ? `?${qs}` : ""}`;
-
-  return useFetch<{ shops: ShopData[] }>(url, [params?.locationId, params?.ownerId, params?.search, params?.trending]);
-}
-
-export function useShop(id: string | null) {
-  const [ownerViewKey] = useState(() => Math.random().toString(36).slice(2));
-  const url = id ? `/api/shops?id=${id}&ownerView=${ownerViewKey}` : null;
-
-  const { data, loading, error, refetch } = useFetch<{ shop: ShopData }>(
-    url,
-    [id, ownerViewKey]
-  );
-
-  return { data, loading, error, refetch };
-}
-
 export interface ShopVisitorData {
   id: string;
   visitor: { id: string; firstName: string; lastName: string; avatar?: string };
@@ -289,7 +188,7 @@ export function useShopVisitors(ownerId: string | null) {
   // new URL each render and triggering an infinite fetch loop that froze the app.
   const url = ownerId ? "/api/shops/views" : null;
 
-  return useFetch<{ views: ShopVisitorData[] }>(url, [ownerId]);
+  return useFetch<{ views: ShopVisitorData[] }>(url);
 }
 
 export interface ShopData {
@@ -330,31 +229,7 @@ export interface ShopData {
   verifiedAt?: string;
 }
 
-export async function updateShop(id: string, data: Record<string, unknown>) {
-  const res = await fetch("/api/shops", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, ...data }),
-  });
-  const result = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(result?.error || "Could not update the shop");
-  invalidateClientCache("/api/shops");
-  return result;
-}
-
 // ── Orders ──
-export function useOrders(params?: { shopId?: string; customerId?: string; status?: string }) {
-  const searchParams = new URLSearchParams();
-  if (params?.shopId) searchParams.set("shopId", params.shopId);
-  if (params?.customerId) searchParams.set("customerId", params.customerId);
-  if (params?.status && params.status !== "all") searchParams.set("status", params.status);
-
-  const qs = searchParams.toString();
-  const url = `/api/orders${qs ? `?${qs}` : ""}`;
-
-  return useFetch<{ orders: OrderData[] }>(url, [params?.shopId, params?.customerId, params?.status]);
-}
-
 export interface OrderData {
   id: string;
   customerId: string | { id: string; firstName: string; lastName: string };
@@ -379,210 +254,7 @@ export interface OrderData {
   updatedAt: string;
 }
 
-export async function updateOrder(id: string, data: Record<string, unknown>) {
-  const res = await fetch("/api/orders", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, ...data }),
-  });
-  return res.json();
-}
-
 // ── Feed ──
-export function useFeed(params?: { filter?: string; locationId?: string; authorId?: string }) {
-  const searchParams = new URLSearchParams();
-  if (params?.filter && params.filter !== "all") searchParams.set("filter", params.filter);
-  if (params?.locationId) searchParams.set("locationId", params.locationId);
-  if (params?.authorId) searchParams.set("authorId", params.authorId);
-
-  const qs = searchParams.toString();
-  const url = `/api/feed${qs ? `?${qs}` : ""}`;
-
-  return useFetch<{ posts: FeedPostData[]; total: number }>(url, [params?.filter, params?.locationId, params?.authorId]);
-}
-
-export function useShopPosts(ownerId: string | null) {
-  const url = ownerId
-    ? `/api/feed?authorId=${encodeURIComponent(ownerId)}&mode=chronological&limit=50`
-    : null;
-
-  return useFetch<{ posts: FeedPostData[]; total: number }>(url, [ownerId]);
-}
-
-// ── Infinite Feed (Facebook-style cursor pagination) ──
-export function useInfiniteFeed(params?: {
-  filter?: string;
-  locationId?: string;
-  authorId?: string;
-  mode?: "ranked" | "chronological";
-  /** Viewer id so the feed can show which posts they already liked. */
-  userId?: string;
-}) {
-  const [posts, setPosts] = useState<FeedPostData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const cursorRef = useRef<string | null>(null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
-
-  // Build base query params
-  const buildUrl = useCallback((cursor?: string | null) => {
-    const sp = new URLSearchParams();
-    if (params?.filter && params.filter !== "all") sp.set("filter", params.filter);
-    if (params?.locationId) sp.set("locationId", params.locationId);
-    if (params?.authorId) sp.set("authorId", params.authorId);
-    if (params?.userId) sp.set("userId", params.userId);
-    sp.set("mode", params?.mode || "ranked");
-    sp.set("limit", "20");
-    if (cursor) sp.set("cursor", cursor);
-    return `/api/feed?${sp.toString()}`;
-  }, [params?.filter, params?.locationId, params?.authorId, params?.mode, params?.userId]);
-
-  // Initial load
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setPosts([]);
-    cursorRef.current = null;
-    setHasMore(true);
-    setError(null);
-
-    fetch(buildUrl(null))
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled || !mountedRef.current) return;
-        setPosts(data.posts || []);
-        cursorRef.current = data.cursor;
-        setHasMore(data.hasMore);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled || !mountedRef.current) return;
-        setError(err.message);
-        setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [buildUrl]);
-
-  // Load more (called by IntersectionObserver)
-  const loadMore = useCallback(() => {
-    if (loadingMore || !hasMore || !cursorRef.current) return;
-    setLoadingMore(true);
-
-    fetch(buildUrl(cursorRef.current))
-      .then((r) => r.json())
-      .then((data) => {
-        if (!mountedRef.current) return;
-        setPosts((prev) => [...prev, ...(data.posts || [])]);
-        cursorRef.current = data.cursor;
-        setHasMore(data.hasMore);
-        setLoadingMore(false);
-      })
-      .catch((err) => {
-        if (!mountedRef.current) return;
-        setError(err.message);
-        setLoadingMore(false);
-      });
-  }, [loadingMore, hasMore, buildUrl]);
-
-  // Refresh from top
-  const refresh = useCallback(() => {
-    setLoading(true);
-    cursorRef.current = null;
-    setHasMore(true);
-    setError(null);
-
-    fetch(buildUrl(null))
-      .then((r) => r.json())
-      .then((data) => {
-        if (!mountedRef.current) return;
-        setPosts(data.posts || []);
-        cursorRef.current = data.cursor;
-        setHasMore(data.hasMore);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!mountedRef.current) return;
-        setError(err.message);
-        setLoading(false);
-      });
-  }, [buildUrl]);
-
-  // Optimistic like
-  const toggleLike = useCallback((postId: string, userId: string) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        const likedBy = p.likedBy || [];
-        const isLiked = likedBy.includes(userId);
-        return {
-          ...p,
-          likes: isLiked ? p.likes - 1 : p.likes + 1,
-          likedBy: isLiked ? likedBy.filter((id) => id !== userId) : [...likedBy, userId],
-        };
-      })
-    );
-    fetch("/api/feed", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: postId, action: "like", userId }),
-    }).catch(() => {});
-  }, []);
-
-  // Optimistic comment
-  const addComment = useCallback((postId: string, userId: string, authorName: string, content: string) => {
-    const newComment = { authorId: userId, authorName, content, createdAt: new Date().toISOString() };
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        return { ...p, comments: [newComment, ...p.comments], commentsCount: p.commentsCount + 1 };
-      })
-    );
-    fetch("/api/feed", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: postId, action: "comment", userId, comment: { authorName, content } }),
-    }).catch(() => {});
-  }, []);
-
-  // Add new post to top (optimistic)
-  const prependPost = useCallback((post: FeedPostData) => {
-    setPosts((prev) => [post, ...prev]);
-  }, []);
-
-  const updatePost = useCallback((postId: string, patch: Partial<FeedPostData>) => {
-    setPosts((prev) =>
-      prev.map((p) => (p.id === postId ? { ...p, ...patch } : p))
-    );
-  }, []);
-
-  const removePost = useCallback((postId: string) => {
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-  }, []);
-
-  return {
-    posts,
-    loading,
-    loadingMore,
-    hasMore,
-    error,
-    loadMore,
-    refresh,
-    toggleLike,
-    addComment,
-    prependPost,
-    updatePost,
-    removePost,
-  };
-}
-
 export interface FeedPostData {
   id: string;
   content: string;
@@ -626,19 +298,6 @@ export interface FeedPostData {
   updatedAt: string;
 }
 
-export async function createFeedPost(data: Record<string, unknown>) {
-  const res = await fetch("/api/feed", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(result?.error || "Failed to create post");
-  // Shop profile and location pages read the feed through this cache.
-  invalidateClientCache("/api/feed");
-  return result;
-}
-
 export async function updateFeedPost(
   postId: string,
   data: { content: string; images?: string[]; locationId?: string | null }
@@ -650,16 +309,6 @@ export async function updateFeedPost(
   });
   const result = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(result?.error || "Failed to update post");
-  invalidateClientCache("/api/feed");
-  return result;
-}
-
-export async function deleteFeedPost(postId: string) {
-  const res = await fetch(`/api/feed/${encodeURIComponent(postId)}`, {
-    method: "DELETE",
-  });
-  const result = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(result?.error || "Failed to delete post");
   invalidateClientCache("/api/feed");
   return result;
 }
@@ -686,24 +335,6 @@ export async function deleteFeedComment(postId: string, commentId: string) {
   if (!res.ok) throw new Error(result?.error || "Failed to delete comment");
   invalidateClientCache("/api/feed");
   return result;
-}
-
-export async function likeFeedPost(postId: string, userId: string) {
-  const res = await fetch("/api/feed", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: postId, action: "like", userId }),
-  });
-  return res.json();
-}
-
-export async function commentFeedPost(postId: string, userId: string, authorName: string, content: string) {
-  const res = await fetch("/api/feed", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: postId, action: "comment", userId, comment: { authorName, content } }),
-  });
-  return res.json();
 }
 
 // ── Post detail (comments, replies, reactions, shares) ──
@@ -818,11 +449,11 @@ export async function reactToFeedComment(
 
 // ── Chat ──
 export function useChats(userId: string | null) {
-  return useFetch<{ chats: ChatData[]; totalUnread: number }>(userId ? `/api/chat?userId=${userId}` : null, [userId]);
+  return useFetch<{ chats: ChatData[]; totalUnread: number }>(userId ? `/api/chat?userId=${userId}` : null);
 }
 
 export function useChatMessages(chatId: string | null) {
-  return useFetch<{ messages: MessageData[] }>(chatId ? `/api/chat?chatId=${chatId}` : null, [chatId]);
+  return useFetch<{ messages: MessageData[] }>(chatId ? `/api/chat?chatId=${chatId}` : null);
 }
 
 export interface ChatData {
@@ -892,21 +523,6 @@ export async function createChat(data: {
 }
 
 // ── Locations ──
-export function useLocations(params?: { search?: string; specialty?: string }) {
-  const searchParams = new URLSearchParams();
-  if (params?.search) searchParams.set("search", params.search);
-  if (params?.specialty && params.specialty !== "all") searchParams.set("specialty", params.specialty);
-
-  const qs = searchParams.toString();
-  const url = `/api/locations${qs ? `?${qs}` : ""}`;
-
-  return useFetch<{ locations: LocationData[] }>(url, [params?.search, params?.specialty]);
-}
-
-export function useLocation(slugOrId: string | null) {
-  return useFetch<{ location: LocationData }>(slugOrId ? `/api/locations?slug=${slugOrId}` : null, [slugOrId]);
-}
-
 export interface LocationData {
   id: string;
   name: string;
@@ -927,17 +543,10 @@ export interface LocationData {
   previewProducts?: ProductData[];
 }
 
-// ── Search ──
-export function useSearch(query: string) {
-  const url = query.trim().length > 0 ? `/api/search?q=${encodeURIComponent(query)}` : null;
-  return useFetch<{ products: Array<{ id: string; name: string; price: number; shopName: string; shopId: string }>; shops: Array<{ id: string; name: string; specialties: string[] }>; locations: Array<{ id: string; name: string; slug: string }> }>(url, [query]);
-}
-
 // ── Notifications ──
 export function useNotifications(userId: string | null) {
   return useFetch<{ notifications: NotificationData[]; unreadCount: number }>(
-    userId ? `/api/notifications?userId=${userId}` : null,
-    [userId]
+    userId ? `/api/notifications?userId=${userId}` : null
   );
 }
 
@@ -959,11 +568,6 @@ export async function markNotificationsRead(userId: string) {
     body: JSON.stringify({ userId, action: "markAllRead" }),
   });
   return res.json();
-}
-
-// ── Analytics ──
-export function useAnalytics(shopId: string | null) {
-  return useFetch<AnalyticsData>(shopId ? `/api/analytics?shopId=${shopId}` : null, [shopId]);
 }
 
 export interface AnalyticsData {
@@ -1045,19 +649,3 @@ export interface AnalyticsData {
   };
 }
 
-// ── Auth helpers ──
-export async function registerUser(data: {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  location?: string;
-}) {
-  const res = await fetch("/api/auth/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  return res.json();
-}

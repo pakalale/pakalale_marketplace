@@ -19,25 +19,6 @@ function invalidateChat(chatId: string, participantIds: string[]) {
   participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
 }
 
-async function getParticipantProfiles(ids: string[]) {
-  const users = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, phone: true, lastActiveAt: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, contactPhone: true } } },
-  });
-  return new Map(users.map((user) => {
-    const shop = user.role === "ShopOwner" ? user.shops[0] : undefined;
-    return [user.id, {
-      id: user.id,
-      name: shop?.name || `${user.firstName} ${user.lastName}`.trim(),
-      avatar: shop?.profileImageUrl || user.avatarUrl,
-      role: API_ROLES[user.role],
-      phone: shop?.contactPhone || user.phone || "",
-      lastActiveAt: user.lastActiveAt.toISOString(),
-      shopId: shop?.id,
-    }];
-  }));
-}
-
 function messageDto(message: {
   id: string; chatId: string; senderId: string; senderName: string; senderRole: SenderRole;
   content: string; type: MessageType; isRead: boolean; reads: Array<{ userId: string }>;

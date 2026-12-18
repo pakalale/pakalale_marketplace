@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Store,
   Heart,
-  MapPin,
   Package,
   Info,
   Bell,
@@ -22,7 +21,6 @@ import { useNotificationStore } from "@/store/notificationStore";
 import {
   useNotifications,
   markNotificationsRead,
-  type NotificationData,
 } from "@/hooks/useApi";
 import { formatTimeAgo } from "@/lib/formatTime";
 

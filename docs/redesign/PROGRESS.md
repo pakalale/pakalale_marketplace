@@ -36,7 +36,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8b Verification, shops, users | redesign-08b-admin-shops | #34 | merged |
 | 8c Reports and contact messages | redesign-08c-admin-reports | #35 | merged |
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
-| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | | in review |
+| 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | in review |
 | 9 Fixes outside the design | one branch per fix | | to do |
 | 10 Final check and release | redesign → main (Davy merges) | | to do |
 

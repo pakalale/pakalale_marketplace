@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { cdnLoader } from "@/lib/cdnImage";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Banner, Button, EmptyState, IconButton, Rating, SheetOrDialog, ShopCard, Skeleton, Tabs } from "@/components/pk";
@@ -47,7 +48,7 @@ const TONE: Record<string, string> = { success: "text-success", warning: "text-w
 function MarketPhoto({ src, className, priority }: { src: string | null; className?: string; priority?: boolean }) {
   return (
     <div className={`relative grid place-items-center overflow-hidden bg-fill-muted text-ink-disabled ${className ?? ""}`}>
-      {src ? <Image src={src} alt="" fill sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" priority={priority} /> : <Icons.photos className="h-7 w-7" aria-hidden />}
+      {src ? <Image src={src} loader={cdnLoader(src)} alt="" fill sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" priority={priority} /> : <Icons.photos className="h-7 w-7" aria-hidden />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -169,7 +170,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const header = shop && (
     <section className="pk-anim-fade overflow-hidden lg:rounded-[var(--radius-lg)] lg:border lg:border-line lg:bg-surface">
       <div className="relative h-[72px] bg-brand-soft lg:h-[96px]">
-        {shop.cover && <Image src={shop.cover} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />}
+        {shop.cover && <Image src={shop.cover} loader={cdnLoader(shop.cover)} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />}
       </div>
       <div className="flex flex-col gap-3 px-4 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-6 lg:pb-5">
         <div className="relative z-[1] -mt-8 flex-none lg:-mt-10">

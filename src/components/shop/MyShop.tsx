@@ -1,5 +1,6 @@
 "use client";
 
+import { cdnUrl } from "@/lib/cdnImage";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ElementType } from "react";
 import { ListChecks, ShieldCheck } from "lucide-react";
@@ -132,7 +133,7 @@ export function MyShop() {
           <div className="grid h-24 place-items-center bg-fill-muted lg:h-36">
             {s.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.cover} alt="" className="size-full object-cover" />
+              <img src={cdnUrl(s.cover, 1200)} alt="" className="size-full object-cover" />
             ) : (
               <Icons.photos className="pk-ico size-7 text-ink-muted" aria-hidden />
             )}

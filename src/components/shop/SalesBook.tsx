@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
@@ -191,7 +192,7 @@ function WalkInSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (sale
               <li key={p.id}>
                 <button type="button" onClick={() => choose(p)} className="flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 text-left hover:bg-fill-hover">
                   <span className="grid size-10 flex-none place-items-center overflow-hidden rounded-[var(--radius-sm)] bg-fill-muted">
-                    {p.photo ? <Image src={p.photo} alt="" width={40} height={40} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
+                    {p.photo ? <Image src={p.photo} loader={cdnLoader(p.photo)} alt="" width={40} height={40} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-body text-ink">{p.name}</span>
@@ -226,7 +227,7 @@ function WalkInSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (sale
           {product ? (
             <div className="flex items-center gap-3 rounded-[var(--radius-md)] bg-fill-muted p-2">
               <span className="grid size-12 flex-none place-items-center overflow-hidden rounded-[var(--radius-sm)] bg-surface">
-                {product.photo ? <Image src={product.photo} alt="" width={48} height={48} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
+                {product.photo ? <Image src={product.photo} loader={cdnLoader(product.photo)} alt="" width={48} height={48} className="size-full object-cover" /> : <Icons.photos className="pk-ico text-ink-muted" aria-hidden />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body font-medium text-ink">{product.name}</span>

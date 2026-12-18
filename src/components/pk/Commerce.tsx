@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
 import { ChevronRight, Heart, Image as ImageIcon, Plus, Store, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,7 +30,7 @@ export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width:
   return (
     <div className={cn("pk-pic", `pk-r${ratio}`, className)}>
       {src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image src={src} loader={cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
         <Store aria-hidden />
       )}

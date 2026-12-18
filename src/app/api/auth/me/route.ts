@@ -5,12 +5,12 @@ import { toClientUser } from "@/lib/authUser";
 
 export async function GET(request: NextRequest) {
   try {
+    // Every public page asks whether the visitor is signed in, so "no" is a
+    // normal answer (200 with no user), not an error the browser logs.
     const user = await getSessionUser(request);
-    if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    if (!user) return NextResponse.json({ user: null });
     const profile = await prisma.user.findUnique({ where: { id: user.id } });
-    if (!profile || profile.status === "Suspended") {
-      return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-    }
+    if (!profile || profile.status === "Suspended") return NextResponse.json({ user: null });
     return NextResponse.json({ user: toClientUser(profile) });
   } catch (error) {
     console.error("Session check error:", error);

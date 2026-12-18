@@ -38,7 +38,8 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 8d Markets, categories, deals and banners, broadcasts | redesign-08d-admin-catalogue | #36 | merged |
 | 8e Analytics, content, team, audit log, settings | redesign-08e-admin-settings | #37 | merged |
 | 9 Fixes outside the design | one branch per fix (list #38, 9a #39, 9b #40, 9c #41, 9d #42, 9e #43, 9f #44, 9g #45) | #38–#45 | merged |
-| 10a Final check, fixes, release notes | redesign-10a-check | #46 | in review |
+| 10a Final check, fixes, release notes | redesign-10a-check | #46 | merged |
+| 10b Bring main's newer commits into redesign | redesign-10b-sync-main | #47 | waiting for Davy |
 | 10 Release | redesign → main (Davy merges) | | to do |
 
 ## Working rules added by Davy (15 Dec 2026)
@@ -710,6 +711,9 @@ The plan's §5 check on a local production build: 85 addresses as a visitor, a b
 - [ ] A real phone, both themes: Davy
 
 Question for Davy: visitors' browsers log a 401 from `/api/auth/me` (the layouts ask whether the visitor is signed in). Harmless; answering 200 with no user would remove it, but that changes the sign-in endpoint, so it waits for a yes.
+
+### 10b main's newer commits (#47)
+`main` has two commits by Nchimunya (15 and 16 Dec) polishing the old admin, sign-in pages, logo and theme. They clash with the redesign in 21 files. #47 merges `main` in, keeping the redesigned screens where they clash and taking the one clean change (the old Transactions page's link filters and "waited over 1 hour" warning). The PR lists what is set aside. Davy decides; the release PR merges cleanly only after it.
 
 ## Notes for later phases
 - Shop products: `src/lib/shopProducts.ts` and `/api/shop/products` (list, add) and `/api/shop/products/<id>` (read, save, quick visible/stock changes, delete). `countsStock` in `src/lib/stockCount.ts` says whether a product's stock is counted; buyer-facing data sends uncounted products as `isService`.

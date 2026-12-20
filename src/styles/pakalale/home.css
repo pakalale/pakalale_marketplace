@@ -107,3 +107,69 @@
 .pk-side-item.pk-side-item-sm { height: 40px; font-size: 14px; font-weight: 500; }
 .pk-side-item.pk-side-item-sm > .pk-ico { width: 30px; height: 30px; padding: 7px; border-radius: 9px; }
 .pk-side-head { text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ======================= Seller home (phase 11d) ======================= */
+
+.pk-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--raised); color: var(--ink-muted); font-size: 12px; font-weight: 700; }
+.pk-flame { width: 16px; height: 16px; color: var(--dot); }
+
+/* Money and counts line up digit for digit; the zero in K0 stays round. */
+.pk-big-figure, .pk-split dd, .pk-stat-value, .pk-reach dd { font-variant-numeric: tabular-nums; }
+
+/* ---------- Sales this week ---------- */
+.pk-big-figure { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.pk-change { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--success); }
+.pk-change svg { width: 14px; height: 14px; }
+.pk-change-down { color: var(--danger); }
+.pk-change-down svg { transform: scaleY(-1); }
+
+.pk-week { display: flex; flex-direction: column; gap: 6px; }
+.pk-week-plot { position: relative; height: 72px; }
+.pk-week-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pk-week-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: var(--radius-full); background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--primary); }
+.pk-week-days { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-week-days li { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.pk-week-days li:first-child { justify-content: flex-start; }
+.pk-week-days li:last-child { justify-content: flex-end; }
+.pk-week-today { color: var(--ink-brand); font-weight: 800; }
+
+.pk-split { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: var(--space-3) 0; border-radius: var(--radius-md); background: var(--inset); }
+.pk-split > div { display: flex; flex-direction: column; padding: 0 var(--space-3); min-width: 0; }
+.pk-split > div + div { border-left: 1px solid var(--line); }
+.pk-split dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-split dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Needs you now ---------- */
+.pk-tile-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--dot); box-shadow: 0 0 0 2px var(--surface); }
+
+/* ---------- Stat tiles: a strip on phones, 2×2 in the desktop rail ---------- */
+.pk-stat-tiles { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+.pk-stat-tiles::-webkit-scrollbar { display: none; }
+.pk-stat-tile { flex: none; width: 150px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; transition: background-color var(--motion-fast) ease; }
+.pk-stat-tile:hover { background: var(--fill-hover); }
+.pk-stat-tile .pk-tile { margin-bottom: var(--space-3); }
+.pk-stat-value { font-size: 26px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.pk-stat-nudge { display: flex; align-items: flex-end; min-height: 30px; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink-brand); }
+.pk-stat-label { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+@media (min-width: 1024px) {
+  .pk-stat-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 0; overflow: visible; }
+  .pk-stat-tile { width: auto; }
+}
+
+/* ---------- Finish your shop ---------- */
+.pk-ring { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.pk-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pk-ring > span { position: relative; font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pk-setup-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--inset); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pk-setup-row:hover { background: var(--fill-hover); }
+.pk-setup-row > .pk-ico:first-child { color: var(--icon-tint); }
+
+/* ---------- Trending ---------- */
+.pk-trend-bar { display: block; height: 4px; border-radius: var(--radius-full); background: var(--fill-muted); overflow: hidden; }
+.pk-trend-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+
+/* ---------- Post box: 6px from the edges on phones, like the cards above ---------- */
+.pk-shop-postbox { margin: 0 6px; }
+.pk-shop-postbox .pk-composer { border-radius: var(--radius-lg); }
+.pk-shop-postbox .pk-composer-types { align-items: center; }
+@media (min-width: 1024px) { .pk-shop-postbox { margin: 0; } }

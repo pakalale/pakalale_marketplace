@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
 import { Button, IconButton, RailSection, ShellColumns, TopBar, TopBarDesktop } from "@/components/pk";
@@ -23,37 +23,9 @@ import {
   OrderCard,
   SaveForLater,
   WelcomeCard,
+  useBarHidesOnScroll,
   useCustomerHome,
 } from "./HomeSections";
-
-/**
- * On phones the top bar slides away while reading down the feed and comes back
- * on the way up; the feed tabs follow it (CSS reads data-bar-hidden).
- */
-function useBarHidesOnScroll() {
-  useEffect(() => {
-    const root = document.documentElement;
-    let last = window.scrollY;
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const y = window.scrollY;
-        // A few pixels of give, so a shaky thumb doesn't flicker the bar.
-        if (Math.abs(y - last) < 8) return;
-        if (y > last && y > 120) root.dataset.barHidden = "";
-        else delete root.dataset.barHidden;
-        last = y;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(frame);
-      delete root.dataset.barHidden;
-    };
-  }, []);
-}
 
 /**
  * Home, for logged-out visitors (`/`) and customers (`/customer`): the shared

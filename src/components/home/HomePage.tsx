@@ -86,7 +86,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
         <div className="flex flex-col gap-1.5 pt-1.5 lg:gap-5 lg:pt-0">
           {signedIn ? (
             <>
-              <Greeting name={user?.firstName ?? ""} className="px-4 pt-2.5 lg:px-1 lg:pt-0" />
+              <Greeting name={user?.firstName ?? ""} className="px-4 pt-2.5 lg:hidden" />
               {order && <OrderCard order={order} className="mx-1.5 lg:hidden" />}
               {home && <FollowingRow shops={home.following} />}
             </>

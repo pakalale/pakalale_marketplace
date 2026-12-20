@@ -141,9 +141,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   const inner = (
     <>
       <Icon
-        className={cn(iconSize, iconClassName)}
+        // A toggle that is off is outlined, so an unsaved heart never looks saved.
+        className={cn(iconSize, pressed === false && "pk-ico-off", iconClassName)}
         aria-hidden
-        // A pressed save heart is filled, as the design shows.
         fill={pressed ? "currentColor" : "none"}
       />
       {typeof count === "number" && <CountBadge count={count} />}

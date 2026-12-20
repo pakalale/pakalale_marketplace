@@ -27,7 +27,7 @@ export function WelcomeBanner() {
   };
 
   return (
-    <section className="pk-anim-fade mx-4 flex gap-3 rounded-[var(--radius-lg)] bg-brand-soft p-4 lg:mx-0 lg:border lg:border-line lg:bg-surface lg:p-5" aria-labelledby="welcome-title">
+    <section className="pk-anim-fade mx-4 mt-3 flex gap-3 rounded-[var(--radius-lg)] bg-surface p-4 lg:mx-0 lg:mt-0 lg:p-5" aria-labelledby="welcome-title">
       <Icons.shop className="pk-ico mt-0.5 flex-none text-ink-brand lg:hidden" aria-hidden />
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1 lg:gap-2">

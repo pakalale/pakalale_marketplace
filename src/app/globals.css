@@ -62,25 +62,30 @@
   --color-on-danger: var(--on-danger);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-price: var(--price);
+  --color-inset: var(--inset);
+  --color-raised: var(--raised);
+  --color-icon-tile: var(--icon-tile);
+  --color-icon-tint: var(--icon-tint);
   --color-badge-count: var(--badge-count);
   --color-on-badge: var(--on-badge);
 
   /* Type scale from the design: text-display, text-title-sm, text-caption, … */
   --text-display: 32px;
   --text-display--line-height: 40px;
-  --text-display--font-weight: 700;
+  --text-display--font-weight: 800;
   --text-display--letter-spacing: -0.02em;
   --text-headline: 24px;
   --text-headline--line-height: 32px;
-  --text-headline--font-weight: 700;
+  --text-headline--font-weight: 800;
   --text-headline--letter-spacing: -0.015em;
   --text-title: 20px;
   --text-title--line-height: 28px;
-  --text-title--font-weight: 600;
+  --text-title--font-weight: 700;
   --text-title--letter-spacing: -0.01em;
   --text-title-sm: 16px;
   --text-title-sm--line-height: 24px;
-  --text-title-sm--font-weight: 600;
+  --text-title-sm--font-weight: 700;
   --text-body-lg: 16px;
   --text-body-lg--line-height: 24px;
   --text-body: 15px;
@@ -97,13 +102,13 @@
   --text-caption--line-height: 16px;
   --text-price: 16px;
   --text-price--line-height: 20px;
-  --text-price--font-weight: 700;
+  --text-price--font-weight: 800;
   --text-price-lg: 24px;
   --text-price-lg--line-height: 28px;
-  --text-price-lg--font-weight: 700;
+  --text-price-lg--font-weight: 800;
   --text-stat: 28px;
   --text-stat--line-height: 32px;
-  --text-stat--font-weight: 700;
+  --text-stat--font-weight: 800;
 
   /* Layout sizes: w-sidebar, w-rail, max-w-feed, max-w-content, h-topbar, … */
   --width-sidebar: var(--sidebar-w);
@@ -414,7 +419,9 @@ html:not([data-theme="dark"]) .text-purple-400 {
   box-shadow: var(--shadow-md);
 }
 
-/* Inter from next/font (self-hosted); the token keeps the same fallbacks. */
-:root {
-  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Cards separate by surface, not by lines. A card sitting on the page loses its
+   border here; one inside another surface (a choice in a sheet, a box in a
+   card) keeps it, because there the colours are the same. */
+.border.border-line.bg-surface:not(:is(.bg-surface, .bg-surface-raised, .pk-card, .pk-rail-section, .pk-sheet, .pk-dialog) *) {
+  border-color: transparent;
 }

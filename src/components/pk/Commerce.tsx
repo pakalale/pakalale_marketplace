@@ -4,11 +4,11 @@ import Image from "next/image";
 import { cdnLoader } from "@/lib/cdnImage";
 import { isProductVideo } from "@/lib/product";
 import Link from "next/link";
-import { ChevronRight, Heart, Image as ImageIcon, Play, Plus, Store, Trash2 } from "lucide-react";
+import { ChevronRight, Play, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
-import { MarketStall } from "@/components/icons/MarketStall";
+import { Icons } from "@/components/icons";
 import { Button, IconButton } from "./Button";
 import { QuantityStepper } from "./Choice";
 import { Avatar, Meta, Price, Rating, VerifiedTick, discountLabel } from "./Identity";
@@ -42,7 +42,7 @@ export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width:
       ) : src ? (
         <Image src={src} loader={cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
-        <Store aria-hidden />
+        <Icons.shop aria-hidden />
       )}
     </div>
   );
@@ -103,7 +103,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
         )}
         {onSave && (
           <IconButton
-            icon={Heart}
+            icon={Icons.saveProduct}
             variant="float"
             label={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
             pressed={saved}
@@ -141,7 +141,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
           </div>
           {onAdd && (
             <IconButton
-              icon={Plus}
+              icon={Icons.add}
               variant="primary"
               size="sm"
               label={`Add ${p.name} to cart`}
@@ -272,7 +272,7 @@ export function MarketCard({ market: m, variant = "row", action, className }: Ma
     <Picture src={m.photo} alt="" sizes={variant === "tile" ? "(min-width: 1024px) 33vw, 100vw" : "64px"} />
   ) : (
     // No photo yet: a market stall for an empty market, a picture placeholder otherwise (as the design).
-    <div className="pk-pic pk-r1">{empty ? <MarketStall aria-hidden /> : <ImageIcon aria-hidden />}</div>
+    <div className="pk-pic pk-r1">{empty ? <Icons.markets aria-hidden /> : <Icons.photos aria-hidden />}</div>
   );
 
   if (empty) {

@@ -124,6 +124,7 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
   const [chip, setChip] = useState("all");
   const [saved, setSaved] = useState(false);
+  const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [sheet, setSheet] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [on, setOn] = useState(true);
@@ -276,7 +277,7 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
       <Section title="Feed">
         <Composer name="Chanda Mulenga" prompt="What are you looking for?" onOpen={() => undefined} />
         {posts.map((p) => (
-          <FeedPost key={p.id} post={p} onLike={() => undefined} onSave={() => undefined} />
+          <FeedPost key={p.id} post={p} liked={likedPosts.includes(p.id)} onLike={() => setLikedPosts((ids) => (ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id]))} onSave={() => undefined} />
         ))}
       </Section>
 

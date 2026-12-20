@@ -71,6 +71,40 @@
 }
 .pk-nav-pill { transition: background-color var(--motion-base) var(--ease-out); }
 
+/* Liking a post: the thumb tips up and lands, with a ring and a few sparks
+   behind it. The one playful movement in the app (Davy asked for it); it plays
+   on the tap only, never for posts already liked when the feed loads. */
+@keyframes pk-thumb-up {
+  0% { transform: none; }
+  30% { transform: rotate(-22deg) scale(1.35) translateY(-2px); }
+  60% { transform: rotate(6deg) scale(0.95); }
+  100% { transform: none; }
+}
+@keyframes pk-like-ring {
+  from { opacity: 0.7; transform: scale(0.4); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes pk-like-sparks {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+.pk-like-icon { position: relative; display: inline-grid; place-items: center; }
+.pk-like-icon .pk-ico { transform-origin: 30% 90%; }
+.pk-like-icon[data-pop] .pk-ico { animation: pk-thumb-up 420ms var(--ease-out); }
+.pk-like-icon[data-pop]::before, .pk-like-icon[data-pop]::after { content: ""; position: absolute; inset: -6px; border-radius: var(--radius-full); pointer-events: none; opacity: 0; }
+.pk-like-icon[data-pop]::before { border: 2px solid var(--primary); animation: pk-like-ring 420ms var(--ease-out); }
+.pk-like-icon[data-pop]::after {
+  inset: -10px;
+  background:
+    radial-gradient(circle 2px at 50% 8%, var(--primary) 96%, transparent),
+    radial-gradient(circle 2px at 88% 28%, var(--icon-tint) 96%, transparent),
+    radial-gradient(circle 2px at 88% 74%, var(--primary) 96%, transparent),
+    radial-gradient(circle 2px at 12% 74%, var(--icon-tint) 96%, transparent),
+    radial-gradient(circle 2px at 12% 28%, var(--primary) 96%, transparent);
+  animation: pk-like-sparks 480ms var(--ease-out) 60ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

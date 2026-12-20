@@ -41,7 +41,23 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 10a Final check, fixes, release notes | redesign-10a-check | #46 | merged |
 | 10b Bring main's newer commits into redesign | redesign-10b-sync-main | #47 | merged |
 | 10c Signed-out session check answers "no user" | redesign-10c-auth-me | #49 | merged |
+| 11a New look: colours, font, filled icons, cards without borders | redesign-11a-look | | in review |
+| 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | | to do |
+| 11c Customer home, logged out and signed in | redesign-11c-customer-home | | to do |
+| 11d Seller home | redesign-11d-seller-home | | to do |
+| 11e Photo uploads: shrink, focal point, data saver | redesign-11e-photos | | to do |
 | 10 Release | redesign → main (Davy merges) | | to do |
+
+## Phase 11: livelier home and discovery (20 Dec 2026)
+
+Follows Davy's local folder `pakalale-design-handoff/` (not committed). Where it differs from the app, Davy decided:
+
+- Names, figures and nav items in the handoff are placeholders. The bottom nav and sidebar keep today's items; only their look changes.
+- Visitors still add to the cart without signing in.
+- "Finish your shop" keeps the app's own steps and count.
+- Liking a post stays a thumbs-up, with a short animation on the tap (the one exception to "no bouncing").
+- Light and dark both get the new look. The handoff is dark only, so the light values in `tokens.css` are ours.
+- Our logo stays; the yellow "PM" tile was a placeholder.
 
 ## Working rules added by Davy (15 Dec 2026)
 

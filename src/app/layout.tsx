@@ -19,16 +19,12 @@ import { MaintenanceView } from "@/components/system/SystemStates";
 const MAINTENANCE = process.env.MAINTENANCE_MODE === "1";
 const MAINTENANCE_UNTIL = process.env.MAINTENANCE_UNTIL?.trim() || null;
 
-// Inter is self-hosted from the design system (400, 500, 600, 700), so pages
-// don't wait on Google Fonts over mobile data.
-const inter = localFont({
-  src: [
-    { path: "./fonts/inter-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/inter-latin-500-normal.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/inter-latin-600-normal.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/inter-latin-700-normal.woff2", weight: "700", style: "normal" },
-  ],
-  variable: "--font-inter",
+// Plus Jakarta Sans is self-hosted as one variable file (400 to 800, 27 KB), so
+// pages don't wait on Google Fonts over mobile data.
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans-latin-variable.woff2",
+  weight: "200 800",
+  variable: "--font-jakarta",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
@@ -60,7 +56,7 @@ export default function RootLayout({
     <html
       lang="en"
       translate="no"
-      className={`${inter.variable} h-full`}
+      className={`${jakarta.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

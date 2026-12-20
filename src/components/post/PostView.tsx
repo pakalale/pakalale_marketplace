@@ -26,6 +26,7 @@ import {
 import { DesktopBar } from "@/components/discover/shared";
 import { HomeRail } from "@/components/home/HomeRail";
 import { toCard, usePostActions, type ApiPost, type PostState } from "@/components/home/HomeFeed";
+import { productHref } from "@/lib/productLink";
 import EditPostDialog from "@/components/post/EditPostDialog";
 import { ClosedNotice, ShopReplies, ShopReplyPanel, YourPostCard, editValues, useLooking } from "@/components/post/LookingParts";
 import { LookingForSheet } from "@/components/home/LookingForComposer";
@@ -648,6 +649,7 @@ export function PostView({ postId }: { postId: string }) {
             onAdd={canAdd(post) ? () => add(post) : undefined}
             menu={menuFor(post, menuExtra)}
             onPhoto={setViewer}
+            photoHref={post.product?.id ? productHref({ id: post.product.id, slug: post.product.slug }) : undefined}
           />
 
           {mine && <ShopReplies looking={looking} returnTo={`/post/${post.id}`} />}

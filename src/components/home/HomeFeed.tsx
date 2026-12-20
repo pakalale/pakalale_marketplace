@@ -325,6 +325,8 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
               key={p.id}
               priority={i === 0}
               onPhoto={(index) => setViewer({ post: p, index })}
+              // A product post's photo opens the product, like its name; plain posts open the viewer.
+              photoHref={p.product?.id ? productHref({ id: p.product.id, slug: p.product.slug }) : undefined}
               className="pk-anim-rise"
               post={toCard(p, profileBase, userId)}
               liked={p.liked}

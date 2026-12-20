@@ -24,6 +24,7 @@ npm run db:migrate   # create a development migration
 npm run db:seed      # seed baseline location/platform defaults
 npm run db:create-admin # provision admin with ADMIN_SEED_* variables
 npx tsx scripts/bench-api.ts # benchmark public API endpoints
+npx tsx scripts/measure-photos.ts [--yes] # record sizes of photos missing from the media table
 ```
 
 There is no test suite. CI (`.github/workflows/test.yml`) runs type check and build only.
@@ -99,7 +100,7 @@ API conventions: return `NextResponse.json({ error, code? }, { status })` on fai
 
 - Data fetching: `src/hooks/useApi.ts` (in-memory stale-while-revalidate cache with request dedupe) and `useCountPolling`. Realtime goes through `useSocket` / `useGlobalSocket`.
 - State: Zustand stores in `src/store/` (auth, cart with the chosen `delivery`, wishlist, deals, notifications, online presence, typing).
-- UI: the redesign's design system is `src/components/pk` (classes prefixed `pk-`, styles in `src/styles/pakalale/`) with icons from `src/components/icons` (the filled set in `filled.tsx` for navigation and actions, lucide-react for small helpers). shadcn primitives in `src/components/ui/` remain for older pages. Feature folders: `home`, `discover`, `product`, `buying`, `orders`, `chat`, `talking`, `shop`, `account`, `admin`, `info`, `system`. Cloudinary photos go through `src/lib/cdnImage.ts` (WebP at screen width). Toasts use `showToast` from pk (older pages: react-hot-toast); forms use react-hook-form + zod.
+- UI: the redesign's design system is `src/components/pk` (classes prefixed `pk-`, styles in `src/styles/pakalale/`) with icons from `src/components/icons` (the filled set in `filled.tsx` for navigation and actions, lucide-react for small helpers). shadcn primitives in `src/components/ui/` remain for older pages. Feature folders: `home`, `discover`, `product`, `buying`, `orders`, `chat`, `talking`, `shop`, `account`, `admin`, `info`, `system`. Cloudinary photos go through `src/lib/cdnImage.ts` (WebP at screen width; `cdnCropLoader` crops around the subject). Photo sizes and colours live in the `media` table (`src/lib/media.ts`), filled on upload; post photos render through `PostMedia`, whose layout rules are in `src/lib/photoShape.ts`. Toasts use `showToast` from pk (older pages: react-hot-toast); forms use react-hook-form + zod.
 - Theme: follows the phone by default ("Same as phone"); light and dark can be chosen in Appearance. The theme is `data-theme` on `<html>`, which Tailwind's `dark:` variant reads. `src/lib/theme.ts` holds the storage key `pakalale-theme` and an inline init script loaded in `app/layout.tsx`. Colour tokens for both themes live in `src/styles/pakalale/tokens.css` (mapped into Tailwind in `src/app/globals.css`). Use them rather than raw colours: yellow `#ffc531` means "do this" or "you are here", brand blue is `#002583`. Cards have no border; they separate by surface colour.
 - Path alias: `@/*` → `src/*`.
 

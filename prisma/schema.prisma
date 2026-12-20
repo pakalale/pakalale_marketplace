@@ -1854,3 +1854,18 @@ model SavedPost {
   @@index([postId])
   @@map("saved_posts")
 }
+
+// One row per uploaded photo, found by its address. Posts, products and shops
+// keep their plain lists of addresses; sizes come from here (src/lib/media.ts).
+model Media {
+  url       String   @id
+  width     Int
+  height    Int
+  // The photo's main colour ("#1a2b3c"), painted in its box while it loads.
+  colour    String?
+  // The shop asked for the photo not to be cropped (a flyer with text).
+  showWhole Boolean  @default(false) @map("show_whole")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media")
+}

@@ -13,6 +13,7 @@ export * from "./Feedback";
 export * from "./Overlays";
 export * from "./Identity";
 export * from "./Commerce";
+export * from "./PostMedia";
 export * from "./Feed";
 export * from "./Orders";
 export * from "./Messaging";

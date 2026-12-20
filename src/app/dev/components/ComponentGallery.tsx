@@ -23,6 +23,7 @@ import {
   Cover,
   Dialog,
   EmptyState,
+  FeedList,
   FeedPost,
   FeedPostSkeleton,
   IconButton,
@@ -105,6 +106,41 @@ const posts: FeedPostData[] = [
     href: "#",
   },
 ];
+
+/** A drawn stand-in for a photo of this size, with a circle where the product would be. */
+function samplePhoto(width: number, height: number, colour: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${colour}"/><circle cx="50%" cy="40%" r="${Math.min(width, height) / 4}" fill="#fff" fill-opacity=".35"/><text x="50%" y="40%" fill="#fff" font-size="${Math.min(width, height) / 12}" font-family="sans-serif" text-anchor="middle">${width} × ${height}</text></svg>`;
+  return { url: `data:image/svg+xml,${encodeURIComponent(svg)}`, width, height, colour };
+}
+
+const tall = samplePhoto(1080, 1920, "#7c3aed");
+const square = samplePhoto(1080, 1080, "#0e7490");
+const landscape = samplePhoto(1600, 1200, "#be185d");
+const panorama = samplePhoto(6000, 1500, "#b45309");
+
+/** Every photo layout a post can have. */
+const photoPosts: FeedPostData[] = [
+  { name: "Tall photo, shown 4:5", photos: [tall] },
+  { name: "Landscape photo, its own shape", photos: [landscape] },
+  { name: "Panorama, shown 1.91:1", photos: [panorama] },
+  { name: "Two photos", photos: [tall, square] },
+  { name: "Three photos", photos: [tall, square, landscape] },
+  { name: "Three photos, wide one first", photos: [landscape, square, tall] },
+  { name: "Seven photos", photos: [square, tall, landscape, panorama, square, tall, landscape] },
+  { name: "Photo that doesn't load", photos: [{ url: "/missing-photo.jpg", width: 1600, height: 1200 }] },
+].map(({ name, photos }, i) => ({
+  id: `shape-${i}`,
+  kind: i % 2 ? "promo" : "new_arrival",
+  author: { name: "Chanda Fashions", isShop: true, verified: true },
+  marketName: "Soweto Market",
+  createdAt: new Date(now - 3 * hour),
+  text: name,
+  photos,
+  product: { name: "Chitenge wrap dress", price: 280, wasPrice: i % 2 ? 350 : null, stock: 12, href: "#", endsAt: i % 2 ? new Date(now + 3 * 24 * hour) : null },
+  likes: 48,
+  comments: 12,
+  href: "#",
+}));
 
 const statuses: DesignOrderStatus[] = ["awaiting", "confirmed", "ready", "on_the_way", "collected", "delivered", "cancelled"];
 
@@ -279,6 +315,14 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
         {posts.map((p) => (
           <FeedPost key={p.id} post={p} liked={likedPosts.includes(p.id)} onLike={() => setLikedPosts((ids) => (ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id]))} onSave={() => undefined} />
         ))}
+      </Section>
+
+      <Section title="Photo shapes">
+        <FeedList className="photo-shapes -mx-5 bp-md:mx-0">
+          {photoPosts.map((p) => (
+            <FeedPost key={p.id} post={p} onAdd={() => undefined} onPhoto={() => undefined} />
+          ))}
+        </FeedList>
       </Section>
 
       <Section title="Orders">

@@ -8,6 +8,12 @@ cloudinary.config({
 
 export default cloudinary;
 
+/** Cloudinary lists a photo's colours by share: [["#E9ECF5", 62.1], …]. Anything else is ignored. */
+export function mainColour(colors: unknown): string | null {
+  const first = Array.isArray(colors) && Array.isArray(colors[0]) ? colors[0][0] : null;
+  return typeof first === "string" && /^#[0-9a-f]{6}$/i.test(first) ? first.toLowerCase() : null;
+}
+
 /**
  * Upload a file buffer to Cloudinary.
  * Uses upload() instead of upload_stream() for serverless compatibility.
@@ -24,7 +30,7 @@ export async function uploadToCloudinary(
     /** "authenticated" files open only through a signed link (ID documents). */
     deliveryType?: "upload" | "authenticated";
   } = {}
-): Promise<{ url: string; publicId: string; format: string; resourceType: string }> {
+): Promise<{ url: string; publicId: string; format: string; resourceType: string; width?: number; height?: number; colour: string | null }> {
   const { folder = "pakalale", resourceType = "auto", publicId, transformation, filename, mimeType, deliveryType } = options;
 
   // Convert buffer to base64 data URI for serverless compatibility
@@ -43,6 +49,8 @@ export async function uploadToCloudinary(
     ...(transformation ? { transformation } : {}),
     ...(filenameId ? { public_id: filenameId } : {}),
     ...(deliveryType ? { type: deliveryType } : {}),
+    // Ask for the main colours, which fill the photo's box while it loads.
+    ...(resourceType === "image" ? { colors: true } : {}),
   };
 
   try {
@@ -52,6 +60,9 @@ export async function uploadToCloudinary(
       publicId: result.public_id,
       format: result.format,
       resourceType: result.resource_type,
+      width: result.width,
+      height: result.height,
+      colour: mainColour(result.colors),
     };
   } catch (error) {
     console.error("[Cloudinary] Upload error:", error);

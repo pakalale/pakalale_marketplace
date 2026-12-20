@@ -5,6 +5,7 @@ import { activePromotions } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { feedKind } from "@/lib/feedKind";
+import { describePhotos } from "@/lib/media";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -163,7 +164,8 @@ export async function GET(request: NextRequest) {
     }).sort((a, b) => (newestFirst ? b.createdAt.getTime() - a.createdAt.getTime() : b.score - a.score));
     const total = await prisma.feedPost.count({ where });
     const pagePosts = scored.slice((page - 1) * limit, page * limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
-    return NextResponse.json({ posts: pagePosts, total, page, totalPages: Math.ceil(total / limit) });
+    const photos = homeView ? await describePhotos(pagePosts.map((post) => post.images)) : null;
+    return NextResponse.json({ posts: photos ? pagePosts.map((post, i) => ({ ...post, photos: photos[i] })) : pagePosts, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error) {
     console.error("Feed v2 GET error:", error);
     return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });

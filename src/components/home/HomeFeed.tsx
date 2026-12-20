@@ -21,6 +21,8 @@ import {
   type MenuAction,
   type PostKind,
 } from "@/components/pk";
+import ImageViewerModal from "@/components/ImageViewerModal";
+import type { Photo } from "@/lib/photoShape";
 import { useAuthStore } from "@/store/authStore";
 import { useAddToCart } from "@/components/product/useAddToCart";
 import { productHref } from "@/lib/productLink";
@@ -33,6 +35,8 @@ export interface ApiPost {
   id: string;
   content: string;
   images: string[];
+  /** The same photos with their sizes, for the ones that have been measured. */
+  photos?: Photo[];
   authorId: string;
   author: { id: string; name: string; avatar?: string | null; role: string; shopId: string | null; isShopVerified: boolean };
   likes: number;
@@ -87,7 +91,8 @@ export function toCard(p: PostState, profileBase: string | null): FeedPostData {
     marketName: p.marketName,
     createdAt: p.createdAt,
     text: p.content,
-    photos: p.images,
+    // `images` is the truth (an edit changes it at once); `photos` adds the sizes.
+    photos: p.images.map((url) => p.photos?.find((photo) => photo.url === url) ?? { url }),
     product: product
       ? {
           name: product.name,
@@ -147,6 +152,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [needsLocation, setNeedsLocation] = useState(false);
+  const [viewer, setViewer] = useState<{ post: PostState; index: number } | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -321,9 +327,11 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       ) : (
         <div ref={listRef}>
         <FeedList>
-          {posts.map((p) => (
+          {posts.map((p, i) => (
             <FeedPost
               key={p.id}
+              priority={i === 0}
+              onPhoto={(index) => setViewer({ post: p, index })}
               className="pk-anim-rise"
               post={toCard(p, profileBase)}
               liked={p.liked}
@@ -355,6 +363,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       <div ref={sentinel} aria-hidden />
 
       {deleteDialog}
+      <ImageViewerModal isOpen={Boolean(viewer)} onClose={() => setViewer(null)} images={viewer?.post.images ?? []} initialIndex={viewer?.index ?? 0} alt={viewer?.post.product?.name ?? ""} />
     </div>
   );
 }

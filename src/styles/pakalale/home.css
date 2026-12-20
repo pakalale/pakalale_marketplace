@@ -9,7 +9,9 @@
 .pk-tile-round { width: 48px; height: 48px; border-radius: var(--radius-full); }
 
 /* ---------- Sideways strips: 14px apart, the next item peeking in ---------- */
-.pk-hscroll { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; }
+/* position: relative keeps screen-reader-only labels (absolute) inside the
+   strip; without it they escape the scroller and widen the whole page. */
+.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; }
 .pk-hscroll::-webkit-scrollbar { display: none; }
 .pk-hscroll > * { flex: none; scroll-snap-align: start; }
 
@@ -143,7 +145,7 @@
 .pk-tile-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--dot); box-shadow: 0 0 0 2px var(--surface); }
 
 /* ---------- Stat tiles: a strip on phones, 2×2 in the desktop rail ---------- */
-.pk-stat-tiles { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+.pk-stat-tiles { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
 .pk-stat-tiles::-webkit-scrollbar { display: none; }
 .pk-stat-tile { flex: none; width: 150px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; transition: background-color var(--motion-fast) ease; }
 .pk-stat-tile:hover { background: var(--fill-hover); }

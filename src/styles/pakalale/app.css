@@ -88,7 +88,9 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 /* ---------- App shell ---------- */
 .pk-shell { min-height: 100dvh; background: var(--bg); color: var(--ink); }
 .pk-shell-mobile { display: flex; flex-direction: column; min-height: 100dvh; }
-.pk-shell-main { flex: 1; min-width: 0; }
+/* clip (not hidden): nothing wider than the screen can make a phone zoom the
+   page out, and sticky bars still stick. */
+.pk-shell-main { flex: 1; min-width: 0; overflow-x: clip; }
 .pk-shell-pad { padding: var(--space-4); }
 @media (min-width: 600px) { .pk-shell-pad { padding: var(--space-4) var(--space-5); } }
 @media (min-width: 1024px) {
@@ -117,7 +119,17 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 .pk-shell-columns { display: flex; gap: var(--space-6); justify-content: center; align-items: flex-start; padding: var(--space-6); }
 .pk-shell-feed { width: 100%; max-width: var(--feed-w); min-width: 0; }
 .pk-shell-wide { width: 100%; min-width: 0; }
-.pk-shell-rail { display: none; width: var(--rail-w); flex: none; flex-direction: column; gap: var(--space-4); position: sticky; top: calc(var(--topbar-h-desktop) + var(--space-6)); }
+/* The rail stays beside the feed and scrolls on its own when it is taller than
+   the window (the seller's sales, needs and trends), so nothing is out of reach. */
+.pk-shell-rail {
+  display: none; width: var(--rail-w); flex: none; flex-direction: column; gap: var(--space-4);
+  position: sticky; top: calc(var(--topbar-h-desktop) + var(--space-6));
+  max-height: calc(100dvh - var(--topbar-h-desktop) - 2 * var(--space-6));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent;
+  padding-bottom: var(--space-2);
+}
+.pk-shell-rail:hover, .pk-shell-rail:focus-within { scrollbar-color: var(--line-strong) transparent; }
+.pk-shell-rail > * { flex: none; }
 @media (min-width: 1280px) { .pk-shell-rail { display: flex; } }
 .pk-topbar-desktop { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: var(--topbar-h-desktop); padding: 0 var(--space-6); background: var(--chrome); border-bottom: 1px solid var(--line); }
 @media (max-width: 1023.98px) { .pk-topbar-desktop { display: none; } }

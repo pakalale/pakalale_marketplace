@@ -56,8 +56,10 @@ export function PostMedia({ photos: all, alt, onPhoto, priority }: PostMediaProp
             src={photo.url}
             alt={single ? alt : `${alt}, photo ${i + 1} of ${count}`}
             fill
-            crop={photo.showWhole ? undefined : single ? shape.crop : cellCrop(count, i, leadLandscape)}
+            crop={photo.showWhole || photo.hasAlpha || photo.focus ? undefined : single ? shape.crop : cellCrop(count, i, leadLandscape)}
             whole={photo.showWhole}
+            focus={photo.focus}
+            clear={photo.hasAlpha}
             maxWidth={saver ? DATA_SAVER_WIDTH : undefined}
             colour={photo.colour}
             sizes={large ? "(min-width: 600px) 560px, 100vw" : "(min-width: 600px) 280px, 50vw"}

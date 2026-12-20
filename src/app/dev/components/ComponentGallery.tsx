@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { FocusPicker } from "@/components/shop/ShopComposer";
 import { NeedsCard, SalesCard, SetupCard, ShopPostBox, StatTiles, TrendingCard, type ShopHomeData } from "@/components/shop/ShopHomeSections";
 import {
   Avatar,
@@ -118,6 +119,15 @@ const tall = samplePhoto(1080, 1920, "#7c3aed");
 const square = samplePhoto(1080, 1080, "#0e7490");
 const landscape = samplePhoto(1600, 1200, "#be185d");
 const panorama = samplePhoto(6000, 1500, "#b45309");
+// A product near the top of a tall photo, and a cut-out with no background.
+const topProduct = (() => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><rect width="100%" height="100%" fill="#047857"/><circle cx="540" cy="260" r="180" fill="#ffc531"/><text x="540" y="275" font-size="64" font-family="sans-serif" text-anchor="middle" fill="#1a1405">product</text></svg>`;
+  return { url: `data:image/svg+xml,${encodeURIComponent(svg)}`, width: 1080, height: 1920, colour: "#047857" };
+})();
+const cutOut = (() => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><path d="M300 200h400l100 150-100 50v400H300V400l-100-50z" fill="#be185d"/></svg>`;
+  return { url: `data:image/svg+xml,${encodeURIComponent(svg)}`, width: 1000, height: 1000, colour: null, hasAlpha: true };
+})();
 
 /** Every photo layout a post can have. */
 const photoPosts: FeedPostData[] = [
@@ -130,6 +140,9 @@ const photoPosts: FeedPostData[] = [
   { name: "Seven photos", photos: [square, tall, landscape, panorama, square, tall, landscape] },
   { name: "Panorama, shown whole (Show whole photos)", photos: [{ ...panorama, showWhole: true }] },
   { name: "Tall photo, shown whole", photos: [{ ...tall, showWhole: true }] },
+  { name: "Tall photo, product near the top, no focus set", photos: [topProduct] },
+  { name: "Same photo, seller tapped the product", photos: [{ ...topProduct, focus: [0.5, 0.135] as [number, number] }] },
+  { name: "Cut-out with no background", photos: [cutOut] },
   { name: "Photo that doesn't load", photos: [{ url: "/missing-photo.jpg", width: 1600, height: 1200 }] },
 ].map(({ name, photos }, i) => ({
   id: `shape-${i}`,
@@ -206,6 +219,8 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
   const [sheet, setSheet] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [on, setOn] = useState(true);
+  const [picking, setPicking] = useState(false);
+  const [point, setPoint] = useState<[number, number] | undefined>();
 
   return (
     <div data-theme={theme} className="flex min-w-0 flex-1 flex-col gap-8 bg-bg p-5 text-ink">
@@ -357,6 +372,11 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
         {posts.map((p) => (
           <FeedPost key={p.id} post={p} liked={likedPosts.includes(p.id)} onLike={() => setLikedPosts((ids) => (ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id]))} onSave={() => undefined} />
         ))}
+      </Section>
+
+      <Section title="Photo focus picker">
+        <Button onClick={() => setPicking(true)}>Choose where the product is</Button>
+        <FocusPicker src={picking ? topProduct.url : null} point={point} onClose={() => setPicking(false)} onPick={(p) => { setPoint(p ?? undefined); setPicking(false); }} />
       </Section>
 
       <Section title="Seller home">

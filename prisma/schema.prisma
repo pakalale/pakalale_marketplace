@@ -1865,6 +1865,11 @@ model Media {
   colour    String?
   // The shop asked for the photo not to be cropped (a flyer with text).
   showWhole Boolean  @default(false) @map("show_whole")
+  // Where the product is, as the seller tapped it: 0 to 1 from the left and the top.
+  focusX    Float?   @map("focus_x")
+  focusY    Float?   @map("focus_y")
+  // See-through pixels (a product cut-out): shown fitted on a light tile.
+  hasAlpha  Boolean  @default(false) @map("has_alpha")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("media")

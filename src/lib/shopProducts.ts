@@ -359,7 +359,7 @@ export async function createShopProduct(ownerId: string, input: ShopProductInput
   let postId: string | null = null;
   if (input.postArrival) {
     // The product is saved either way; a post that fails is reported, not undone.
-    const post = await createShopPost(ownerId, { kind: "arrival", text: `New in: ${input.name}.`, images: [], productId: id, promoPrice: null, endsOn: null });
+    const post = await createShopPost(ownerId, { kind: "arrival", text: `New in: ${input.name}.`, images: [], showWhole: false, productId: id, promoPrice: null, endsOn: null });
     if ("postId" in post) postId = post.postId;
   }
   return { id, slug, postId };

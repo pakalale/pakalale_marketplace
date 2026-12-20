@@ -45,7 +45,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | | in review |
 | 11c Customer home, logged out and signed in | redesign-11c-customer-home | | in review |
 | 11d Seller home | redesign-11d-seller-home | | in review |
-| 11e Photo uploads: shrink, focal point, data saver | redesign-11e-photos | | to do |
+| 11e Photo uploads: shrink, whole photos, data saver | redesign-11e-photos | | in review |
 | 10 Release | redesign → main (Davy merges) | | to do |
 
 ## Phase 11: livelier home and discovery (20 Dec 2026)
@@ -61,6 +61,7 @@ Follows Davy's local folder `pakalale-design-handoff/` (not committed). Where it
 - Photos (11b, approved 20 Dec): a `media` table holds each photo's size and main colour, keyed by its address (migration `20261220210000_media`, applied to the shared database). Uploads fill it; `scripts/measure-photos.ts` measured the 71 photos already uploaded. Pages crop through Cloudinary (`c_lfill,g_auto`), so the product stays in view and small photos are never enlarged.
 - Home (11c): the guest welcome card, category shortcuts, market and deal strips, and a "Following" feed tab for signed-in people. New API: `GET /api/customer/home` (the order on its way and followed shops, new posts first), `feed/v2?filter=following`, and an `open` flag on markets from `discover/rail` (now up to 8). No schema change. The phone top bar slides away while scrolling down; the feed tabs stay pinned.
 - Seller home (11d): the shop home is now the shared feed with the shop's numbers above it (phones) or beside it (desktop): sales this week with a 7-day chart, needs you now, stat tiles, finish your shop (same steps as the setup page), and trending in the market. `/api/shop/home` adds `week`, `trending`, `pendingOrders`, `products` and `averageOrder` and drops `lastPost`; `feed/v2` adds `reach` to the reader's own shop posts. Trending groups this week's sales by top-level category and shows a category only when at least 3 shops in the market list products in it. No schema change.
+- Photos (11e): every image upload shrinks on the phone first (`src/lib/shrinkPhoto.ts`: upright, long edge 2048px, WebP or JPEG, metadata and GPS dropped). "Show whole photos" in the post form sets `media.show_whole`, and those photos show fitted on a blurred copy of themselves. Data saver (Appearance; on by itself when the phone's data saver is on, `src/lib/dataSaver.ts`) caps feed photos at 640px and shows one photo of a multi-photo post until tapped. A seller-set focal point is not built: it needs new columns, and Cloudinary's subject crop (`g_auto`) covers it for now. No schema change.
 
 ## Working rules added by Davy (15 Dec 2026)
 

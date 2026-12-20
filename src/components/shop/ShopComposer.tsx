@@ -19,6 +19,7 @@ import {
   SearchField,
   StatusPill,
   StockLabel,
+  Switch,
   TextArea,
   showToast,
   useIsWide,
@@ -60,6 +61,8 @@ interface Draft {
   endsOn: string;
   text: string;
   images: string[];
+  /** "Show whole photos": the post's photos are fitted, never cropped. */
+  whole?: boolean;
 }
 
 const blank = (kind: ComposeKind): Draft => ({ kind, product: null, promoPrice: "", endsOn: "", text: "", images: [] });
@@ -169,6 +172,7 @@ export function ShopComposer({ shop, open, onClose, onPosted, featured }: ShopCo
           kind: draft.kind,
           text: draft.text,
           images: draft.images,
+          showWhole: Boolean(draft.whole),
           productId: draft.product?.id ?? null,
           promoPrice: draft.kind === "promotion" ? Number(draft.promoPrice) : null,
           endsOn: draft.kind === "promotion" ? draft.endsOn : null,
@@ -354,7 +358,7 @@ function toPreview(shop: OwnShopInfo, d: Draft): FeedPostData {
     marketName: shop.marketName,
     createdAt: new Date(),
     text: d.text.trim() || "What you write shows here.",
-    photos: (d.images.length ? d.images : d.product?.images?.slice(0, 1) ?? []).map((url) => ({ url })),
+    photos: d.images.length ? d.images.map((url) => ({ url, showWhole: Boolean(d.whole) })) : (d.product?.images?.slice(0, 1) ?? []).map((url) => ({ url })),
     product:
       d.kind !== "post" && d.product
         ? {
@@ -556,7 +560,7 @@ function ComposeForm({
         onChange={(e) => set({ text: e.target.value })}
       />
 
-      <Photos images={draft.images} onChange={(images) => set({ images })} />
+      <Photos images={draft.images} onChange={(images) => set({ images })} whole={Boolean(draft.whole)} onWhole={(whole) => set({ whole })} />
 
       {error && (
         <p className="pk-help pk-help-error m-0" role="alert">
@@ -576,7 +580,7 @@ function EndChip({ selected, onClick, children }: { selected: boolean; onClick: 
   );
 }
 
-function Photos({ images, onChange }: { images: string[]; onChange: (images: string[]) => void }) {
+function Photos({ images, onChange, whole, onWhole }: { images: string[]; onChange: (images: string[]) => void; whole: boolean; onWhole: (whole: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
   const { upload, uploading } = useUpload({ folder: "pakalale/posts", type: "image" });
@@ -617,6 +621,14 @@ function Photos({ images, onChange }: { images: string[]; onChange: (images: str
           </button>
         )}
       </div>
+      {images.length > 0 && (
+        <Switch
+          label="Show whole photos"
+          description="For flyers, price lists and wide shots: nothing is cut off. Otherwise photos are cropped to fit, around the product."
+          checked={whole}
+          onChange={(e) => onWhole(e.target.checked)}
+        />
+      )}
       {failed && (
         <p className="pk-help pk-help-error m-0" role="alert">
           <Icons.error className="pk-ico-sm" aria-hidden />

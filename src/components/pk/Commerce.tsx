@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { cdnCropLoader, cdnLoader } from "@/lib/cdnImage";
+import { cdnCropLoader, cdnLoader, cdnUrl } from "@/lib/cdnImage";
 import { isProductVideo } from "@/lib/product";
 import Link from "next/link";
 import { ChevronRight, Play, Trash2 } from "lucide-react";
@@ -30,10 +30,17 @@ interface PictureProps {
   crop?: string;
   /** The photo's main colour, shown until it loads. */
   colour?: string | null;
+  /**
+   * The seller asked not to crop: the whole photo, fitted, on a blurred copy
+   * of itself so the box still looks full.
+   */
+  whole?: boolean;
+  /** Data saver: no screen downloads a wider photo than this. */
+  maxWidth?: number;
 }
 
 /** A photo in its final box: fill-muted while it loads or when there is none, so nothing jumps. */
-export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority, fill, crop, colour }: PictureProps) {
+export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority, fill, crop, colour, whole, maxWidth }: PictureProps) {
   const [failed, setFailed] = useState<string | null>(null);
   const loaded = src && failed !== src;
   return (
@@ -48,7 +55,16 @@ export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width:
           </span>
         </>
       ) : loaded ? (
-        <Image src={src} loader={crop ? cdnCropLoader(src, crop) : cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" onError={() => setFailed(src)} />
+        whole ? (
+          <>
+            {/* 64px is plenty under a blur, and costs almost nothing. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cdnUrl(src, 64)} alt="" aria-hidden className="pk-pic-backdrop" />
+            <Image src={src} loader={cdnLoader(src, maxWidth)} alt={alt} fill sizes={sizes} priority={priority} className="pk-pic-whole" onError={() => setFailed(src)} />
+          </>
+        ) : (
+          <Image src={src} loader={crop ? cdnCropLoader(src, crop, maxWidth) : cdnLoader(src, maxWidth)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" onError={() => setFailed(src)} />
+        )
       ) : src ? (
         // The photo didn't load: the box stays, with the photo icon.
         <Icons.photos role="img" aria-label={alt} />

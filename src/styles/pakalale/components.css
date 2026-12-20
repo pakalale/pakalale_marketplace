@@ -513,3 +513,10 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
 .pk-reach dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); }
 .pk-reach dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 600px) { .pk-reach { margin-inline: var(--space-5); } }
+
+/* A photo the seller asked not to crop: whole, on a dimmed blur of itself. */
+.pk-pic .pk-pic-backdrop { inset: -10%; width: 120%; height: 120%; object-fit: cover; filter: blur(24px) brightness(0.55) saturate(1.2); transform: scale(1.05); }
+.pk-pic img.pk-pic-whole { object-fit: contain; }
+/* Data saver: the rest of a post's photos load when asked. */
+.pk-media-load { position: absolute; left: var(--space-3); bottom: var(--space-3); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: rgba(5, 8, 15, 0.72); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pk-media-load svg { width: 16px; height: 16px; }

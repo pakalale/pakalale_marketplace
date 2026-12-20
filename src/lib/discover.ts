@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { countsStock } from "@/lib/stockCount";
 import { prisma } from "@/lib/prisma";
+import { describePhotos } from "@/lib/media";
+import type { Photo } from "@/lib/photoShape";
 
 /**
  * Shared pieces of the discovery pages (search, category, deals): one product
@@ -68,6 +70,11 @@ export interface DiscoverProduct {
   photo: string | null;
   /** Every photo, for the product view. */
   photos: string[];
+  /**
+   * The same photos with what is known about each (size, colour, the seller's
+   * focus point, see-through background), once `withPhotoDetails` has run.
+   */
+  photoDetails?: Photo[];
   description: string;
   rating: number | null;
   reviewCount: number;
@@ -92,6 +99,17 @@ export async function activePromotions(productIds: string[]): Promise<Map<string
   // Two overlapping promotions: the one ending first is the one on show.
   for (const row of rows) if (!map.has(row.productId)) map.set(row.productId, row);
   return map;
+}
+
+/**
+ * Adds each product's photo details in one query, for the page about to be
+ * sent (not every candidate), so cards crop around the product and cut-outs
+ * sit on a light tile, as post photos do.
+ */
+export async function withPhotoDetails<T extends Pick<DiscoverProduct, "photos" | "photoDetails">>(products: T[]): Promise<T[]> {
+  if (!products.length) return products;
+  const details = await describePhotos(products.map((p) => p.photos));
+  return products.map((p, i) => ({ ...p, photoDetails: details[i] }));
 }
 
 export function toDiscoverProduct(row: CardRow, promo?: PromoRow): DiscoverProduct {

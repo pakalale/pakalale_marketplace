@@ -9,6 +9,7 @@ import {
   categoryWithChildren,
   searchWords,
   toDiscoverProduct,
+  withPhotoDetails,
   type DiscoverProduct,
 } from "@/lib/discover";
 
@@ -154,7 +155,7 @@ export async function GET(request: NextRequest) {
     const today = LUSAKA_DAY.format(new Date());
     const total = list.length;
     return NextResponse.json({
-      products: list.slice((page - 1) * limit, page * limit),
+      products: await withPhotoDetails(list.slice((page - 1) * limit, page * limit)),
       total,
       page,
       totalPages: Math.ceil(total / limit),

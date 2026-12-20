@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { DATA_SAVER_WIDTH, useDataSaver } from "@/lib/dataSaver";
-import { feedShape, isLandscape, type Photo } from "@/lib/photoShape";
+import { feedShape, focusPosition, isLandscape, ratioOf, type Photo } from "@/lib/photoShape";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Picture } from "./Commerce";
@@ -61,7 +61,7 @@ export function PostMedia({ photos: all, alt, onPhoto, href, priority }: PostMed
             fill
             crop={photo.showWhole || photo.hasAlpha || photo.focus ? undefined : single ? shape.crop : cellCrop(count, i, leadLandscape)}
             whole={photo.showWhole}
-            focus={photo.focus}
+            focus={focusPosition(photo, single ? shape.ratio : ratioOf(cellCrop(count, i, leadLandscape)))}
             clear={photo.hasAlpha}
             maxWidth={saver ? DATA_SAVER_WIDTH : undefined}
             colour={photo.colour}

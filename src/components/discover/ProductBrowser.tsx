@@ -473,6 +473,7 @@ export function DiscoverProductGrid({
             stock: p.stock,
             isService: p.isService,
             photo: p.photo,
+            photoInfo: p.photoDetails?.[0],
             rating: p.rating,
             reviewCount: p.reviewCount,
             shopName: p.shopName,

@@ -9,6 +9,7 @@ import { Avatar, Button, IconButton, Picture, RailSection, Skeleton, colourFor, 
 import type { BuyerOrder } from "@/lib/buyerOrders";
 import type { DiscoverProduct } from "@/lib/discover";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
+import { photoLook } from "@/lib/photoShape";
 import { productHref } from "@/lib/productLink";
 import { cn } from "@/lib/utils";
 
@@ -264,7 +265,7 @@ export function DealsStrip() {
         {deals.map((d) => (
           <Link key={d.id} href={productHref(d)} className="pk-deal-card">
             <span className="relative block">
-              <Picture src={d.photo} alt={d.name} crop="15:13" sizes="150px" className="pk-deal-photo" />
+              <Picture src={d.photo} alt={d.name} sizes="150px" className="pk-deal-photo" {...photoLook(d.photoDetails?.[0], "15:13")} />
               {d.wasPrice && <span className="pk-pill pk-pill-sale absolute left-2 top-2">{discountLabel(d.price, d.wasPrice)}</span>}
             </span>
             <span className="truncate text-label-sm text-ink">{d.name}</span>
@@ -300,7 +301,7 @@ export function DealsList() {
         {deals.slice(0, 4).map((d) => (
           <li key={d.id}>
             <Link href={productHref(d)} className="pk-rail-row">
-              <Picture src={d.photo} alt="" crop="1:1" sizes="44px" className="pk-rail-thumb" />
+              <Picture src={d.photo} alt="" sizes="44px" className="pk-rail-thumb" {...photoLook(d.photoDetails?.[0], "1:1")} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body-sm text-ink">{d.name}</span>
                 <DealPrice d={d} />

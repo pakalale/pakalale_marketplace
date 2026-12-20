@@ -1,7 +1,8 @@
 "use client";
 
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
-import { ChevronDown, CircleAlert, Search } from "lucide-react";
+import { ChevronDown, CircleAlert } from "lucide-react";
+import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { LogoSlot } from "./LogoSlot";
 
@@ -179,7 +180,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
 ) {
   return (
     <div className={cn("pk-search", className)} role="search">
-      <Search className="pk-ico" aria-hidden />
+      <Icons.search className="pk-ico" aria-hidden />
       <input ref={ref} type={type} aria-label={label} placeholder={placeholder} {...rest} />
       {trailing}
     </div>

@@ -72,7 +72,7 @@ const GUEST_SIDEBAR: SidebarGroup[] = [
 
 function GuestSidebarCard() {
   return (
-    <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line p-4">
+    <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] bg-fill-muted p-4">
       <div className="flex flex-col gap-1">
         <p className="m-0 text-body-sm font-semibold text-ink">Order from local shops</p>
         <p className="m-0 text-caption text-ink-muted">Save products, message shops and track pickups.</p>

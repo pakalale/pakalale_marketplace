@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { X } from "lucide-react";
+import { Icons } from "@/components/icons";
 import type { CSSProperties, ElementType, ReactNode } from "react";
 import toastApi from "react-hot-toast";
 import { cn } from "@/lib/utils";
@@ -10,12 +11,12 @@ import { cn } from "@/lib/utils";
 export type BannerTone = "info" | "brand" | "warning" | "danger" | "success" | "plain";
 
 const BANNER_ICON: Record<BannerTone, ElementType> = {
-  info: Info,
-  brand: Info,
-  warning: TriangleAlert,
-  danger: CircleAlert,
-  success: CircleCheck,
-  plain: Info,
+  info: Icons.info,
+  brand: Icons.info,
+  warning: Icons.warning,
+  danger: Icons.error,
+  success: Icons.success,
+  plain: Icons.info,
 };
 
 interface BannerProps {

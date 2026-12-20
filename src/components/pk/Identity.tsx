@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { cdnFixed } from "@/lib/cdnImage";
-import { BadgeCheck, Star } from "lucide-react";
+import { Star } from "lucide-react";
+import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { formatMoney, initials } from "@/lib/format";
 
@@ -8,6 +9,16 @@ import { formatMoney, initials } from "@/lib/format";
 
 export type AvatarSize = "sm" | "md" | "lg" | "xl";
 const AVATAR_PX: Record<AvatarSize, number> = { sm: 24, md: 32, lg: 40, xl: 64 };
+
+/** Saturated fills that carry white initials, from the home redesign. */
+const AVATAR_COLOURS = ["#7c3aed", "#4f46e5", "#0e7490", "#2563eb", "#047857", "#be185d", "#b45309"];
+
+/** The same name always gets the same colour, on every page. */
+function avatarColour(name: string): string {
+  let hash = 0;
+  for (const ch of name.trim().toLowerCase()) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0;
+  return AVATAR_COLOURS[hash % AVATAR_COLOURS.length];
+}
 
 interface AvatarProps {
   name: string;
@@ -31,6 +42,7 @@ export function Avatar({ name, src, kind = "person", size = "lg", soft, classNam
         soft && !src && "pk-avatar-soft",
         className
       )}
+      style={src || soft ? undefined : { background: avatarColour(name), color: "#ffffff" }}
     >
       {src ? <Image {...cdnFixed(src, px)} alt="" width={px} height={px} /> : <span aria-hidden>{initials(name) || "?"}</span>}
       <span className="sr-only">{name}</span>
@@ -42,7 +54,7 @@ export function Avatar({ name, src, kind = "person", size = "lg", soft, classNam
 export function VerifiedTick({ className }: { className?: string }) {
   return (
     <span className="inline-flex" title="Verified shop">
-      <BadgeCheck className={cn("pk-verified", className)} aria-hidden />
+      <Icons.verified className={cn("pk-verified", className)} aria-hidden />
       <span className="sr-only">Verified</span>
     </span>
   );

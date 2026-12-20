@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct } from "@/lib/discover";
+import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct, withPhotoDetails } from "@/lib/discover";
 import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!shop || !availability?.browsable) return NextResponse.json({ error: "Product not found", code: "NOT_FOUND" }, { status: 404 });
 
     const otherPromos = await activePromotions(others.map((p) => p.id));
-    const card = toDiscoverProduct(row, promos.get(row.id));
+    const [card] = await withPhotoDetails([toDiscoverProduct(row, promos.get(row.id))]);
     // A product the shop switched off, or any product of a shop that can't
     // take orders now, reads as not available rather than disappearing.
     const orderable = row.isAvailable && availability.trading;
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         payment: paymentLine(shop.paymentMethods.map((m) => m.method)),
         replies: await shopReplyLine(row.shop.ownerId).catch(() => null),
       },
-      more: others.map((p) => toDiscoverProduct(p, otherPromos.get(p.id))),
+      more: await withPhotoDetails(others.map((p) => toDiscoverProduct(p, otherPromos.get(p.id)))),
       isOwner: session?.id === row.shop.ownerId,
     });
   } catch (error) {

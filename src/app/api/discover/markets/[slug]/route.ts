@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct } from "@/lib/discover";
+import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct, withPhotoDetails } from "@/lib/discover";
 import { MARKET_WHERE, isNewShop, marketRating, shopCategoryLine, tradingShops } from "@/lib/markets";
 import { marketHours } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           isNew: isNewShop(s),
           following: followed.has(s.id),
         })),
-      popular: rows.map((r) => toDiscoverProduct(r, promos.get(r.id))),
+      popular: await withPhotoDetails(rows.map((r) => toDiscoverProduct(r, promos.get(r.id)))),
     });
   } catch (error) {
     console.error("Discover market error:", error);

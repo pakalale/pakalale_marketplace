@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { cdnCropLoader, cdnLoader, cdnUrl } from "@/lib/cdnImage";
+import { photoLook, type Photo } from "@/lib/photoShape";
 import { isProductVideo } from "@/lib/product";
 import Link from "next/link";
 import { ChevronRight, Play, Trash2 } from "lucide-react";
@@ -37,7 +38,10 @@ interface PictureProps {
   whole?: boolean;
   /** Data saver: no screen downloads a wider photo than this. */
   maxWidth?: number;
-  /** The seller's tap on the product: the crop keeps this point in view. */
+  /**
+   * Where the covering photo sits, 0 to 1 across and down (`object-position`):
+   * from the seller's tap, placed by `focusPosition` so the product is centred.
+   */
   focus?: [number, number];
   /** A cut-out (see-through pixels): fitted on a light tile, so it isn't muddy on navy. */
   clear?: boolean;
@@ -114,6 +118,8 @@ export interface ProductCardData {
   href: string;
   /** Promotions: when the price goes back. */
   endsAt?: string | Date | null;
+  /** What is known about the photo: the seller's focus point, a cut-out, its colour. */
+  photoInfo?: Photo | null;
 }
 
 interface ProductCardProps {
@@ -142,7 +148,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
   return (
     <div className={cn("pk-product group", layout === "row" && "pk-product-row", soldOut && "pk-product-out", className)} style={style}>
       <div className="pk-product-media">
-        <Picture src={p.photo} alt={p.name} className={layout === "row" ? "" : "w-full"} sizes={layout === "row" ? "88px" : undefined} />
+        <Picture src={p.photo} alt={p.name} className={layout === "row" ? "" : "w-full"} sizes={layout === "row" ? "88px" : undefined} {...photoLook(p.photoInfo, "1:1")} />
         {sale && layout === "grid" && (
           <div className="pk-product-tags">
             <StatusPill tone="sale">{sale}</StatusPill>

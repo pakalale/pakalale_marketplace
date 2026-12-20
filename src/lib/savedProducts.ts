@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { activePromotions, LIVE_SHOP, PRODUCT_CARD_SELECT, toDiscoverProduct, type DiscoverProduct } from "@/lib/discover";
+import { activePromotions, LIVE_SHOP, PRODUCT_CARD_SELECT, toDiscoverProduct, withPhotoDetails, type DiscoverProduct } from "@/lib/discover";
 import { formatMoney } from "@/lib/format";
 import { createNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
@@ -24,7 +24,7 @@ export async function loadSavedProducts(userId: string): Promise<DiscoverProduct
     select: { product: { select: PRODUCT_CARD_SELECT } },
   });
   const promos = await activePromotions(rows.map((r) => r.product.id));
-  return rows.map((r) => toDiscoverProduct(r.product, promos.get(r.product.id)));
+  return withPhotoDetails(rows.map((r) => toDiscoverProduct(r.product, promos.get(r.product.id))));
 }
 
 /** Save these products (idempotent), keeping the price each was saved at. */

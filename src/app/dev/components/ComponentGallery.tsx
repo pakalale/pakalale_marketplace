@@ -353,6 +353,9 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
           {products.map((p, i) => (
             <ProductCard key={p.id} product={p} saved={i === 0} onSave={() => undefined} onAdd={() => undefined} style={{ ["--i" as string]: i }} />
           ))}
+          {/* Photo details on cards: the product near the top kept in view, and a cut-out on its light tile. */}
+          <ProductCard product={{ ...products[0], id: "p-focus", name: "Tall photo, focus set", photo: topProduct.url, photoInfo: { ...topProduct, focus: [0.5, 0.135] } }} onAdd={() => undefined} />
+          <ProductCard product={{ ...products[0], id: "p-clear", name: "Cut-out photo", photo: cutOut.url, photoInfo: cutOut }} onAdd={() => undefined} />
         </ProductGrid>
         <ProductCard product={products[1]} layout="row" onAdd={() => undefined} />
         <ShopCard shop={{ name: "Mwila Fabrics", verified: true, marketName: "Soweto Market", rating: 4.6, reviewCount: 23, productCount: 48, href: "#" }} onFollow={() => undefined} />

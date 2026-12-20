@@ -32,9 +32,10 @@ import { OptionPicker, useOptionChoice } from "./OptionPicker";
 import type { ProductDetail } from "./types";
 import { useRecentlyViewed } from "@/store/recentlyViewedStore";
 import { useAddToCart } from "./useAddToCart";
+import { photoLook, type Photo } from "@/lib/photoShape";
 
 /** Phones: swipe through the photos, with a 1/4 count and dots. */
-function PhoneGallery({ photos, name }: { photos: string[]; name: string }) {
+function PhoneGallery({ photos, details, name }: { photos: string[]; details?: Photo[]; name: string }) {
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const list = photos.length ? photos : [null];
@@ -50,7 +51,7 @@ function PhoneGallery({ photos, name }: { photos: string[]; name: string }) {
         }}
       >
         {list.map((src, i) => (
-          <Picture key={(src ?? "none") + i} src={src} alt={list.length > 1 ? `${name}, photo ${i + 1} of ${list.length}` : name} className="h-full w-full" sizes="100vw" priority={i === 0} />
+          <Picture key={(src ?? "none") + i} src={src} alt={list.length > 1 ? `${name}, photo ${i + 1} of ${list.length}` : name} className="h-full w-full" sizes="100vw" priority={i === 0} {...photoLook(details?.[i])} />
         ))}
       </div>
       {list.length > 1 && (
@@ -70,7 +71,7 @@ function PhoneGallery({ photos, name }: { photos: string[]; name: string }) {
 }
 
 /** Desktop: thumbnails down the left, the chosen photo large. */
-function DesktopGallery({ photos, name }: { photos: string[]; name: string }) {
+function DesktopGallery({ photos, details, name }: { photos: string[]; details?: Photo[]; name: string }) {
   const [index, setIndex] = useState(0);
   const list = photos.length ? photos : [null];
   return (
@@ -79,13 +80,13 @@ function DesktopGallery({ photos, name }: { photos: string[]; name: string }) {
         <div className="flex flex-col gap-2">
           {list.map((src, i) => (
             <button key={(src ?? "none") + i} type="button" className="pk-thumb" aria-pressed={i === index} aria-label={`Photo ${i + 1} of ${list.length}`} onClick={() => setIndex(i)}>
-              <Picture src={src} alt="" className="h-full w-full" sizes="72px" />
+              <Picture src={src} alt="" className="h-full w-full" sizes="72px" {...photoLook(details?.[i], "1:1")} />
             </button>
           ))}
         </div>
       )}
       <div className="min-w-0 flex-1 overflow-hidden rounded-[var(--radius-lg)] border border-line">
-        <Picture key={index} src={list[index]} alt={name} className="pk-anim-fade aspect-square w-full" sizes="(min-width: 1280px) 560px, 45vw" priority />
+        <Picture key={index} src={list[index]} alt={name} className="pk-anim-fade aspect-square w-full" sizes="(min-width: 1280px) 560px, 45vw" priority {...photoLook(details?.[index])} />
       </div>
     </div>
   );
@@ -356,8 +357,8 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
         {crumbs}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
           <div>
-            <PhoneGallery photos={p.photos} name={p.name} />
-            <DesktopGallery photos={p.photos} name={p.name} />
+            <PhoneGallery photos={p.photos} details={p.photoDetails} name={p.name} />
+            <DesktopGallery photos={p.photos} details={p.photoDetails} name={p.name} />
           </div>
 
           <div className="flex flex-col gap-4 px-4 lg:px-0">

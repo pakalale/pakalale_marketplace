@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { DATA_SAVER_WIDTH, useDataSaver } from "@/lib/dataSaver";
 import { feedShape, isLandscape, type Photo } from "@/lib/photoShape";
@@ -12,6 +13,8 @@ interface PostMediaProps {
   /** Describes the photos: the product's name, or who posted them. */
   alt: string;
   onPhoto?: (index: number) => void;
+  /** A post about a product: the photos open its page instead of the viewer (the page has the viewer). */
+  href?: string;
   /** The first post on screen loads its photo right away. */
   priority?: boolean;
 }
@@ -30,7 +33,7 @@ function cellCrop(count: number, index: number, leadLandscape: boolean): string 
  * "+2" on the fourth when there are more. The box is reserved before anything
  * loads, so the feed never jumps.
  */
-export function PostMedia({ photos: all, alt, onPhoto, priority }: PostMediaProps) {
+export function PostMedia({ photos: all, alt, onPhoto, href, priority }: PostMediaProps) {
   const saver = useDataSaver();
   const [loadAll, setLoadAll] = useState(false);
   // Data saver shows the first photo until the reader asks for the rest.
@@ -67,6 +70,18 @@ export function PostMedia({ photos: all, alt, onPhoto, priority }: PostMediaProp
           />
         );
         const more = hidden > 0 && i === shown.length - 1;
+        if (href) {
+          return (
+            <Link key={photo.url + i} href={href} className="pk-media-cell pk-media-link" aria-label={`Open ${alt}`}>
+              {picture}
+              {more && (
+                <span className="pk-media-more" aria-hidden>
+                  +{hidden}
+                </span>
+              )}
+            </Link>
+          );
+        }
         return (
           <button
             key={photo.url + i}

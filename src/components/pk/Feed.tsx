@@ -72,6 +72,8 @@ interface FeedPostProps {
   likesHref?: string;
   /** Tapping a photo opens every photo full screen. */
   onPhoto?: (index: number) => void;
+  /** Tapping a photo goes here instead (a product post: its product page). */
+  photoHref?: string;
   /** The first post on screen: its photo loads right away. */
   priority?: boolean;
   /** Takes the Add button's place in the product bar (the owner's Restock). */
@@ -84,7 +86,7 @@ interface FeedPostProps {
  * bar attached under them (a strip with its own photo when the post has none),
  * so people can buy without opening the post, then counts and actions.
  */
-export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, priority, productAction, className }: FeedPostProps) {
+export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, photoHref, priority, productAction, className }: FeedPostProps) {
   const [expanded, setExpanded] = useState(false);
   // Set by the tap, so posts already liked when the feed loads stay still.
   const [popped, setPopped] = useState(false);
@@ -131,7 +133,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
         </button>
       )}
 
-      <PostMedia photos={photos} alt={p.product?.name ?? `Photo from ${p.author.name}`} onPhoto={onPhoto} priority={priority} />
+      <PostMedia photos={photos} alt={p.product?.name ?? `Photo from ${p.author.name}`} onPhoto={onPhoto} href={photoHref} priority={priority} />
 
       {p.product && (
         <div className={photos.length > 0 ? "pk-bar" : "pk-strip"}>

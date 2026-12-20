@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { feedKind } from "@/lib/feedKind";
 import { describePhotos } from "@/lib/media";
+import { postsReach } from "@/lib/shopHome";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -169,8 +170,15 @@ export async function GET(request: NextRequest) {
     }).sort((a, b) => (newestFirst ? b.createdAt.getTime() - a.createdAt.getTime() : b.score - a.score));
     const total = await prisma.feedPost.count({ where });
     const pagePosts = scored.slice((page - 1) * limit, page * limit).map((post) => ({ ...post, score: Math.round(post.score * 100) / 100 }));
-    const photos = homeView ? await describePhotos(pagePosts.map((post) => post.images)) : null;
-    return NextResponse.json({ posts: photos ? pagePosts.map((post, i) => ({ ...post, photos: photos[i] })) : pagePosts, total, page, totalPages: Math.ceil(total / limit) });
+    const productOf = new Map(candidates.map((post) => [post.id, post.relatedProduct?.id]));
+    const own = homeView && session ? pagePosts.filter((post) => post.authorId === session.id && post.author.shopId) : [];
+    const [photos, reach] = await Promise.all([
+      homeView ? describePhotos(pagePosts.map((post) => post.images)) : Promise.resolve(null),
+      // A shop sees how its own posts did, on the post in the feed.
+      postsReach(own.map((post) => ({ id: post.id, authorId: post.authorId, createdAt: post.createdAt, productId: productOf.get(post.id) ?? null, shopId: post.author.shopId }))),
+    ]);
+    const withExtras = pagePosts.map((post, i) => ({ ...post, ...(photos ? { photos: photos[i] } : {}), ...(reach.has(post.id) ? { reach: reach.get(post.id) } : {}) }));
+    return NextResponse.json({ posts: withExtras, total, page, totalPages: Math.ceil(total / limit) });
   } catch (error) {
     console.error("Feed v2 GET error:", error);
     return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { NeedsCard, SalesCard, SetupCard, ShopPostBox, StatTiles, TrendingCard, type ShopHomeData } from "@/components/shop/ShopHomeSections";
 import {
   Avatar,
   Banner,
@@ -141,6 +142,45 @@ const photoPosts: FeedPostData[] = [
   comments: 12,
   href: "#",
 }));
+
+// Sample figures for the seller home cards: only for this page.
+const shopHome: ShopHomeData = {
+  shop: { id: "s1", name: "Bed Rose", logo: null, verified: true, marketName: "Soweto Market", hours: { label: "Open until 18:00", tone: "success" }, ownerFirstName: "Davy" },
+  stats: { salesToday: 450, ordersToday: 2, newOrders: 1, views: 0, viewsChange: null, salesWeek: 2650, salesWeekChange: 18, pendingOrders: 1, products: 12, averageOrder: 331 },
+  week: ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"].map((date, i) => ({ date, total: [200, 0, 350, 300, 900, 450, 450][i] })),
+  trending: [
+    { name: "Fashion", slug: "fashion", sold: 42, change: 18, mine: false },
+    { name: "Food and groceries", slug: "food-and-groceries", sold: 27, change: 42, mine: false },
+    { name: "Services", slug: "services", sold: 9, change: -5, mine: true },
+  ],
+  today: { online: { count: 1, total: 250 }, walkIn: { count: 1, total: 200 } },
+  needs: [
+    { kind: "orders", title: "Dee Classic ordered", text: "1× Photo shoot · K250. Reply within 42 min.", at: new Date().toISOString(), href: "#", urgent: true },
+    { kind: "messages", title: "2 unread messages", text: "Mwila: “Do you have size 40?”", at: new Date().toISOString(), href: "#", urgent: true },
+  ],
+  setup: {
+    done: 3,
+    total: 6,
+    next: null,
+    steps: [
+      { key: "profile", label: "Shop name, logo and cover", done: true, href: "#" },
+      { key: "location", label: "Location and map pin", done: true, href: "#" },
+      { key: "hours", label: "Opening hours", done: false, href: "#" },
+      { key: "products", label: "Add 3 products", done: true, href: "#" },
+      { key: "verify", label: "Verify your shop", done: false, href: "#" },
+      { key: "promotion", label: "Make your first promotion", done: false, href: "#" },
+    ],
+  },
+  featured: { activeUntil: null, nextAt: null },
+};
+
+const ownPost = {
+  ...posts[0],
+  id: "own",
+  author: { ...posts[0].author, name: "Bed Rose", you: true },
+  product: posts[0].product ? { ...posts[0].product, stock: 0, isService: false } : null,
+  reach: { seenBy: 126, orders: 1 },
+};
 
 const statuses: DesignOrderStatus[] = ["awaiting", "confirmed", "ready", "on_the_way", "collected", "delivered", "cancelled"];
 
@@ -315,6 +355,22 @@ function Panel({ theme }: { theme: "light" | "dark" }) {
         {posts.map((p) => (
           <FeedPost key={p.id} post={p} liked={likedPosts.includes(p.id)} onLike={() => setLikedPosts((ids) => (ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id]))} onSave={() => undefined} />
         ))}
+      </Section>
+
+      <Section title="Seller home">
+        <div className="seller-home grid gap-4 bp-md:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <SalesCard data={shopHome} />
+            <NeedsCard needs={shopHome.needs} />
+            <StatTiles data={shopHome} className="!px-0" />
+            <SetupCard setup={shopHome.setup} onStep={() => false} />
+            <ShopPostBox name="Bed Rose" logo={null} market="Soweto Market" onOpen={() => undefined} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <TrendingCard rows={shopHome.trending} market="Soweto" />
+            <FeedPost post={ownPost} productAction={<Button>Restock</Button>} />
+          </div>
+        </div>
       </Section>
 
       <Section title="Photo shapes">

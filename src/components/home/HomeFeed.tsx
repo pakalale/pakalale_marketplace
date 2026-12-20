@@ -59,6 +59,8 @@ export interface ApiPost {
     hasOptions?: boolean;
   } | null;
   createdAt: string;
+  /** Only on the reader's own shop posts: people who saw it and orders since. */
+  reach?: { seenBy: number; orders: number | null };
 }
 
 export interface PostState extends ApiPost {
@@ -75,7 +77,7 @@ const FILTERS: { value: FeedFilter; label: string; signedIn?: boolean }[] = [
   { value: "nearby", label: "Nearby" },
 ];
 
-export function toCard(p: PostState, profileBase: string | null): FeedPostData {
+export function toCard(p: PostState, profileBase: string | null, viewerId?: string | null): FeedPostData {
   const product = p.product && p.product.name ? p.product : null;
   return {
     id: p.id,
@@ -87,7 +89,9 @@ export function toCard(p: PostState, profileBase: string | null): FeedPostData {
       verified: p.author.isShopVerified,
       // Shops have a public storefront; people's profiles need an account for now.
       href: p.author.shopId ? `/s/${p.author.shopId}` : profileBase ? `${profileBase}/${p.author.id}` : undefined,
+      you: Boolean(viewerId && p.authorId === viewerId),
     },
+    reach: p.reach ?? null,
     marketName: p.marketName,
     createdAt: p.createdAt,
     text: p.content,
@@ -322,7 +326,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
               priority={i === 0}
               onPhoto={(index) => setViewer({ post: p, index })}
               className="pk-anim-rise"
-              post={toCard(p, profileBase)}
+              post={toCard(p, profileBase, userId)}
               liked={p.liked}
               saved={p.saved}
               onLike={() => void like(p)}
@@ -330,6 +334,12 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
               onShare={() => void share(p)}
               onSave={() => void save(p)}
               onAdd={canAdd(p) ? () => add(p) : undefined}
+              productAction={
+                // The owner restocks their own sold-out product right from the post.
+                p.reach && p.product?.id && !p.product.isService && (p.product.isAvailable === false || (p.product.stock ?? 0) <= 0) ? (
+                  <Button href={`/shop/products/${p.product.id}`}>Restock</Button>
+                ) : undefined
+              }
               menu={menuFor(p)}
             />,
             i === 1 && afterSecond ? <Fragment key="after-second">{afterSecond}</Fragment> : null,

@@ -504,3 +504,12 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
   /* A scrolling row clips what sticks out, so it gets the frame's room inside. */
   .pk-chips { padding-block: 6px; margin-block: -6px; }
 }
+
+/* The owner's own post: "· You" by the name, and how far it went. */
+.pk-post-you { flex: none; font-size: 12px; font-weight: 700; color: var(--ink-brand); }
+.pk-reach { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-3) var(--space-4) 0; padding: var(--space-2) 0; border-radius: var(--radius-md); background: var(--inset); }
+.pk-reach > div { display: flex; flex-direction: column-reverse; padding: 0 var(--space-3); min-width: 0; }
+.pk-reach > div + div { border-left: 1px solid var(--line); }
+.pk-reach dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); }
+.pk-reach dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 600px) { .pk-reach { margin-inline: var(--space-5); } }

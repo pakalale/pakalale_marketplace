@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { expireUnconfirmed } from "@/lib/orderFlow";
 import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/openingHours";
 import { verifyStateOf } from "@/lib/shopVerification";
+import { formatMoney } from "@/lib/format";
+import { marketTrending, type TrendRow } from "@/lib/shopTrending";
 
 /**
  * The shop owner's home (Phase 5a): today's numbers, what needs them now,
@@ -126,7 +128,7 @@ async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Prom
       where: { shopId: shop.id, status: "OrderPlaced" },
       orderBy: { createdAt: "desc" },
       take: 20,
-      select: { createdAt: true, confirmBy: true, customer: { select: { firstName: true, lastName: true } } },
+      select: { createdAt: true, confirmBy: true, total: true, customer: { select: { firstName: true, lastName: true } }, items: { select: { quantity: true, productName: true } } },
     }),
     prisma.message.findMany({
       where: { isRead: false, senderId: { not: ownerId }, type: { not: "System" }, chat: { isActive: true, participants: { some: { userId: ownerId } } } },
@@ -164,10 +166,13 @@ async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Prom
     const deadline = newOrders.map((o) => o.confirmBy?.getTime() ?? o.createdAt.getTime() + replyMinutes * 60_000).sort((a, b) => a - b)[0];
     const left = Math.round((deadline - Date.now()) / 60_000);
     const when = left <= 0 ? "Reply now, they're waiting." : left >= 60 ? `Reply within ${Math.round(left / 60)} hour${Math.round(left / 60) === 1 ? "" : "s"}.` : `Reply within ${left} min.`;
+    const only = newOrders.length === 1 ? newOrders[0] : null;
+    // One order names the buyer and what they want, so the owner can act without opening it.
+    const what = only ? only.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ") : "";
     items.push({
       kind: "orders",
-      title: `${newOrders.length} new order${newOrders.length === 1 ? "" : "s"}`,
-      text: `${namesLine(names, names.length)}. ${when}`,
+      title: only ? `${names[0] || "A buyer"} ordered` : `${newOrders.length} new orders`,
+      text: only ? `${what} · ${formatMoney(Number(only.total))}. ${when}` : `${namesLine(names, names.length)}. ${when}`,
       at: newOrders[0].createdAt.toISOString(),
       href: "/shop/orders",
       urgent: true,
@@ -221,11 +226,38 @@ export interface ShopHomeData {
     viewsChange: number | null;
     salesWeek: number;
     salesWeekChange: number | null;
+    /** Orders waiting for the shop to confirm: the same count as Needs you now and the Orders badge. */
+    pendingOrders: number;
+    products: number;
+    /** This week's sales divided by the number of sales; null before the first sale. */
+    averageOrder: number | null;
   };
+  /** The last 7 days, oldest first, today last (Lusaka dates). */
+  week: { date: string; total: number }[];
+  /** What sells in the shop's market this week, by category (at least 3 shops per category). */
+  trending: TrendRow[];
   today: { online: { count: number; total: number }; walkIn: { count: number; total: number } };
   needs: NeedItem[];
   setup: { done: number; total: number; next: string | null; steps: SetupStep[] };
   featured: { activeUntil: string | null; nextAt: string | null };
+}
+
+const lusakaDate = (d: Date) => new Date(d.getTime() + 2 * 3_600_000).toISOString().slice(0, 10);
+
+/** Each of the last 7 days' sales, for the chart on the home. */
+async function salesByDay(shopId: string, from: Date, to: Date) {
+  const [online, walkIn] = await Promise.all([
+    prisma.order.findMany({ where: { shopId, saleRecordedAt: { gte: from, lt: to } }, select: { total: true, saleRecordedAt: true } }),
+    prisma.walkInSale.findMany({ where: { shopId, undoneAt: null, createdAt: { gte: from, lt: to } }, select: { total: true, createdAt: true } }),
+  ]);
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: lusakaDate(new Date(from.getTime() + i * DAY + 3_600_000)), total: 0 }));
+  const add = (at: Date | null, total: unknown) => {
+    const day = at && days.find((d) => d.date === lusakaDate(at));
+    if (day) day.total += Number(total ?? 0);
+  };
+  online.forEach((o) => add(o.saleRecordedAt, o.total));
+  walkIn.forEach((w) => add(w.createdAt, w.total));
+  return days;
 }
 
 /** What sold (orders handed over, walk-in sales not undone) between two times. */
@@ -269,7 +301,7 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
   const weekStart = new Date(tomorrow.getTime() - 7 * DAY);
   const prevWeekStart = new Date(weekStart.getTime() - 7 * DAY);
 
-  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, views, prevViews, featured] = await Promise.all([
+  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, views, prevViews, featured, days, trending] = await Promise.all([
     prisma.platformConfig.findFirst({ select: { orderReplyMinutes: true } }),
     prisma.shopSpecialDay.findMany({ where: { shopId: shop.id, date: { gte: new Date(today.getTime() - DAY), lte: tomorrow } } }),
     prisma.product.count({ where: { shopId: shop.id } }),
@@ -281,6 +313,8 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
     prisma.shopActivityEvent.count({ where: { shopId: shop.id, eventType: "ShopProfileView", createdAt: { gte: weekStart } } }),
     prisma.shopActivityEvent.count({ where: { shopId: shop.id, eventType: "ShopProfileView", createdAt: { gte: prevWeekStart, lt: weekStart } } }),
     featuredState(shop.id, ownerId),
+    salesByDay(shop.id, weekStart, tomorrow),
+    shop.locationId ? marketTrending(shop.locationId, shop.id, weekStart, prevWeekStart) : Promise.resolve([]),
   ]);
 
   const steps = await setupSteps(shop, productCount);
@@ -307,7 +341,12 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
       viewsChange: change(views, prevViews),
       salesWeek: weekTotal,
       salesWeekChange: change(weekTotal, prevTotal),
+      pendingOrders: newOrders,
+      products: productCount,
+      averageOrder: week.online.count + week.walkIn.count > 0 ? Math.round(weekTotal / (week.online.count + week.walkIn.count)) : null,
     },
+    week: days,
+    trending,
     today: todaySales,
     needs: await needs(shop, ownerId, config?.orderReplyMinutes ?? 60),
     setup: { done: steps.filter((s) => s.done).length, total: steps.length, next: next ? SETUP_NEXT[next.key] : null, steps },
@@ -329,4 +368,27 @@ export async function postStats(postId: string, shopId: string) {
       : Promise.resolve(null),
   ]);
   return { seenBy: seen.length, openedProduct: opened, orders };
+}
+
+/**
+ * Reach for a page of the owner's own posts in one go: people who saw each
+ * post, and orders of its product since it went up. Likes come with the post.
+ */
+export async function postsReach(posts: { id: string; authorId: string; createdAt: Date; productId: string | null; shopId: string | null }[]) {
+  if (!posts.length) return new Map<string, { seenBy: number; orders: number | null }>();
+  const seen = await prisma.feedEvent.findMany({
+    where: { postId: { in: posts.map((p) => p.id) }, eventType: "View", userId: { not: null } },
+    distinct: ["postId", "userId"],
+    select: { postId: true, userId: true },
+  });
+  const orders = await Promise.all(
+    posts.map((p) =>
+      p.productId && p.shopId
+        ? prisma.order.count({ where: { shopId: p.shopId, createdAt: { gte: p.createdAt }, status: { not: "Cancelled" }, items: { some: { productId: p.productId } } } })
+        : Promise.resolve(null),
+    ),
+  );
+  return new Map(
+    posts.map((p, i) => [p.id, { seenBy: seen.filter((e) => e.postId === p.id && e.userId !== p.authorId).length, orders: orders[i] }]),
+  );
 }

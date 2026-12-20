@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ElementType, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { formatEndsAt, formatRelative, plural } from "@/lib/format";
+import { formatEndsAt, formatNumber, formatRelative, plural } from "@/lib/format";
 import type { Photo } from "@/lib/photoShape";
 import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
@@ -26,7 +26,8 @@ const KIND: Record<PostKind, { label: string; tone: PillTone; icon?: ElementType
 export interface FeedPostData {
   id: string;
   kind: PostKind;
-  author: { name: string; avatar?: string | null; isShop: boolean; verified?: boolean; href?: string };
+  /** `you`: the reader wrote it (their own shop's post). */
+  author: { name: string; avatar?: string | null; isShop: boolean; verified?: boolean; href?: string; you?: boolean };
   marketName?: string | null;
   createdAt: string | Date;
   text: string;
@@ -49,6 +50,8 @@ export interface FeedPostData {
   countLabel?: string | null;
   /** The comment button's word, when the kind's default doesn't fit. */
   commentLabel?: string;
+  /** The owner's own post: how far it went. Replaces the likes and comments line. */
+  reach?: { seenBy: number; orders: number | null } | null;
 }
 
 interface FeedPostProps {
@@ -71,6 +74,8 @@ interface FeedPostProps {
   onPhoto?: (index: number) => void;
   /** The first post on screen: its photo loads right away. */
   priority?: boolean;
+  /** Takes the Add button's place in the product bar (the owner's Restock). */
+  productAction?: ReactNode;
   className?: string;
 }
 
@@ -79,7 +84,7 @@ interface FeedPostProps {
  * bar attached under them (a strip with its own photo when the post has none),
  * so people can buy without opening the post, then counts and actions.
  */
-export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, priority, className }: FeedPostProps) {
+export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, priority, productAction, className }: FeedPostProps) {
   const [expanded, setExpanded] = useState(false);
   // Set by the tap, so posts already liked when the feed loads stay still.
   const [popped, setPopped] = useState(false);
@@ -103,6 +108,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
               <span className="truncate">{p.author.name}</span>
             )}
             {p.author.verified && <VerifiedTick />}
+            {p.author.you && <span className="pk-post-you">· You</span>}
           </div>
           <Meta items={[p.marketName, formatRelative(p.createdAt)]} />
         </div>
@@ -146,15 +152,32 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
               )}
             </div>
           </div>
-          {onAdd && (
+          {productAction ?? (onAdd && (
             <Button variant="primary" icon={Icons.add} onClick={onAdd} disabled={soldOut} aria-label={`Add ${p.product.name} to cart`}>
               Add
             </Button>
-          )}
+          ))}
         </div>
       )}
 
-      {(p.likes > 0 || p.comments > 0 || p.countLabel) && (
+      {p.reach ? (
+        <dl className="pk-reach">
+          <div>
+            <dd>{formatNumber(p.reach.seenBy)}</dd>
+            <dt>reached</dt>
+          </div>
+          <div>
+            <dd>{formatNumber(p.likes)}</dd>
+            <dt>{p.likes === 1 ? "like" : "likes"}</dt>
+          </div>
+          {p.reach.orders !== null && (
+            <div>
+              <dd className="text-ink-brand">{formatNumber(p.reach.orders)}</dd>
+              <dt>{p.reach.orders === 1 ? "order" : "orders"}</dt>
+            </div>
+          )}
+        </dl>
+      ) : (p.likes > 0 || p.comments > 0 || p.countLabel) && (
         <div className="pk-post-stats">
           {p.likes > 0 && likesHref ? (
             <Link href={likesHref} className="hover:underline">

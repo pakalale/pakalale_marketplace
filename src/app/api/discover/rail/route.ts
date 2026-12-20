@@ -15,19 +15,23 @@ export async function GET(request: NextRequest) {
     const viewer = session ? await prisma.user.findUnique({ where: { id: session.id }, select: { location: true } }) : null;
 
     const marketsKey = `rail:markets:${viewer?.location ?? ""}`;
-    let markets = getCached(marketsKey) as { name: string; slug: string; image: string | null; shopCount: number; status: string | null }[] | null;
+    let markets = getCached(marketsKey) as { name: string; slug: string; image: string | null; shopCount: number; status: string | null; open: boolean }[] | null;
     if (!markets) {
       const rows = await prisma.location.findMany({
         where: { locationType: "Area", status: { not: "Inactive" } },
         select: { name: true, slug: true, image: true, hours: true, _count: { select: { shops: { where: { status: { in: ["Verified", "Pending"] } } } } } },
       });
       markets = rows
-        .map((row) => ({ name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: marketHours(row.hours).status?.label ?? null }))
+        .map((row) => {
+          const status = marketHours(row.hours).status;
+          return { name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: status?.label ?? null, open: status?.tone === "success" };
+        })
         // A market with no shops yet has nothing to show a buyer.
         .filter((market) => market.shopCount > 0)
         // The visitor's own market first, then the busiest.
         .sort((a, b) => Number(b.slug === viewer?.location) - Number(a.slug === viewer?.location) || b.shopCount - a.shopCount || a.name.localeCompare(b.name))
-        .slice(0, 3);
+        // The phone strip scrolls through more; the desktop list shows the first few.
+        .slice(0, 8);
       setCache(marketsKey, markets, 60_000);
     }
 

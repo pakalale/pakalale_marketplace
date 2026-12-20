@@ -43,6 +43,15 @@ import {
   CameraFilled,
   CartFilled,
   CheckCircleFilled,
+  DressFilled,
+  EyeFilled,
+  FlameFilled,
+  FoodFilled,
+  GiftFilled,
+  HeadphonesFilled,
+  ShirtFilled,
+  SparkleFilled,
+  TrendUpFilled,
   ClockFilled,
   ErrorFilled,
   HeartFilled,
@@ -128,6 +137,16 @@ export const Icons = {
   block: Ban,
   admin: ShieldCheck,
   users: Users,
+  views: EyeFilled,
+  trendUp: TrendUpFilled,
+  flame: FlameFilled,
+  gift: GiftFilled,
+  // Category tiles.
+  fashion: DressFilled,
+  shirt: ShirtFilled,
+  electronics: HeadphonesFilled,
+  food: FoodFilled,
+  beauty: SparkleFilled,
 } as const;
 
 export type IconName = keyof typeof Icons;

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Icons } from "@/components/icons";
-import { Button, IconButton } from "@/components/pk";
+import { Avatar, Button, IconButton, type IconButtonVariant } from "@/components/pk";
+import { useAuthStore } from "@/store/authStore";
 import { useHydrated } from "@/hooks/useHydrated";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -18,7 +19,7 @@ export function SearchLink({ placeholder, value }: { placeholder: string; value?
 }
 
 /** The cart icon with its count; one cart page for visitors and customers. */
-export function CartButton() {
+export function CartButton({ variant }: { variant?: IconButtonVariant }) {
   const mounted = useHydrated();
   const cart = useCartStore((s) => cartItemCount(s.items));
   const count = mounted ? cart : 0;
@@ -28,6 +29,7 @@ export function CartButton() {
       label={count ? `Cart, ${count} items` : "Cart"}
       count={count}
       href="/cart"
+      variant={variant}
     />
   );
 }
@@ -36,17 +38,25 @@ export function CartButton() {
 export function DesktopActions({ signedIn, showCart = signedIn }: { signedIn: boolean; showCart?: boolean }) {
   const mounted = useHydrated();
   const unread = useNotificationStore((s) => s.unreadCount);
+  const user = useAuthStore((s) => s.user);
   if (signedIn) {
+    const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : "";
     return (
       <>
-        <IconButton icon={Icons.notifications} label="Notifications" dot={mounted && unread > 0} href="/customer/notifications" />
-        {showCart && <CartButton />}
+        <IconButton icon={Icons.notifications} label="Notifications" dot={mounted && unread > 0} href="/customer/notifications" variant="filled" />
+        {showCart && <CartButton variant="filled" />}
+        {mounted && user && (
+          <Link href={user.role === "shop_owner" ? "/shop/settings" : user.role === "admin" ? "/admin" : "/customer/settings"} className="ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-fill-hover">
+            <Avatar name={name} src={user.avatar} size="md" />
+            <span className="max-w-[140px] truncate text-body-sm font-bold text-ink">{name}</span>
+          </Link>
+        )}
       </>
     );
   }
   return (
     <>
-      {showCart && <CartButton />}
+      {showCart && <CartButton variant="filled" />}
       <Link href="/login" className="flex h-10 items-center px-3 text-body-sm font-semibold text-ink-brand">
         Sign in
       </Link>

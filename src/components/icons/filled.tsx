@@ -62,6 +62,16 @@ export const ShopFilled = filled("ShopFilled", <path d="M4 3h16l1.5 6h-19zM4 11h
 export const SmartProductsFilled = filled("SmartProductsFilled", <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 19h6v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" />);
 export const TagFilled = filled("TagFilled", <path d="M3 3h9l9 9-9 9-9-9zm4.5 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />);
 
+export const ShirtFilled = filled("ShirtFilled", <path d="M8 3h2.5a1.5 1.5 0 0 0 3 0H16l5 4-2.5 3.5L17 9.5V21H7V9.5l-1.5 1L3 7z" />);
+export const DressFilled = filled("DressFilled", <path d="M9 3l3 2 3-2 4.5 3.5L17 11h-1.5L18 21H6l2.5-10H7L4.5 6.5z" />);
+export const HeadphonesFilled = filled("HeadphonesFilled", <path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5a7 7 0 0 1 14 0h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z" />);
+export const FoodFilled = filled("FoodFilled", <path d="M12.5 7.5c0-3 1.5-5 3.5-5.5-.3 2.4-1.5 4.3-3.5 5.5zM7 7.5c2-1 3.5-.2 5 0 1.5-.2 3-1 5 0 3 1.5 3.2 6 1.2 10-1.5 3-3 4-4.5 4-1 0-1.4-.6-2.2-.6s-1.2.6-2.2.6c-1.5 0-3-1-4.5-4C2.8 13.5 4 9 7 7.5z" />);
+export const SparkleFilled = filled("SparkleFilled", <path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z" />);
+export const GiftFilled = filled("GiftFilled", <path d="M3 8h8v4H3zM13 8h8v4h-8zM4 13h7v9H5a1 1 0 0 1-1-1zM13 13h7v8a1 1 0 0 1-1 1h-6zM11 7C9 4 6 3 5.5 5S8 7 11 7zM13 7c2-3 5-4 5.5-2S16 7 13 7z" />);
+export const FlameFilled = filled("FlameFilled", <path d="M13 2s1 3.5-1.5 6.5S7 12.5 7 15.5a5 5 0 0 0 10 0c0-1.5-.5-3-1.5-4 0 1.5-1 2.5-2 2.5 1-3 .5-7-.5-12z" />);
+export const EyeFilled = filled("EyeFilled", <path d="M12 5c6 0 10 7 10 7s-4 7-10 7S2 12 2 12s4-7 10-7zm0 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />);
+export const TrendUpFilled = filled("TrendUpFilled", <path d="M12 4l7 8h-4.5v8h-5v-8H5z" />);
+export const ChevronRightFilled = filled("ChevronRightFilled", <path d="M9 5l7 7-7 7-1.5-1.5L13 12 7.5 6.5z" />);
 // Drawn to match the set, for meanings the design has no icon for.
 export const ThumbsUpFilled = filled("ThumbsUpFilled", <path d="M2 10h4v11H2zM7.5 21V9.6l5.2-7.3a1.9 1.9 0 0 1 3.4 1.5L15.2 8.5H20a2 2 0 0 1 2 2.3l-1.4 8.5A2 2 0 0 1 18.6 21z" />);
 export const InfoFilled = filled("InfoFilled", <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 8.5v7h2.4v-7zM12 6.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z" />);

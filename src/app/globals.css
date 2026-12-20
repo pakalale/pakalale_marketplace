@@ -6,6 +6,7 @@
 @import "../styles/pakalale/tokens.css";
 @import "../styles/pakalale/components.css" layer(components);
 @import "../styles/pakalale/app.css" layer(components);
+@import "../styles/pakalale/home.css" layer(components);
 @import "../styles/pakalale/motion.css";
 
 .live-tracking-tooltip {

@@ -151,6 +151,8 @@ export function TopBarDesktop({ search, actions, title }: { search?: ReactNode; 
 
 export interface SidebarGroup {
   heading?: string;
+  /** Smaller rows with smaller tiles (the categories under the main items). */
+  compact?: boolean;
   items: NavItem[];
 }
 
@@ -187,7 +189,7 @@ export function Sidebar({ groups, user, footer, homeHref = "/" }: SidebarProps) 
               <Link
                 key={item.key}
                 href={item.href}
-                className="pk-side-item"
+                className={cn("pk-side-item", g.compact && "pk-side-item-sm")}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
               >
@@ -220,11 +222,14 @@ export function Sidebar({ groups, user, footer, homeHref = "/" }: SidebarProps) 
 }
 
 /** A card in the desktop right rail: "Popular shops", "Your cart". */
-export function RailSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function RailSection({ title, icon, action, children }: { title: string; icon?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="pk-rail-section">
       <h2 className="pk-rail-title">
-        {title}
+        <span className="flex items-center gap-2">
+          {icon}
+          {title}
+        </span>
         {action}
       </h2>
       {children}

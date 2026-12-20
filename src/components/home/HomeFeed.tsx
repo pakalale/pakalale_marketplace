@@ -1,13 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import {
   Banner,
   Button,
-  Chip,
-  ChipRow,
   Dialog,
   EmptyState,
   FeedList,
@@ -28,7 +26,7 @@ import { useAddToCart } from "@/components/product/useAddToCart";
 import { productHref } from "@/lib/productLink";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 
-export type FeedFilter = "for_you" | "promos" | "nearby";
+export type FeedFilter = "for_you" | "following" | "promos" | "nearby";
 
 /** One post as /api/feed/v2?view=home returns it. */
 export interface ApiPost {
@@ -69,10 +67,12 @@ export interface PostState extends ApiPost {
 
 const PAGE_SIZE = 10;
 
-const FILTERS: { value: FeedFilter; label: string; icon?: typeof Icons.promo }[] = [
+const FILTERS: { value: FeedFilter; label: string; signedIn?: boolean }[] = [
   { value: "for_you", label: "For you" },
-  { value: "promos", label: "Promos", icon: Icons.promo },
-  { value: "nearby", label: "Nearby", icon: Icons.marketLocation },
+  // Following needs an account: there is nobody to follow signed out.
+  { value: "following", label: "Following", signedIn: true },
+  { value: "promos", label: "Promos" },
+  { value: "nearby", label: "Nearby" },
 ];
 
 export function toCard(p: PostState, profileBase: string | null): FeedPostData {
@@ -126,6 +126,10 @@ interface HomeFeedProps {
    * Promos / Nearby filters (the market page and the storefront).
    */
   scope?: { locationId?: string; authorId?: string; emptyTitle: string; emptyText: string };
+  /** Shown after the second post (Home: deals, or a sign-in prompt). */
+  afterSecond?: ReactNode;
+  /** Shown when every post has loaded, in place of the plain "all caught up". */
+  end?: ReactNode;
 }
 
 /**
@@ -136,7 +140,8 @@ interface HomeFeedProps {
 // Looking-for posts already reported as seen during this visit.
 const seenPosts = new Set<string>();
 
-export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, scope }: HomeFeedProps) {
+export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, scope, afterSecond, end }: HomeFeedProps) {
+  const filters = FILTERS.filter((f) => signedIn || !f.signedIn);
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
   const askToSignIn = useSignInPrompt((s) => s.open);
@@ -264,30 +269,10 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
       {!scope && (
-        <ChipRow label="Show" className="px-4 lg:hidden">
-          {FILTERS.map((f) => (
-            <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
-              {f.label}
-            </Chip>
-          ))}
-        </ChipRow>
-      )}
-      {!scope && (
-        <SegmentedControl
-          label="Show"
-          className="hidden lg:flex"
-          value={filter}
-          onChange={setFilter}
-          options={FILTERS.map((f) => ({
-            value: f.value,
-            label: (
-              <span className="inline-flex items-center gap-1.5">
-                {f.icon && <f.icon className="pk-ico-sm" aria-hidden />}
-                {f.label}
-              </span>
-            ),
-          }))}
-        />
+        // Stays under the top bar as the feed scrolls.
+        <div className="pk-feed-tabs">
+          <SegmentedControl label="Show" value={filter} onChange={setFilter} options={filters.map((f) => ({ value: f.value, label: f.label }))} />
+        </div>
       )}
 
       {error && posts.length === 0 ? (
@@ -320,6 +305,10 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
         <EmptyState icon={Icons.home} title={scope.emptyTitle}>
           {scope.emptyText}
         </EmptyState>
+      ) : !loading && posts.length === 0 && filter === "following" ? (
+        <EmptyState icon={Icons.shop} title="No posts from shops you follow" action={marketsHref ? <Button href={marketsHref} variant="primary">Browse markets</Button> : undefined}>
+          Follow shops from their page, and their new stock shows here first.
+        </EmptyState>
       ) : !loading && posts.length === 0 ? (
         <EmptyState icon={filter === "promos" ? Icons.promo : Icons.home} title={filter === "promos" ? "No promos running" : "Nothing posted yet"}>
           {filter === "promos" ? "When shops lower their prices, the deals show here." : "When shops post what they have today, it shows here."}
@@ -327,7 +316,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       ) : (
         <div ref={listRef}>
         <FeedList>
-          {posts.map((p, i) => (
+          {posts.map((p, i) => [
             <FeedPost
               key={p.id}
               priority={i === 0}
@@ -342,8 +331,9 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
               onSave={() => void save(p)}
               onAdd={canAdd(p) ? () => add(p) : undefined}
               menu={menuFor(p)}
-            />
-          ))}
+            />,
+            i === 1 && afterSecond ? <Fragment key="after-second">{afterSecond}</Fragment> : null,
+          ])}
         </FeedList>
         </div>
       )}
@@ -359,7 +349,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
           <Button onClick={() => void load(page + 1, false)}>Load more posts</Button>
         </div>
       )}
-      {!hasMore && posts.length > 0 && <p className="m-0 py-6 text-center text-caption text-ink-muted">You&rsquo;re all caught up</p>}
+      {!hasMore && posts.length > 0 && (end ?? <p className="m-0 py-6 text-center text-caption text-ink-muted">You&rsquo;re all caught up</p>)}
       <div ref={sentinel} aria-hidden />
 
       {deleteDialog}

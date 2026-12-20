@@ -59,12 +59,17 @@ export async function GET(request: NextRequest) {
       // Nobody to be near yet: the page asks the visitor to choose a market.
       return NextResponse.json({ posts: [], total: 0, page, totalPages: 0, needsLocation: true });
     }
+    // Following: posts by the shops the viewer follows. Nobody follows anything signed out.
+    const followedShopIds = filter === "following"
+      ? session ? (await prisma.shopFollow.findMany({ where: { userId: session.id }, select: { shopId: true } })).map((f) => f.shopId) : []
+      : null;
     const effectiveLocation = nearbyParam || locationParam;
     const location = effectiveLocation ? await prisma.location.findFirst({ where: { OR: [{ slug: effectiveLocation }, ...(UUID_PATTERN.test(effectiveLocation) ? [{ id: effectiveLocation }] : [])] }, select: { id: true, slug: true } }) : null;
     const where: Prisma.FeedPostWhereInput = {
       ...(filter === "promotions" ? { isPromotion: true } : {}),
       ...(filter === "promos" ? { OR: [{ isPromotion: true }, { postType: { in: ["Promotion", "PriceDrop"] } }] } : {}),
       ...(filter === "requests" ? { postType: "CustomerRequest" } : {}),
+      ...(followedShopIds ? { author: { shops: { some: { id: { in: followedShopIds } } } } } : {}),
       ...(filter === "reviews" ? { postType: "CustomerReview" } : {}),
       // A market's posts: posts tagged with it, and posts by its shops (most
       // shop posts carry no market of their own).

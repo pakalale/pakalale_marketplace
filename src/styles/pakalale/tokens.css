@@ -56,6 +56,7 @@
   --active-tint: #fff4d3;
   --price: #002583;
   --dot: #c77f00;
+  --btn-soft: #e4e9f4;
 }
 [data-theme="dark"] {
   --bg: #0a0f1f;
@@ -109,6 +110,7 @@
   --active-tint: #25242a;
   --price: #ffc531;
   --dot: #ffc531;
+  --btn-soft: #1b2340;
 }
 :root {
   --space-half: 2px;

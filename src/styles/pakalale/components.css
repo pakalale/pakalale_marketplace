@@ -37,7 +37,7 @@
 @keyframes pk-spin { to { transform: rotate(360deg); } }
 .pk-iconbtn { display: inline-grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: var(--radius-full); border: 0; background: transparent; color: var(--ink); cursor: pointer; position: relative; flex: none; }
 .pk-iconbtn:hover { background: var(--fill-hover); }
-.pk-iconbtn-filled { background: var(--fill-muted); }
+.pk-iconbtn-filled { background: var(--btn-soft); }
 .pk-iconbtn-primary { background: var(--primary); color: var(--on-primary); }
 .pk-iconbtn-primary:hover { background: var(--primary-hover); }
 .pk-iconbtn-sm { width: var(--control-sm); height: var(--control-sm); }

@@ -19,6 +19,8 @@ import { useOwnShop } from "@/components/shop/useOwnShop";
 import { rememberSitePage } from "@/lib/authRedirect";
 import { OfflineBar } from "@/components/system/SystemStates";
 import { notePage } from "@/lib/viewSource";
+import { categoryIcon } from "@/components/discover/shared";
+import { useCategories } from "@/components/home/HomeSections";
 
 export type FrameRole = "guest" | "customer" | "shop_owner";
 
@@ -57,6 +59,11 @@ function shopSidebar(counts: { orders: number; messages: number; notifications: 
     },
     { items: [{ key: "settings", label: "Settings", href: "/shop/settings", icon: Icons.settings }] },
   ];
+}
+
+/** Categories go after the main items and before Settings. */
+function insertCategories(groups: SidebarGroup[], categories: SidebarGroup[]) {
+  return [groups[0], ...categories, ...groups.slice(1)];
 }
 
 const GUEST_SIDEBAR: SidebarGroup[] = [
@@ -101,6 +108,11 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const notifications = useNotificationStore((s) => s.unreadCount);
   useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: role === "shop_owner" });
   const shop = useOwnShop(role === "shop_owner" ? user?.id : undefined);
+  // Buyers' sidebar lists the busiest categories under the main items.
+  const categories = useCategories(role !== "shop_owner");
+  const categoryGroup: SidebarGroup[] = categories?.length
+    ? [{ heading: "Categories", compact: true, items: categories.slice(0, 6).map((c) => ({ key: `c-${c.slug}`, label: c.name, href: `/c/${c.slug}`, icon: categoryIcon(c.slug) })) }]
+    : [];
   // Hearts follow the account: merge this browser's once, then show the account's.
   useSavedSync();
   // A product or a post pins its own buttons (Add to cart, Write a comment)
@@ -139,11 +151,11 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     ) : role === "customer" ? (
       <Sidebar
         homeHref="/customer"
-        groups={customerSidebar({ orders: n(orders), messages: n(messages), notifications: n(notifications) })}
+        groups={insertCategories(customerSidebar({ orders: n(orders), messages: n(messages), notifications: n(notifications) }), categoryGroup)}
         user={user ? { name: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email, subtitle: "Customer", avatar: user.avatar, href: "/customer/settings" } : undefined}
       />
     ) : (
-      <Sidebar homeHref="/" groups={GUEST_SIDEBAR} footer={<GuestSidebarCard />} />
+      <Sidebar homeHref="/" groups={[...GUEST_SIDEBAR, ...categoryGroup]} footer={<GuestSidebarCard />} />
     );
 
   return (

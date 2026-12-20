@@ -1,8 +1,8 @@
 "use client";
 
-import { BookOpen, Camera, Car, Dumbbell, House, LayoutGrid, Package, Shapes, ShoppingBag, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, Car, Dumbbell, Shapes, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ElementType, type ReactNode } from "react";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
 import { Banner, Button, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
@@ -12,20 +12,20 @@ import { formatEndsAt } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 
-/** One icon per category, matching the design's tiles where it shows one. */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
+/** One icon per category: the design's filled ones where it has one, Lucide for the rest. */
+const CATEGORY_ICONS: Record<string, ElementType> = {
   phones: Smartphone,
-  electronics: LayoutGrid,
-  fashion: ShoppingBag,
-  "home-and-kitchen": House,
-  services: Camera,
-  "food-and-groceries": Package,
-  "beauty-and-health": Sparkles,
+  electronics: Icons.electronics,
+  fashion: Icons.fashion,
+  "home-and-kitchen": Icons.home,
+  services: Icons.takePhoto,
+  "food-and-groceries": Icons.food,
+  "beauty-and-health": Icons.beauty,
   "sports-and-outdoor": Dumbbell,
   "books-and-stationery": BookOpen,
   "car-parts": Car,
 };
-export const categoryIcon = (slug: string): LucideIcon => CATEGORY_ICONS[slug] ?? Shapes;
+export const categoryIcon = (slug: string): ElementType => CATEGORY_ICONS[slug] ?? Shapes;
 
 export function useSignedInCustomer() {
   return useAuthStore((s) => s.isAuthenticated && s.user?.role === "customer");

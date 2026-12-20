@@ -34,6 +34,8 @@ export interface ShopPostInput {
   kind: ShopPostKind;
   text: string;
   images: string[];
+  /** The seller's "Show whole photos": fit the post's photos, never crop them. */
+  showWhole: boolean;
   productId: string | null;
   promoPrice: number | null;
   /** YYYY-MM-DD, the promotion's last day. */
@@ -68,7 +70,7 @@ export function readShopPost(body: Record<string, unknown>): ShopPostInput | Fai
     if (endsOn < today) return { error: "Choose an end date from today on.", status: 400 };
     if (endsOn > last) return { error: `A promotion can run for up to ${PROMO_MAX_DAYS} days.`, status: 400 };
   }
-  return { kind, text, images, productId, promoPrice, endsOn };
+  return { kind, text, images, showWhole: body.showWhole === true, productId, promoPrice, endsOn };
 }
 
 export async function createShopPost(ownerId: string, input: ShopPostInput): Promise<{ postId: string } | Fail> {
@@ -121,6 +123,12 @@ export async function createShopPost(ownerId: string, input: ShopPostInput): Pro
     }
     return created;
   });
+  // The post's own photos follow the seller's crop choice (a product's fallback photo is left as it is).
+  if (input.images.length) {
+    await prisma.media
+      .updateMany({ where: { url: { in: input.images } }, data: { showWhole: input.showWhole } })
+      .catch((error) => console.error("[media] couldn't save the crop choice:", error));
+  }
 
   invalidateCache("feed:");
   invalidateCache("discover:");

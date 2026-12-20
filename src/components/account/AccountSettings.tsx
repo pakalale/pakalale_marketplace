@@ -11,6 +11,7 @@ import { DesktopBar } from "@/components/discover/shared";
 import { PasswordInput, StrengthMeter } from "@/components/auth/AuthFrame";
 import PushSettings from "@/components/pwa/PushSettings";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { setDataSaver, useDataSaver } from "@/lib/dataSaver";
 import { useAuthStore } from "@/store/authStore";
 import { usePushStore } from "@/store/pushStore";
 import { useInstallMode } from "@/hooks/useInstallMode";
@@ -655,6 +656,7 @@ function ThemeSwatch({ pref }: { pref: ThemePreference }) {
 
 export function AppearanceSettings() {
   const { preference, setPreference } = useTheme();
+  const saver = useDataSaver();
   return (
     <SettingsFrame title="Appearance">
       <div className="flex flex-col gap-5 lg:max-w-[640px]">
@@ -679,6 +681,16 @@ export function AppearanceSettings() {
           </div>
         </Group>
         <p className="m-0 px-1 text-caption text-ink-muted">Saved on this device. &quot;Same as phone&quot; follows your phone&apos;s light or dark setting.</p>
+        <Group title="Data">
+          <Row>
+            <Switch
+              label="Data saver"
+              description="Smaller photos, and posts with several photos show one until you tap. On by itself when your phone's data saver is on."
+              checked={saver}
+              onChange={(e) => setDataSaver(e.target.checked)}
+            />
+          </Row>
+        </Group>
       </div>
     </SettingsFrame>
   );

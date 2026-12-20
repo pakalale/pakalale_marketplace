@@ -1,7 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { DATA_SAVER_WIDTH, useDataSaver } from "@/lib/dataSaver";
 import { feedShape, isLandscape, type Photo } from "@/lib/photoShape";
+import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Picture } from "./Commerce";
 
@@ -28,7 +30,12 @@ function cellCrop(count: number, index: number, leadLandscape: boolean): string 
  * "+2" on the fourth when there are more. The box is reserved before anything
  * loads, so the feed never jumps.
  */
-export function PostMedia({ photos, alt, onPhoto, priority }: PostMediaProps) {
+export function PostMedia({ photos: all, alt, onPhoto, priority }: PostMediaProps) {
+  const saver = useDataSaver();
+  const [loadAll, setLoadAll] = useState(false);
+  // Data saver shows the first photo until the reader asks for the rest.
+  const held = saver && !loadAll && all.length > 1 ? all.length - 1 : 0;
+  const photos = held ? all.slice(0, 1) : all;
   const count = photos.length;
   if (count === 0) return null;
   const single = count === 1;
@@ -49,7 +56,9 @@ export function PostMedia({ photos, alt, onPhoto, priority }: PostMediaProps) {
             src={photo.url}
             alt={single ? alt : `${alt}, photo ${i + 1} of ${count}`}
             fill
-            crop={single ? shape.crop : cellCrop(count, i, leadLandscape)}
+            crop={photo.showWhole ? undefined : single ? shape.crop : cellCrop(count, i, leadLandscape)}
+            whole={photo.showWhole}
+            maxWidth={saver ? DATA_SAVER_WIDTH : undefined}
             colour={photo.colour}
             sizes={large ? "(min-width: 600px) 560px, 100vw" : "(min-width: 600px) 280px, 50vw"}
             priority={priority && i === 0}
@@ -78,6 +87,11 @@ export function PostMedia({ photos, alt, onPhoto, priority }: PostMediaProps) {
         <span className="pk-post-count" aria-hidden>
           1/{count}
         </span>
+      )}
+      {held > 0 && (
+        <button type="button" className="pk-media-load" onClick={() => setLoadAll(true)}>
+          <Icons.photos aria-hidden />+{held} {held === 1 ? "photo" : "photos"} · tap to load
+        </button>
       )}
     </div>
   );

@@ -41,13 +41,17 @@ export function cdnFixed(src: string, px: number): { src: string; unoptimized?: 
  * (g_auto), so the product stays in view and no cut-off pixels are downloaded.
  * `lfill` never enlarges a small photo.
  */
-export function cdnCropLoader(src: string | null | undefined, ratio: string): ImageLoader | undefined {
+export function cdnCropLoader(src: string | null | undefined, ratio: string, maxWidth?: number): ImageLoader | undefined {
   if (!src || !isPlainCloudinaryImage(src)) return undefined;
   return ({ src: url, width, quality }) =>
-    url.replace(UPLOAD, `${UPLOAD}f_auto,${quality ? `q_${quality}` : "q_auto"},c_lfill,g_auto,ar_${ratio},w_${width}/`);
+    url.replace(UPLOAD, `${UPLOAD}f_auto,${quality ? `q_${quality}` : "q_auto"},c_lfill,g_auto,ar_${ratio},w_${Math.min(width, maxWidth ?? width)}/`);
 }
 
-/** For next/image: Cloudinary's resizing for Cloudinary photos, Next's own for the rest. */
-export function cdnLoader(src: string | null | undefined): ImageLoader | undefined {
-  return src && isPlainCloudinaryImage(src) ? cloudinaryLoader : undefined;
+/**
+ * For next/image: Cloudinary's resizing for Cloudinary photos, Next's own for
+ * the rest. `maxWidth` (data saver) caps what any screen downloads.
+ */
+export function cdnLoader(src: string | null | undefined, maxWidth?: number): ImageLoader | undefined {
+  if (!src || !isPlainCloudinaryImage(src)) return undefined;
+  return maxWidth ? ({ src: url, width, quality }) => cdnUrl(url, Math.min(width, maxWidth), quality) : cloudinaryLoader;
 }

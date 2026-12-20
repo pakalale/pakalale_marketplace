@@ -128,6 +128,8 @@ const photoPosts: FeedPostData[] = [
   { name: "Three photos", photos: [tall, square, landscape] },
   { name: "Three photos, wide one first", photos: [landscape, square, tall] },
   { name: "Seven photos", photos: [square, tall, landscape, panorama, square, tall, landscape] },
+  { name: "Panorama, shown whole (Show whole photos)", photos: [{ ...panorama, showWhole: true }] },
+  { name: "Tall photo, shown whole", photos: [{ ...tall, showWhole: true }] },
   { name: "Photo that doesn't load", photos: [{ url: "/missing-photo.jpg", width: 1600, height: 1200 }] },
 ].map(({ name, photos }, i) => ({
   id: `shape-${i}`,

@@ -28,11 +28,12 @@ export function useUpload(options: UseUploadOptions = {}) {
 
       try {
         // Photos shrink on the phone first: less data, and no GPS in the file.
-        const file = options.type === "image" || options.type === "auto" || !options.type ? await shrinkPhoto(picked) : picked;
+        const { file, hasAlpha } = options.type === "image" || options.type === "auto" || !options.type ? await shrinkPhoto(picked) : { file: picked, hasAlpha: false };
         const formData = new FormData();
         formData.append("file", file);
         formData.append("folder", options.folder || "pakalale");
         formData.append("type", options.type || "auto");
+        if (hasAlpha) formData.append("hasAlpha", "true");
 
         const result = await new Promise<UploadResult>((resolve, reject) => {
           const xhr = new XMLHttpRequest();

@@ -36,6 +36,8 @@ export interface ShopPostInput {
   images: string[];
   /** The seller's "Show whole photos": fit the post's photos, never crop them. */
   showWhole: boolean;
+  /** Where the product is in each photo, as the seller tapped it (0 to 1). */
+  focus?: Record<string, [number, number]>;
   productId: string | null;
   promoPrice: number | null;
   /** YYYY-MM-DD, the promotion's last day. */
@@ -70,7 +72,16 @@ export function readShopPost(body: Record<string, unknown>): ShopPostInput | Fai
     if (endsOn < today) return { error: "Choose an end date from today on.", status: 400 };
     if (endsOn > last) return { error: `A promotion can run for up to ${PROMO_MAX_DAYS} days.`, status: 400 };
   }
-  return { kind, text, images, showWhole: body.showWhole === true, productId, promoPrice, endsOn };
+  const focus: Record<string, [number, number]> = {};
+  if (body.focus && typeof body.focus === "object") {
+    for (const [url, point] of Object.entries(body.focus as Record<string, unknown>)) {
+      // Only this post's own photos, and only points inside the photo.
+      if (!images.includes(url) || !Array.isArray(point) || point.length !== 2) continue;
+      const [x, y] = point.map(Number);
+      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) focus[url] = [x, y];
+    }
+  }
+  return { kind, text, images, showWhole: body.showWhole === true, focus, productId, promoPrice, endsOn };
 }
 
 export async function createShopPost(ownerId: string, input: ShopPostInput): Promise<{ postId: string } | Fail> {
@@ -128,6 +139,11 @@ export async function createShopPost(ownerId: string, input: ShopPostInput): Pro
     await prisma.media
       .updateMany({ where: { url: { in: input.images } }, data: { showWhole: input.showWhole } })
       .catch((error) => console.error("[media] couldn't save the crop choice:", error));
+    await Promise.all(
+      Object.entries(input.focus ?? {}).map(([url, [x, y]]) =>
+        prisma.media.updateMany({ where: { url }, data: { focusX: x, focusY: y } }).catch((error) => console.error("[media] couldn't save the focus:", error)),
+      ),
+    );
   }
 
   invalidateCache("feed:");

@@ -5,6 +5,10 @@ export interface Photo {
   height?: number;
   colour?: string | null;
   showWhole?: boolean;
+  /** Where the product is, as the seller tapped it: 0 to 1 from the left and the top. */
+  focus?: [number, number];
+  /** A cut-out with see-through pixels: fitted on a light tile, never cropped. */
+  hasAlpha?: boolean;
 }
 
 /** Feed photos keep their own shape between 4:5 and 1.91:1, so one tall screenshot can't fill the feed. */

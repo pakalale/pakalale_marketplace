@@ -520,3 +520,9 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
 /* Data saver: the rest of a post's photos load when asked. */
 .pk-media-load { position: absolute; left: var(--space-3); bottom: var(--space-3); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: rgba(5, 8, 15, 0.72); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .pk-media-load svg { width: 16px; height: 16px; }
+/* A product cut-out: fitted on a light neutral tile in both themes, never on navy. */
+.pk-pic.pk-pic-clear { background: #e9ecf5; }
+.pk-pic.pk-pic-clear img.pk-pic-whole { inset: 12%; width: 76%; height: 76%; }
+/* The seller's tap on the product: a yellow ring on the photo. */
+.pk-focus-dot { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: var(--radius-full); border: 3px solid var(--primary); box-shadow: 0 0 0 2px rgba(5, 8, 15, 0.55), inset 0 0 0 2px rgba(5, 8, 15, 0.35); pointer-events: none; }
+.pk-focus-dot.pk-focus-dot-sm { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-width: 2px; }

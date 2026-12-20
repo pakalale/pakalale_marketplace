@@ -27,6 +27,7 @@ import {
   type PostKind,
 } from "@/components/pk";
 import { useUpload } from "@/hooks/useUpload";
+import { cdnUrl } from "@/lib/cdnImage";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OwnShopInfo } from "./useOwnShop";
@@ -63,6 +64,8 @@ interface Draft {
   images: string[];
   /** "Show whole photos": the post's photos are fitted, never cropped. */
   whole?: boolean;
+  /** Where the product is in each photo, tapped by the seller (0 to 1). */
+  focus?: Record<string, [number, number]>;
 }
 
 const blank = (kind: ComposeKind): Draft => ({ kind, product: null, promoPrice: "", endsOn: "", text: "", images: [] });
@@ -173,6 +176,7 @@ export function ShopComposer({ shop, open, onClose, onPosted, featured }: ShopCo
           text: draft.text,
           images: draft.images,
           showWhole: Boolean(draft.whole),
+          focus: draft.focus ?? {},
           productId: draft.product?.id ?? null,
           promoPrice: draft.kind === "promotion" ? Number(draft.promoPrice) : null,
           endsOn: draft.kind === "promotion" ? draft.endsOn : null,
@@ -358,7 +362,7 @@ function toPreview(shop: OwnShopInfo, d: Draft): FeedPostData {
     marketName: shop.marketName,
     createdAt: new Date(),
     text: d.text.trim() || "What you write shows here.",
-    photos: d.images.length ? d.images.map((url) => ({ url, showWhole: Boolean(d.whole) })) : (d.product?.images?.slice(0, 1) ?? []).map((url) => ({ url })),
+    photos: d.images.length ? d.images.map((url) => ({ url, showWhole: Boolean(d.whole), focus: d.focus?.[url] })) : (d.product?.images?.slice(0, 1) ?? []).map((url) => ({ url })),
     product:
       d.kind !== "post" && d.product
         ? {
@@ -560,7 +564,14 @@ function ComposeForm({
         onChange={(e) => set({ text: e.target.value })}
       />
 
-      <Photos images={draft.images} onChange={(images) => set({ images })} whole={Boolean(draft.whole)} onWhole={(whole) => set({ whole })} />
+      <Photos
+        images={draft.images}
+        onChange={(images) => set({ images })}
+        whole={Boolean(draft.whole)}
+        onWhole={(whole) => set({ whole })}
+        focus={draft.focus ?? {}}
+        onFocus={(focus) => set({ focus })}
+      />
 
       {error && (
         <p className="pk-help pk-help-error m-0" role="alert">
@@ -580,8 +591,23 @@ function EndChip({ selected, onClick, children }: { selected: boolean; onClick: 
   );
 }
 
-function Photos({ images, onChange, whole, onWhole }: { images: string[]; onChange: (images: string[]) => void; whole: boolean; onWhole: (whole: boolean) => void }) {
+function Photos({
+  images,
+  onChange,
+  whole,
+  onWhole,
+  focus,
+  onFocus,
+}: {
+  images: string[];
+  onChange: (images: string[]) => void;
+  whole: boolean;
+  onWhole: (whole: boolean) => void;
+  focus: Record<string, [number, number]>;
+  onFocus: (focus: Record<string, [number, number]>) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const { upload, uploading } = useUpload({ folder: "pakalale/posts", type: "image" });
   const add = async (files: FileList | null) => {
@@ -605,7 +631,10 @@ function Photos({ images, onChange, whole, onWhole }: { images: string[]; onChan
       <div className="flex flex-wrap gap-2">
         {images.map((src, i) => (
           <div key={src} className="relative size-[72px]">
-            <Picture src={src} alt={`Photo ${i + 1}`} sizes="72px" className="size-[72px] rounded-[var(--radius-md)]" />
+            <button type="button" onClick={() => setPicking(src)} aria-label={`Photo ${i + 1}: show where the product is`} className="block rounded-[var(--radius-md)]">
+              <Picture src={src} alt="" sizes="72px" focus={focus[src]} className="size-[72px] rounded-[var(--radius-md)]" />
+              {focus[src] && <span className="pk-focus-dot pk-focus-dot-sm" style={{ left: `${focus[src][0] * 100}%`, top: `${focus[src][1] * 100}%` }} aria-hidden />}
+            </button>
             <IconButton icon={Icons.close} label={`Remove photo ${i + 1}`} variant="float" className="absolute -right-3 -top-3" onClick={() => onChange(images.filter((x) => x !== src))} />
           </div>
         ))}
@@ -621,6 +650,20 @@ function Photos({ images, onChange, whole, onWhole }: { images: string[]; onChan
           </button>
         )}
       </div>
+      {images.length > 0 && <p className="pk-help m-0">Tap a photo to show where the product is, so it stays in view when the photo is cropped.</p>}
+      <FocusPicker
+        src={picking}
+        point={picking ? focus[picking] : undefined}
+        onClose={() => setPicking(null)}
+        onPick={(point) => {
+          if (!picking) return;
+          const next = { ...focus };
+          if (point) next[picking] = point;
+          else delete next[picking];
+          onFocus(next);
+          setPicking(null);
+        }}
+      />
       {images.length > 0 && (
         <Switch
           label="Show whole photos"
@@ -636,6 +679,59 @@ function Photos({ images, onChange, whole, onWhole }: { images: string[]; onChan
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Tap where the product is. The whole photo shows (never cropped here); the
+ * point is kept from 0 to 1 across and down, so it fits any size the photo is
+ * shown at.
+ */
+export function FocusPicker({ src, point, onClose, onPick }: { src: string | null; point?: [number, number]; onClose: () => void; onPick: (point: [number, number] | null) => void }) {
+  const [chosen, setChosen] = useState<[number, number] | null>(null);
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  // A different photo starts from its own saved point.
+  if (src !== openFor) {
+    setOpenFor(src);
+    setChosen(point ?? null);
+  }
+  const shown = chosen ?? point ?? null;
+  return (
+    <Dialog
+      open={Boolean(src)}
+      onOpenChange={(open) => !open && onClose()}
+      title="Where is the product?"
+      description="Tap it. When the photo is cropped to fit, this part stays in view."
+      actions={
+        <>
+          <Button onClick={() => onPick(null)}>Reset</Button>
+          <Button variant="primary" onClick={() => onPick(shown)} disabled={!shown}>
+            Done
+          </Button>
+        </>
+      }
+    >
+      {src && (
+        <div className="flex justify-center rounded-[var(--radius-md)] bg-inset">
+          <span className="relative inline-block">
+            {/* The whole photo, so the tap lands where the seller sees it. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cdnUrl(src, 720)}
+              alt="Your photo"
+              className="block max-h-[55vh] w-auto max-w-full cursor-crosshair select-none"
+              draggable={false}
+              onClick={(e) => {
+                const box = e.currentTarget.getBoundingClientRect();
+                const clamp = (n: number) => Math.min(1, Math.max(0, Math.round(n * 1000) / 1000));
+                setChosen([clamp((e.clientX - box.left) / box.width), clamp((e.clientY - box.top) / box.height)]);
+              }}
+            />
+            {shown && <span className="pk-focus-dot" style={{ left: `${shown[0] * 100}%`, top: `${shown[1] * 100}%` }} aria-hidden />}
+          </span>
+        </div>
+      )}
+    </Dialog>
   );
 }
 

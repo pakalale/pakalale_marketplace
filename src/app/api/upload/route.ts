@@ -98,7 +98,8 @@ export async function POST(request: NextRequest) {
       mimeType: file.type,
     });
 
-    if (result.resourceType === "image") await saveMedia(result.url, result.width, result.height, result.colour);
+    // The phone found see-through pixels while shrinking the photo; only a display hint.
+    if (result.resourceType === "image") await saveMedia(result.url, result.width, result.height, result.colour, formData.get("hasAlpha") === "true");
 
     // Broadcast upload completion
     await broadcast(uploadTopic(sessionId!), "upload_completed", {

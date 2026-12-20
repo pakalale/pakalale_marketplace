@@ -28,13 +28,15 @@ function hasAlpha(bitmap: ImageBitmap): boolean {
   return false;
 }
 
-export async function shrinkPhoto(file: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type) || typeof createImageBitmap !== "function") return file;
+/** The photo to upload, and whether it has see-through pixels (shown on a light tile). */
+export async function shrinkPhoto(file: File): Promise<{ file: File; hasAlpha: boolean }> {
+  const asIs = { file, hasAlpha: false };
+  if (!/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type) || typeof createImageBitmap !== "function") return asIs;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    return file;
+    return asIs;
   }
   try {
     const scale = Math.min(1, LONG_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -42,7 +44,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
+    if (!ctx) return asIs;
     const clear = /png|webp/i.test(file.type) && hasAlpha(bitmap);
     // JPEG has no see-through pixels: paint white under a cut-out rather than black.
     if (!clear) {
@@ -53,9 +55,9 @@ export async function shrinkPhoto(file: File): Promise<File> {
     let blob = await encode(canvas, "image/webp");
     // Browsers that can't write WebP hand back a PNG instead.
     if (!blob || blob.type !== "image/webp") blob = await encode(canvas, clear ? "image/png" : "image/jpeg");
-    if (!blob) return file;
+    if (!blob) return asIs;
     const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "photo"}.${ext}`, { type: blob.type, lastModified: file.lastModified });
+    return { file: new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "photo"}.${ext}`, { type: blob.type, lastModified: file.lastModified }), hasAlpha: clear };
   } finally {
     bitmap.close();
   }

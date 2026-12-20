@@ -37,14 +37,18 @@ interface PictureProps {
   whole?: boolean;
   /** Data saver: no screen downloads a wider photo than this. */
   maxWidth?: number;
+  /** The seller's tap on the product: the crop keeps this point in view. */
+  focus?: [number, number];
+  /** A cut-out (see-through pixels): fitted on a light tile, so it isn't muddy on navy. */
+  clear?: boolean;
 }
 
 /** A photo in its final box: fill-muted while it loads or when there is none, so nothing jumps. */
-export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority, fill, crop, colour, whole, maxWidth }: PictureProps) {
+export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority, fill, crop, colour, whole, maxWidth, focus, clear }: PictureProps) {
   const [failed, setFailed] = useState<string | null>(null);
   const loaded = src && failed !== src;
   return (
-    <div className={cn("pk-pic", fill ? "pk-pic-fill" : `pk-r${ratio}`, className)} style={loaded && colour ? { background: colour } : undefined}>
+    <div className={cn("pk-pic", fill ? "pk-pic-fill" : `pk-r${ratio}`, loaded && clear && "pk-pic-clear", className)} style={loaded && colour && !clear ? { background: colour } : undefined}>
       {src && isProductVideo(src) ? (
         // Posts and products can carry a video. The image optimizer can't read
         // one, so its first frame is the thumbnail and the viewer plays it.
@@ -55,7 +59,23 @@ export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width:
           </span>
         </>
       ) : loaded ? (
-        whole ? (
+        clear ? (
+          <Image src={src} loader={cdnLoader(src, maxWidth)} alt={alt} fill sizes={sizes} priority={priority} className="pk-pic-whole" onError={() => setFailed(src)} />
+        ) : focus && !whole ? (
+          // The whole photo at screen width, cropped in the page around the seller's point
+          // (Cloudinary's own crop would choose its own subject).
+          <Image
+            src={src}
+            loader={cdnLoader(src, maxWidth)}
+            alt={alt}
+            fill
+            sizes={sizes}
+            priority={priority}
+            className="object-cover"
+            style={{ objectPosition: `${Math.round(focus[0] * 100)}% ${Math.round(focus[1] * 100)}%` }}
+            onError={() => setFailed(src)}
+          />
+        ) : whole ? (
           <>
             {/* 64px is plenty under a blur, and costs almost nothing. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}

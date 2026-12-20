@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { cdnLoader } from "@/lib/cdnImage";
+import { cdnCropLoader, cdnLoader } from "@/lib/cdnImage";
 import { isProductVideo } from "@/lib/product";
 import Link from "next/link";
 import { ChevronRight, Play, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
 import { Icons } from "@/components/icons";
@@ -24,12 +24,20 @@ interface PictureProps {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  /** Fills the box it sits in, instead of setting its own shape. */
+  fill?: boolean;
+  /** "4:5": Cloudinary crops to this around the product. Leave out to keep the photo's own shape. */
+  crop?: string;
+  /** The photo's main colour, shown until it loads. */
+  colour?: string | null;
 }
 
 /** A photo in its final box: fill-muted while it loads or when there is none, so nothing jumps. */
-export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority }: PictureProps) {
+export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width: 1024px) 25vw, 50vw", priority, fill, crop, colour }: PictureProps) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const loaded = src && failed !== src;
   return (
-    <div className={cn("pk-pic", `pk-r${ratio}`, className)}>
+    <div className={cn("pk-pic", fill ? "pk-pic-fill" : `pk-r${ratio}`, className)} style={loaded && colour ? { background: colour } : undefined}>
       {src && isProductVideo(src) ? (
         // Posts and products can carry a video. The image optimizer can't read
         // one, so its first frame is the thumbnail and the viewer plays it.
@@ -39,8 +47,11 @@ export function Picture({ src, alt, ratio = "1", className, sizes = "(min-width:
             <Play />
           </span>
         </>
+      ) : loaded ? (
+        <Image src={src} loader={crop ? cdnCropLoader(src, crop) : cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" onError={() => setFailed(src)} />
       ) : src ? (
-        <Image src={src} loader={cdnLoader(src)} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        // The photo didn't load: the box stays, with the photo icon.
+        <Icons.photos role="img" aria-label={alt} />
       ) : (
         <Icons.shop aria-hidden />
       )}

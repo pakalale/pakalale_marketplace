@@ -5,9 +5,11 @@ import { useState, type ElementType, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { formatEndsAt, formatRelative, plural } from "@/lib/format";
+import type { Photo } from "@/lib/photoShape";
 import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
 import { Avatar, Meta, Price, VerifiedTick } from "./Identity";
+import { PostMedia } from "./PostMedia";
 import { StatusPill, StockLabel, type PillTone } from "./StatusPill";
 
 /** The design's five post types. */
@@ -28,7 +30,7 @@ export interface FeedPostData {
   marketName?: string | null;
   createdAt: string | Date;
   text: string;
-  photos?: string[];
+  photos?: Photo[];
   product?: {
     name: string;
     price: number;
@@ -65,23 +67,27 @@ interface FeedPostProps {
   detail?: boolean;
   /** "12 likes" opens who liked it. */
   likesHref?: string;
-  /** The post page: tapping a photo opens every photo full screen. */
+  /** Tapping a photo opens every photo full screen. */
   onPhoto?: (index: number) => void;
+  /** The first post on screen: its photo loads right away. */
+  priority?: boolean;
   className?: string;
 }
 
 /**
- * Header, the author's own words (3 lines, then "more"), square photos, the
- * product strip (so people can buy without opening the post), counts, actions.
+ * Header, the author's own words (3 lines, then "more"), photos with the product
+ * bar attached under them (a strip with its own photo when the post has none),
+ * so people can buy without opening the post, then counts and actions.
  */
-export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, className }: FeedPostProps) {
+export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, onSave, onAdd, menu, detail, likesHref, onPhoto, priority, className }: FeedPostProps) {
   const [expanded, setExpanded] = useState(false);
   // Set by the tap, so posts already liked when the feed loads stay still.
   const [popped, setPopped] = useState(false);
   const kind = KIND[p.kind];
   const long = !detail && p.text.length > 180;
   const photos = p.photos ?? [];
-  const isPromo = p.kind === "promo";
+  const soldOut = Boolean(p.product && !p.product.isService && p.product.stock <= 0);
+  const ending = p.kind === "promo" ? p.product?.endsAt : null;
 
   return (
     <article className={cn("pk-post", className)}>
@@ -119,44 +125,29 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
         </button>
       )}
 
-      {photos.length > 0 && (
-        <div className={cn("pk-post-media relative", photos.length > 1 && "pk-post-media-2")}>
-          {photos.slice(0, 2).map((src, i) => {
-            const pic = <Picture key={src + i} src={src} alt={p.product?.name ?? `Photo ${i + 1} from ${p.author.name}`} sizes="(min-width: 600px) 300px, 50vw" />;
-            return onPhoto ? (
-              <button key={src + i} type="button" className="block w-full cursor-zoom-in" aria-label={`Open photo ${i + 1} of ${photos.length}`} onClick={() => onPhoto(i)}>
-                {pic}
-              </button>
-            ) : (
-              pic
-            );
-          })}
-          {photos.length > 2 && <span className="pk-post-count">1/{photos.length}</span>}
-        </div>
-      )}
+      <PostMedia photos={photos} alt={p.product?.name ?? `Photo from ${p.author.name}`} onPhoto={onPhoto} priority={priority} />
 
       {p.product && (
-        <div className={cn("pk-strip", isPromo && "pk-strip-promo")}>
-          <Picture src={p.product.photo} alt={p.product.name} sizes="56px" />
+        <div className={photos.length > 0 ? "pk-bar" : "pk-strip"}>
+          {photos.length === 0 && <Picture src={p.product.photo} alt="" crop="1:1" sizes="56px" />}
           <div className="pk-strip-main">
             <Link href={p.product.href} className="pk-strip-name hover:underline">
               {p.product.name}
             </Link>
-            <Price amount={p.product.price} was={p.product.wasPrice} />
-            <span className="pk-meta">
-              {!p.product.isService && <StockLabel stock={p.product.stock} />}
-              {isPromo && p.product.endsAt && <span className="text-ink-primary">{formatEndsAt(p.product.endsAt)}</span>}
-            </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <Price amount={p.product.price} was={p.product.wasPrice} />
+              {ending && !soldOut ? (
+                <span className="pk-ends">
+                  <Icons.time aria-hidden />
+                  {formatEndsAt(ending)}
+                </span>
+              ) : (
+                !p.product.isService && <StockLabel stock={p.product.stock} />
+              )}
+            </div>
           </div>
           {onAdd && (
-            <Button
-              size="sm"
-              variant="primary"
-              icon={Icons.add}
-              onClick={onAdd}
-              disabled={!p.product.isService && p.product.stock <= 0}
-              aria-label={`Add ${p.product.name} to cart`}
-            >
+            <Button variant="primary" icon={Icons.add} onClick={onAdd} disabled={soldOut} aria-label={`Add ${p.product.name} to cart`}>
               Add
             </Button>
           )}
@@ -208,9 +199,9 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
   );
 }
 
-/** The feed: posts edge to edge on phones with 8px between, cards from 600px. */
+/** The feed: posts edge to edge on phones with a thin dark band between, cards from 600px. */
 export function FeedList({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("pk-stagger flex flex-col gap-2 bp-md:gap-3", className)}>{children}</div>;
+  return <div className={cn("pk-feed pk-stagger", className)}>{children}</div>;
 }
 
 interface ComposerProps {

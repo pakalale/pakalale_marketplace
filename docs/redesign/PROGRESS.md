@@ -42,7 +42,7 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 10b Bring main's newer commits into redesign | redesign-10b-sync-main | #47 | merged |
 | 10c Signed-out session check answers "no user" | redesign-10c-auth-me | #49 | merged |
 | 11a New look: colours, font, filled icons, cards without borders | redesign-11a-look | | in review |
-| 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | | to do |
+| 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | | in review |
 | 11c Customer home, logged out and signed in | redesign-11c-customer-home | | to do |
 | 11d Seller home | redesign-11d-seller-home | | to do |
 | 11e Photo uploads: shrink, focal point, data saver | redesign-11e-photos | | to do |
@@ -58,6 +58,7 @@ Follows Davy's local folder `pakalale-design-handoff/` (not committed). Where it
 - Liking a post stays a thumbs-up, with a short animation on the tap (the one exception to "no bouncing").
 - Light and dark both get the new look. The handoff is dark only, so the light values in `tokens.css` are ours.
 - Our logo stays; the yellow "PM" tile was a placeholder.
+- Photos (11b, approved 20 Dec): a `media` table holds each photo's size and main colour, keyed by its address (migration `20261220210000_media`, applied to the shared database). Uploads fill it; `scripts/measure-photos.ts` measured the 71 photos already uploaded. Pages crop through Cloudinary (`c_lfill,g_auto`), so the product stays in view and small photos are never enlarged.
 
 ## Working rules added by Davy (15 Dec 2026)
 

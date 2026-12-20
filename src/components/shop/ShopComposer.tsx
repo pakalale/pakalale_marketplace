@@ -354,7 +354,7 @@ function toPreview(shop: OwnShopInfo, d: Draft): FeedPostData {
     marketName: shop.marketName,
     createdAt: new Date(),
     text: d.text.trim() || "What you write shows here.",
-    photos: d.images.length ? d.images : d.product?.images?.slice(0, 1) ?? [],
+    photos: (d.images.length ? d.images : d.product?.images?.slice(0, 1) ?? []).map((url) => ({ url })),
     product:
       d.kind !== "post" && d.product
         ? {

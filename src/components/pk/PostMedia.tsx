@@ -1,0 +1,84 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { feedShape, isLandscape, type Photo } from "@/lib/photoShape";
+import { cn } from "@/lib/utils";
+import { Picture } from "./Commerce";
+
+interface PostMediaProps {
+  photos: Photo[];
+  /** Describes the photos: the product's name, or who posted them. */
+  alt: string;
+  onPhoto?: (index: number) => void;
+  /** The first post on screen loads its photo right away. */
+  priority?: boolean;
+}
+
+/** The crop each cell asks for, by how many photos the post has. */
+function cellCrop(count: number, index: number, leadLandscape: boolean): string {
+  if (count === 2) return "4:5";
+  // Three: a lead photo with two beside it, or a wide one with two below.
+  if (count === 3) return !leadLandscape ? "2:3" : index === 0 ? "5:3" : "5:4";
+  return "1:1";
+}
+
+/**
+ * A post's photos. One photo keeps its own shape (within the feed's limits);
+ * several share a frame whose shape depends only on how many there are, with
+ * "+2" on the fourth when there are more. The box is reserved before anything
+ * loads, so the feed never jumps.
+ */
+export function PostMedia({ photos, alt, onPhoto, priority }: PostMediaProps) {
+  const count = photos.length;
+  if (count === 0) return null;
+  const single = count === 1;
+  const shape = feedShape(photos[0]);
+  const leadLandscape = count === 3 && isLandscape(photos[0]);
+  const shown = photos.slice(0, 4);
+  const hidden = count - shown.length;
+
+  return (
+    <div
+      className={cn("pk-media", `pk-media-${Math.min(count, 4)}`, leadLandscape && "pk-media-wide")}
+      style={single ? ({ "--ratio": shape.ratio } as CSSProperties) : undefined}
+    >
+      {shown.map((photo, i) => {
+        const large = single || (count === 3 && i === 0);
+        const picture = (
+          <Picture
+            src={photo.url}
+            alt={single ? alt : `${alt}, photo ${i + 1} of ${count}`}
+            fill
+            crop={single ? shape.crop : cellCrop(count, i, leadLandscape)}
+            colour={photo.colour}
+            sizes={large ? "(min-width: 600px) 560px, 100vw" : "(min-width: 600px) 280px, 50vw"}
+            priority={priority && i === 0}
+          />
+        );
+        const more = hidden > 0 && i === shown.length - 1;
+        return (
+          <button
+            key={photo.url + i}
+            type="button"
+            className="pk-media-cell"
+            aria-label={more ? `Open photos, ${hidden} more` : `Open photo ${i + 1} of ${count}`}
+            onClick={onPhoto && (() => onPhoto(i))}
+            disabled={!onPhoto}
+          >
+            {picture}
+            {more && (
+              <span className="pk-media-more" aria-hidden>
+                +{hidden}
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {count > 1 && (
+        <span className="pk-post-count" aria-hidden>
+          1/{count}
+        </span>
+      )}
+    </div>
+  );
+}

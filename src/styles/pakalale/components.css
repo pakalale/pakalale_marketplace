@@ -159,6 +159,7 @@
 .pk-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pk-pic .pk-pic-play { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: #0b1736b8; color: #ffffff; pointer-events: none; }
 .pk-pic .pk-pic-play svg { width: 18px; height: 18px; fill: currentColor; }
+.pk-pic-fill { width: 100%; height: 100%; }
 .pk-r1 { aspect-ratio: 1 / 1; } .pk-r45 { aspect-ratio: 4 / 5; } .pk-r43 { aspect-ratio: 4 / 3; } .pk-r31 { aspect-ratio: 3 / 1; }
 
 /* ---------- Card ---------- */
@@ -183,28 +184,62 @@
 @media (min-width: 1024px) { .pk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); } }
 
 /* ---------- Feed post ---------- */
-.pk-post { background: var(--surface); }
+.pk-feed { display: flex; flex-direction: column; gap: 4px; background: var(--feed-gap); }
+@media (min-width: 600px) { .pk-feed { gap: var(--space-5); background: none; } }
+.pk-post { background: var(--surface); padding-bottom: 2px; }
 @media (min-width: 600px) { .pk-post { border-radius: var(--radius-lg); overflow: hidden; } }
 .pk-post-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4); }
 .pk-post-who { flex: 1; min-width: 0; }
 .pk-post-name { display: flex; align-items: center; gap: var(--space-1); font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-post-text { margin: 0; padding: 0 var(--space-4) var(--space-3); font-size: 15px; line-height: 22px; color: var(--ink); }
 .pk-post-text .pk-more { color: var(--ink-muted); font-weight: 500; }
-.pk-post-media { display: grid; gap: 2px; }
-.pk-post-media-2 { grid-template-columns: 1fr 1fr; }
+/* Photos: edge to edge on phones; on cards, inset with the product bar closing the block. */
+.pk-media { position: relative; display: grid; gap: 2px; overflow: hidden; background: var(--feed-gap); }
+.pk-media-1 { aspect-ratio: var(--ratio); max-height: min(70vh, 520px); width: 100%; }
+.pk-media-2 { grid-template-columns: 1fr 1fr; aspect-ratio: 8 / 5; }
+.pk-media-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1; }
+.pk-media-3 > :first-child { grid-row: 1 / 3; }
+.pk-media-3.pk-media-wide { grid-template-columns: 1fr 1fr; grid-template-rows: 3fr 2fr; }
+.pk-media-3.pk-media-wide > :first-child { grid-column: 1 / 3; grid-row: auto; }
+.pk-media-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1; }
+.pk-media-cell { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; }
+.pk-media-cell:disabled { cursor: default; }
+.pk-media-cell:focus-visible { outline-offset: -3px; }
+.pk-media .pk-pic img { object-position: 50% 40%; }
+.pk-media-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 8, 15, 0.6); color: #ffffff; font-size: 22px; line-height: 28px; font-weight: 800; }
+@media (min-width: 600px) {
+  .pk-media { margin: 0 var(--space-5); border-radius: 18px; }
+  /* A set width, so the height cap crops the photo instead of narrowing it. */
+  .pk-media-1 { width: calc(100% - 2 * var(--space-5)); max-height: 620px; }
+  .pk-media:has(+ .pk-bar) { border-radius: 18px 18px 0 0; }
+}
 .pk-post-count { position: absolute; top: var(--space-3); right: var(--space-3); padding: 2px var(--space-2); border-radius: var(--radius-full); background: #0b1736b8; color: #ffffff; font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.pk-strip { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) var(--space-4) 0; padding: var(--space-2); border-radius: var(--radius-md); background: var(--fill-muted); }
-.pk-strip .pk-pic { width: 56px; height: 56px; border-radius: var(--radius-xs); flex: none; background: var(--surface); }
+/* The product, touching the photo above it and on the post's own colour. */
+.pk-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-1); }
+.pk-bar .pk-strip-name, .pk-strip .pk-strip-name { font-size: 15px; }
+.pk-bar .pk-price { font-size: 19px; line-height: 24px; }
+.pk-ends { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+.pk-ends svg { width: 13px; height: 13px; color: var(--dot); }
+.pk-strip { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) var(--space-4) 0; padding: var(--space-2); border-radius: 16px; background: var(--inset); }
+.pk-strip .pk-pic { width: 56px; height: 56px; border-radius: 12px; flex: none; background: var(--surface); }
 .pk-strip-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pk-strip-name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-strip-promo { background: var(--primary-soft); }
 .pk-post-stats { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-4) 0; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
-.pk-post-actions { display: flex; align-items: center; padding: var(--space-1) var(--space-2); margin-top: var(--space-1); }
+.pk-post-actions { display: flex; align-items: center; padding: 0 var(--space-1); margin-top: var(--space-1); }
 .pk-act { display: inline-flex; align-items: center; gap: 6px; height: var(--tap-min); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font-size: 13px; line-height: 18px; font-weight: 500; cursor: pointer; }
 .pk-act:hover { background: var(--fill-hover); color: var(--ink); }
 .pk-act[aria-pressed="true"] { color: var(--ink-brand); font-weight: 700; }
 .pk-act[aria-pressed="true"] .pk-ico { color: var(--dot); }
 .pk-act-end { margin-left: auto; }
+/* Cards: everything lines up 20px in, with the photos. */
+@media (min-width: 600px) {
+  .pk-post-head { padding: var(--space-5) var(--space-3) var(--space-3) var(--space-5); }
+  .pk-post-text { padding-inline: var(--space-5); font-size: 16px; line-height: 24px; }
+  .pk-bar { margin: 0 var(--space-5); }
+  .pk-strip { margin-inline: var(--space-5); }
+  .pk-post-stats { padding-inline: var(--space-5); }
+  .pk-post-actions { padding: 0 var(--space-2) var(--space-2); }
+}
 /* 320px phones: four actions don't fit at full padding; the tap height stays 44px. */
 @media (max-width: 359px) { .pk-post-actions { padding-inline: 0; } .pk-act { padding: 0 var(--space-2); gap: 4px; } }
 

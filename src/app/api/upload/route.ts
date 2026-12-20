@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { saveMedia } from "@/lib/media";
 import { getSessionUser } from "@/lib/session";
 import { broadcast } from "@/lib/realtime/server";
 import { uploadTopic } from "@/lib/realtime/topics";
@@ -97,6 +98,8 @@ export async function POST(request: NextRequest) {
       mimeType: file.type,
     });
 
+    if (result.resourceType === "image") await saveMedia(result.url, result.width, result.height, result.colour);
+
     // Broadcast upload completion
     await broadcast(uploadTopic(sessionId!), "upload_completed", {
       url: result.url,
@@ -110,6 +113,8 @@ export async function POST(request: NextRequest) {
       publicId: result.publicId,
       format: result.format,
       resourceType: result.resourceType,
+      width: result.width,
+      height: result.height,
     });
   } catch (error) {
     console.error("[Upload API] Error:", error);

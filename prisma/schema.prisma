@@ -42,6 +42,10 @@ enum UserStatus {
 enum AuthTokenPurpose {
   EmailVerification @map("email_verification")
   PasswordReset     @map("password_reset")
+  // 6-digit SMS codes: checking a phone number at sign-up, and signing in or
+  // confirming a new device with a code instead of a password.
+  PhoneVerification @map("phone_verification")
+  SignInCode        @map("sign_in_code")
 
   @@map("auth_token_purpose")
 }
@@ -58,6 +62,8 @@ enum ShopStatus {
 enum OrderStatus {
   OrderPlaced         @map("order_placed")
   Approved            @map("approved")
+  // The shop has set the order aside; the buyer can come with the pickup code.
+  ReadyForPickup     @map("ready_for_pickup")
   EnRoute             @map("en_route")
   Arrived             @map("arrived")
   AgentAssigned       @map("agent_assigned")
@@ -80,6 +86,12 @@ enum OrderDeliveryMethod {
 enum OrderPaymentMethod {
   AirtelMoney @map("airtel_money")
   Cash        @map("cash")
+  // Paid to the shop's own number at pickup. Pakalale never holds the money.
+  MtnMomo      @map("mtn_momo")
+  ZamtelKwacha @map("zamtel_kwacha")
+  // The buyer will pay the shop's mobile money number at pickup; which network
+  // is recorded at handover (collectedPaymentMethod).
+  MobileMoney  @map("mobile_money")
 
   @@map("order_payment_method")
 }
@@ -141,6 +153,8 @@ enum NotificationType {
   Shop    @map("shop")
   Order   @map("order")
   System  @map("system")
+  // A saved product dropped in price or came back in stock (Phase 4b).
+  Saved   @map("saved")
 
   @@map("notification_type")
 }
@@ -329,6 +343,21 @@ model User {
   interestedCategories        String[]  @default([]) @map("interested_categories")
   lastActiveAt                DateTime  @default(now()) @map("last_active_at")
   activeSeconds               Int       @default(0) @map("active_seconds")
+  // Phone-first accounts: the number is proven with an SMS code.
+  phoneVerifiedAt         DateTime?     @map("phone_verified_at")
+  // 5 wrong passwords lock password sign-in for 15 minutes; a code still works.
+  failedSignInCount       Int           @default(0) @map("failed_sign_in_count")
+  signInLockedUntil       DateTime?     @map("sign_in_locked_until")
+  // Authenticator (TOTP) secret for the admin 2-step sign-in, stored encrypted.
+  totpSecret              String?       @map("totp_secret")
+  totpEnabledAt           DateTime?     @map("totp_enabled_at")
+  // Privacy and security switches from Settings.
+  newDeviceCodeEnabled    Boolean       @default(false) @map("new_device_code_enabled")
+  showMarketOnProfile     Boolean       @default(true) @map("show_market_on_profile")
+  sharePhoneWithShops     Boolean       @default(false) @map("share_phone_with_shops")
+  // Deleting an account waits 30 days so the person can change their mind.
+  deletionRequestedAt     DateTime?     @map("deletion_requested_at")
+  deletionScheduledFor    DateTime?     @map("deletion_scheduled_for")
   createdAt                   DateTime  @default(now()) @map("created_at")
   updatedAt                   DateTime  @updatedAt @map("updated_at")
 
@@ -360,6 +389,20 @@ model User {
   authTokens         AuthToken[]
   shopActivityEvents ShopActivityEvent[]
   shopInterests      ShopInterest[]
+  ordersHandedOver        Order[]                   @relation("OrderHandedOverBy")
+  shopFollows             ShopFollow[]
+  savedProducts           SavedProduct[]
+  savedPosts              SavedPost[]
+  reportsMade             Report[]                  @relation("ReportReporter")
+  reportsAssigned         Report[]                  @relation("ReportAssignee")
+  reportsDecided          Report[]                  @relation("ReportDecider")
+  moderationDecisions     ModerationFlag[]
+  walkInSales             WalkInSale[]
+  notificationPreferences NotificationPreference[]
+  devices                 UserDevice[]
+  bannersCreated          Banner[]
+  contentEdits            ContentPageVersion[]
+  broadcastsCreated       Broadcast[]
 
   @@index([role])
   @@index([lastActiveAt(sort: Desc)])
@@ -417,6 +460,13 @@ model Shop {
   subscriptions      ShopSubscription[]
   activityEvents     ShopActivityEvent[]
   interests          ShopInterest[]
+  followers           ShopFollow[]
+  promotions          Promotion[]
+  reports             Report[]
+  moderationFlags     ModerationFlag[]
+  walkInSales         WalkInSale[]
+  paymentMethods      ShopPaymentMethod[]
+  specialDays         ShopSpecialDay[]
 
   @@index([ownerId])
   @@index([status])
@@ -438,6 +488,24 @@ model Product {
   discount      Decimal? @db.Decimal(5, 2)
   imagesUrl     String[] @default([]) @map("images_url")
   category      String
+  // The admin-managed category. `category` (text) stays until every product
+  // has been moved over, so the current pages keep working.
+  categoryId    String?   @map("category_id") @db.Uuid
+  categoryRef   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // Public address /p/<slug>. Filled in for existing products by a backfill.
+  slug          String?   @unique
+  // A service (a photo shoot, braiding) has no stock count.
+  isService     Boolean   @default(false) @map("is_service")
+  // "booking" (buyers book a date) or "walk_in". Only set for services.
+  serviceMode   String?   @map("service_mode")
+  // Off means the shop doesn't count this product: it never sells out, and
+  // checkout neither checks nor takes stock (like a service).
+  trackStock    Boolean   @default(true) @map("track_stock")
+  // Shown to the buyer with the order, e.g. "Ready the same day. Ask at the front desk."
+  pickupNote    String?   @map("pickup_note")
+  // The choice groups buyers pick from, in order: ["Colour", "Size (EU)"].
+  // Empty means the product has no variants and `stock` is the stock.
+  optionNames   String[]  @default([]) @map("option_names")
   stock         Int      @default(0)
   isAvailable   Boolean  @default(true) @map("is_available")
   views         Int      @default(0)
@@ -460,9 +528,15 @@ model Product {
   productViews     ProductView[]
   activityEvents   ShopActivityEvent[]
   shopInterests    ShopInterest[]
+  savedBy         SavedProduct[]
+  promotions      Promotion[]
+  walkInSales     WalkInSale[]
+  chats           Chat[]
+  variants        ProductVariant[]
 
   @@index([shopId])
   @@index([category])
+  @@index([categoryId])
   @@index([isAvailable, shopId])
   @@index([soldCount(sort: Desc)])
   @@map("products")
@@ -492,6 +566,8 @@ model Order {
   locationSlug                String?            @map("location_slug")
   adminNotes                  String?            @map("admin_notes")
   customerPhone               String?            @map("customer_phone") @db.VarChar(40)
+  // Who will collect, as typed at checkout (it may not be the account holder).
+  customerName                String?            @map("customer_name") @db.VarChar(120)
   deliveryAddress             String?            @map("delivery_address") @db.VarChar(500)
   notes                       String?            @db.VarChar(1000)
   saleRecordedAt              DateTime?          @map("sale_recorded_at")
@@ -499,6 +575,22 @@ model Order {
   inventoryRestockedAt        DateTime?          @map("inventory_restocked_at")
   cancellationReason          String?            @map("cancellation_reason") @db.VarChar(500)
   cancelledAt                 DateTime?          @map("cancelled_at")
+  cancelledBy          OrderCancelledBy?   @map("cancelled_by")
+
+  // The shop must confirm or decline by confirmBy (placed + the platform's
+  // reply time, 1 hour), or the order cancels itself and the buyer is told.
+  confirmBy              DateTime?           @map("confirm_by")
+  confirmedAt            DateTime?           @map("confirmed_at")
+  readyAt                DateTime?           @map("ready_at")
+  // The day the buyer said they'd collect, so the shop knows how long to hold it.
+  collectBy              DateTime?           @map("collect_by") @db.Date
+  // 4-digit code the buyer shows at pickup; the shop types it to hand over.
+  pickupCode             String?             @map("pickup_code") @db.VarChar(4)
+  pickupCodeAttempts     Int                 @default(0) @map("pickup_code_attempts")
+  collectedAt            DateTime?           @map("collected_at")
+  collectedPaymentMethod OrderPaymentMethod? @map("collected_payment_method")
+  handedOverById         String?             @map("handed_over_by_id") @db.Uuid
+  handedOverBy           User?               @relation("OrderHandedOverBy", fields: [handedOverById], references: [id], onDelete: SetNull)
 
   // Delivery agent details are stored as columns for transactional updates.
   deliveryAgentName           String?            @map("delivery_agent_name")
@@ -522,6 +614,8 @@ model Order {
   delivery       OrderDelivery?
   escrow         OrderEscrow?
   reviews        Review[]
+  chats    Chat[]
+  reports  Report[]
 
   @@index([customerId])
   @@index([shopId])
@@ -531,6 +625,7 @@ model Order {
   @@index([cancelledAt(sort: Desc)])
   @@index([locationSlug, createdAt(sort: Desc)])
   @@index([status, reservationExpiresAt])
+  @@index([status, confirmBy])
   @@map("orders")
 }
 
@@ -540,11 +635,16 @@ model OrderItem {
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId   String  @map("product_id") @db.Uuid
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  // The chosen version (Brown · 40). One order can hold two versions of a
+  // product, so a line is a product plus its variant.
+  variantId    String?         @map("variant_id") @db.Uuid
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variantLabel String?         @map("variant_label")
   quantity    Int
   unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
   productName String  @map("product_name")
 
-  @@unique([orderId, productId])
+  @@index([orderId])
   @@index([productId])
   @@map("order_items")
 }
@@ -614,6 +714,9 @@ model Review {
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   rating     Int
   comment    String?
+  // What went well, from fixed keys ("on_time", "friendly", "as_described",
+  // "good_price", "easy_to_find"); the screens have the words.
+  tags       String[] @default([])
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([shopId, createdAt(sort: Desc)])
@@ -644,6 +747,9 @@ model FeedPost {
   postType         PostType  @default(General) @map("post_type")
   autoGenerated    Boolean   @default(false) @map("auto_generated")
   rankScore        Decimal   @default(0) @map("rank_score") @db.Decimal(10, 2)
+  // A shop's "Featured" post rides at the top of nearby feeds until this time.
+  // Shops choose it themselves; the limits live in the API, not here.
+  featuredUntil    DateTime? @map("featured_until")
   locationId       String?   @map("location_id") @db.Uuid
   location         Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -654,11 +760,14 @@ model FeedPost {
   dislikes   FeedDislike[]
   sharedBy   FeedPostShare[]
   feedEvents FeedEvent[]
+  savedBy    SavedPost[]
+  lookingFor DemandRecord?
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([postType, createdAt(sort: Desc)])
   @@index([isPromotion, createdAt(sort: Desc)])
   @@index([locationId, createdAt(sort: Desc)])
+  @@index([featuredUntil])
   @@map("feed_posts")
 }
 
@@ -748,6 +857,11 @@ model Chat {
   id            String           @id @default(uuid()) @db.Uuid
   type          String           @default("general")
   isActive      Boolean          @default(true) @map("is_active")
+  // What the chat is about, pinned at the top of the conversation.
+  productId     String?  @map("product_id") @db.Uuid
+  product       Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  orderId       String?  @map("order_id") @db.Uuid
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
   lastMessageId String?          @unique @map("last_message_id") @db.Uuid
   lastMessage   Message?         @relation("LastMessage", fields: [lastMessageId], references: [id], onDelete: SetNull)
   lastMessageAt DateTime         @default(now()) @map("last_message_at")
@@ -759,6 +873,8 @@ model Chat {
   messages     Message[]
 
   @@index([isActive])
+  @@index([orderId])
+  @@index([productId])
   @@map("chats")
 }
 
@@ -802,6 +918,8 @@ model Message {
   replies           Message[]   @relation("MessageReply")
   replyContent      String?     @map("reply_content")
   replySenderName   String?     @map("reply_sender_name")
+  // For system lines such as {"event":"order_ready","orderId":"…"}.
+  meta             Json?
   createdAt         DateTime    @default(now()) @map("created_at")
   updatedAt         DateTime    @updatedAt @map("updated_at")
 
@@ -840,7 +958,17 @@ model DemandRecord {
   longitude   Float?
   status      String         @default("active")
   viewCount   Int            @default(0) @map("view_count")
-  expiresAt   DateTime       @default(dbgenerated("now() + interval '30 days'")) @map("expires_at")
+  // The Looking-for post in the feed. Kept (set null) when the post is
+  // deleted, so shops' demand insights don't lose the request.
+  feedPostId  String?        @unique @map("feed_post_id") @db.Uuid
+  feedPost    FeedPost?      @relation(fields: [feedPostId], references: [id], onDelete: SetNull)
+  categoryId  String?        @map("category_id") @db.Uuid
+  category    Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  budgetMin   Decimal?       @map("budget_min") @db.Decimal(12, 2)
+  budgetMax   Decimal?       @map("budget_max") @db.Decimal(12, 2)
+  // Set when the buyer closes the post before it expires.
+  closedAt     DateTime? @map("closed_at")
+  expiresAt   DateTime       @default(dbgenerated("now() + interval '7 days'")) @map("expires_at")
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
@@ -979,8 +1107,8 @@ model Location {
   searchHistory SearchHistory[]
   orders        Order[]
 
-  @@map("locations")
   @@index([parentLocationId])
+  @@map("locations")
 }
 
 // =====================================================================
@@ -1084,6 +1212,18 @@ model PlatformConfig {
   defaultLaunchLocationSlug String  @default("cbd") @map("default_launch_location_slug")
   shopActivationTarget     Int     @default(100) @map("shop_activation_target")
   noticePeriodDays         Int     @default(30) @map("notice_period_days")
+  // Platform settings page.
+  orderReplyMinutes         Int       @default(60) @map("order_reply_minutes")
+  readyHoldDays             Int       @default(3) @map("ready_hold_days")
+  // Both work today, so they start on; the design shows them as "coming soon".
+  onlinePaymentEnabled      Boolean   @default(true) @map("online_payment_enabled")
+  deliveryEnabled           Boolean   @default(true) @map("delivery_enabled")
+  smsSenderName             String    @default("PAKALALE") @map("sms_sender_name") @db.VarChar(11)
+  // Null until Davy gives the real number; pages show [SUPPORT NUMBER] meanwhile.
+  supportPhone              String?   @map("support_phone") @db.VarChar(20)
+  maintenanceMode           Boolean   @default(false) @map("maintenance_mode")
+  maintenanceUntil          DateTime? @map("maintenance_until")
+  maintenanceMessage        String?   @map("maintenance_message") @db.VarChar(300)
   updatedById              String?  @map("updated_by_id") @db.Uuid
   updatedBy                User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt                DateTime @default(now()) @map("created_at")
@@ -1130,6 +1270,7 @@ model LocationActivity {
   @@index([locationSlug, visitorKey])
   @@map("location_activities")
 }
+
 // =====================================================================
 // SUBSCRIPTIONS / REVENUE (monetisation)
 // =====================================================================
@@ -1206,7 +1347,6 @@ model RevenueTransaction {
   @@map("revenue_transactions")
 }
 
-
 // =====================================================================
 // SHOP OPPORTUNITY TRACKING (missed-opportunity system)
 // =====================================================================
@@ -1236,7 +1376,7 @@ model ShopInterest {
   shopId     String @map("shop_id") @db.Uuid
   productId  String? @map("product_id") @db.Uuid
   customerId String @map("customer_id") @db.Uuid
-  status     ShopInterestStatus @map("status") @default(Active)
+  status      ShopInterestStatus @default(Active) @map("status")
   requestedAt DateTime @default(now()) @map("requested_at")
   withdrawnAt DateTime? @map("withdrawn_at")
   notifiedAt DateTime? @map("notified_at")
@@ -1247,4 +1387,490 @@ model ShopInterest {
   @@unique([shopId, customerId])
   @@index([status])
   @@map("shop_interests")
+}
+
+// =====================================================================
+// REDESIGN (Dec 2026): tables the new screens need. See
+// docs/redesign/BACKEND_TODO.md for which page uses which table.
+// =====================================================================
+
+enum OrderCancelledBy {
+  Buyer  @map("buyer")
+  Shop   @map("shop")
+  // The shop didn't reply in time.
+  System @map("system")
+  Admin  @map("admin")
+
+  @@map("order_cancelled_by")
+}
+
+enum ReportKind {
+  Report  @map("report")
+  // A disagreement about a collected order that an admin decides between both sides.
+  Dispute @map("dispute")
+
+  @@map("report_kind")
+}
+
+enum ReportTargetType {
+  Order   @map("order")
+  Shop    @map("shop")
+  Product @map("product")
+  Post    @map("post")
+  Review  @map("review")
+  Chat    @map("chat")
+  User    @map("user")
+
+  @@map("report_target_type")
+}
+
+enum ReportStatus {
+  Open   @map("open")
+  Closed @map("closed")
+
+  @@map("report_status")
+}
+
+enum ModerationTargetType {
+  Product @map("product")
+  Post    @map("post")
+  Review  @map("review")
+  Comment @map("comment")
+
+  @@map("moderation_target_type")
+}
+
+enum ModerationStatus {
+  Open    @map("open")
+  Removed @map("removed")
+  Allowed @map("allowed")
+
+  @@map("moderation_status")
+}
+
+enum BannerStatus {
+  Draft     @map("draft")
+  // Published banners are "Scheduled" or "Live" depending on their dates.
+  Published @map("published")
+  Stopped   @map("stopped")
+
+  @@map("banner_status")
+}
+
+enum NotificationPreferenceKind {
+  OrderUpdates      @map("order_updates")
+  PickupReminders   @map("pickup_reminders")
+  Messages          @map("messages")
+  PriceDrops        @map("price_drops")
+  BackInStock       @map("back_in_stock")
+  FollowedShopPosts @map("followed_shop_posts")
+  PakalaleNews      @map("pakalale_news")
+
+  @@map("notification_preference_kind")
+}
+
+enum ContentPageKind {
+  Policy @map("policy")
+  Help   @map("help")
+
+  @@map("content_page_kind")
+}
+
+enum BroadcastAudience {
+  ShopOwners @map("shop_owners")
+  Buyers     @map("buyers")
+  Everyone   @map("everyone")
+
+  @@map("broadcast_audience")
+}
+
+enum BroadcastChannel {
+  Push @map("push")
+  Sms  @map("sms")
+
+  @@map("broadcast_channel")
+}
+
+enum BroadcastStatus {
+  Draft     @map("draft")
+  Scheduled @map("scheduled")
+  Sending   @map("sending")
+  Sent      @map("sent")
+  Cancelled @map("cancelled")
+
+  @@map("broadcast_status")
+}
+
+/// The one category list for the whole platform, managed by admins.
+/// A category with no parent is a top-level tile; children are sub-categories.
+model Category {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @db.VarChar(80)
+  slug        String     @unique
+  parentId    String?    @map("parent_id") @db.Uuid
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryTree")
+  demandRecords DemandRecord[]
+  // Order buyers see, set by dragging in the admin list.
+  position    Int        @default(0)
+  // Other words people type for it, so search finds it.
+  searchWords String[]   @default([]) @map("search_words")
+  imageUrl    String?    @map("image_url")
+  isActive    Boolean    @default(true) @map("is_active")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@index([parentId, position])
+  @@map("categories")
+}
+
+/// A person following a shop. Followed shops come first in their feed.
+model ShopFollow {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopId    String   @map("shop_id") @db.Uuid
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, shopId])
+  @@index([shopId])
+  @@map("shop_follows")
+}
+
+/// A saved (hearted) product. Kept on the server so we can warn about price
+/// drops and sold-out items; savedPrice is the price when it was saved.
+model SavedProduct {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId      String    @map("product_id") @db.Uuid
+  product        Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  savedPrice     Decimal   @map("saved_price") @db.Decimal(12, 2)
+  lastNotifiedAt DateTime? @map("last_notified_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("saved_products")
+}
+
+/// A time-limited price on one product. While it runs the product shows the
+/// promo price, and it appears in Deals; at endsAt the normal price returns.
+model Promotion {
+  id          String    @id @default(uuid()) @db.Uuid
+  shopId      String    @map("shop_id") @db.Uuid
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId   String    @map("product_id") @db.Uuid
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // The feed post that announced it, if any.
+  postId      String?   @unique @map("post_id") @db.Uuid
+  promoPrice  Decimal   @map("promo_price") @db.Decimal(12, 2)
+  normalPrice Decimal   @map("normal_price") @db.Decimal(12, 2)
+  startsAt    DateTime  @default(now()) @map("starts_at")
+  endsAt      DateTime  @map("ends_at")
+  // Set when the shop stops it early.
+  stoppedAt   DateTime? @map("stopped_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([endsAt])
+  @@index([productId, endsAt])
+  @@index([shopId, createdAt(sort: Desc)])
+  @@map("promotions")
+}
+
+/// Admin banner shown at the top of Deals and the home feed, with the
+/// promoted products from the chosen categories and markets under it.
+model Banner {
+  id          String       @id @default(uuid()) @db.Uuid
+  title       String       @db.VarChar(60)
+  subtitle    String       @default("") @db.VarChar(60)
+  // Empty means all categories / all markets.
+  categoryIds String[]     @default([]) @map("category_ids") @db.Uuid
+  locationIds String[]     @default([]) @map("location_ids") @db.Uuid
+  status      BannerStatus @default(Draft)
+  startsAt    DateTime     @map("starts_at")
+  endsAt      DateTime     @map("ends_at")
+  createdById String?      @map("created_by_id") @db.Uuid
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, startsAt, endsAt])
+  @@map("banners")
+}
+
+/// A report from a person (wrong item, pay-first request, fake photos), or a
+/// dispute about a collected order. Admins decide it; both sides are told.
+model Report {
+  id              String           @id @default(uuid()) @db.Uuid
+  kind            ReportKind       @default(Report)
+  reporterId      String           @map("reporter_id") @db.Uuid
+  reporter        User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  targetType      ReportTargetType @map("target_type")
+  targetId        String           @map("target_id") @db.Uuid
+  // Copied from the target so the queues can filter without joins.
+  orderId         String?          @map("order_id") @db.Uuid
+  order           Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  shopId          String?          @map("shop_id") @db.Uuid
+  shop            Shop?            @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  // A short key such as "shop_closed" or "item_different"; the screen has the words.
+  reason          String           @db.VarChar(60)
+  details         String?          @db.VarChar(2000)
+  photos          String[]         @default([])
+  // The shop's side of a dispute.
+  shopStatement   String?          @map("shop_statement") @db.VarChar(2000)
+  isUrgent        Boolean          @default(false) @map("is_urgent")
+  status          ReportStatus     @default(Open)
+  assignedToId    String?          @map("assigned_to_id") @db.Uuid
+  assignedTo      User?            @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  replyDueAt      DateTime?        @map("reply_due_at")
+  // What was decided ("take_down", "warn_shop", "replace_free"…) and the message sent.
+  decision        String?          @db.VarChar(60)
+  decisionMessage String?          @map("decision_message") @db.VarChar(2000)
+  decidedById     String?          @map("decided_by_id") @db.Uuid
+  decidedBy       User?            @relation("ReportDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt       DateTime?        @map("decided_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  @@index([kind, status, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([orderId])
+  @@index([shopId])
+  @@map("reports")
+}
+
+/// Something our automatic checks flagged before anyone reported it.
+model ModerationFlag {
+  id          String               @id @default(uuid()) @db.Uuid
+  targetType  ModerationTargetType @map("target_type")
+  targetId    String               @map("target_id") @db.Uuid
+  shopId      String?              @map("shop_id") @db.Uuid
+  shop        Shop?                @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  // Which check fired: "phone_in_text", "test_content", "price_outlier",
+  // "duplicate_photo", "pay_first", "bad_language".
+  rule        String               @db.VarChar(40)
+  excerpt     String               @default("") @db.VarChar(500)
+  status      ModerationStatus     @default(Open)
+  decidedById String?              @map("decided_by_id") @db.Uuid
+  decidedBy   User?                @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt   DateTime?            @map("decided_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+
+  @@unique([targetType, targetId, rule])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("moderation_flags")
+}
+
+/// A sale made at the counter, recorded in the sales book. It lowers stock
+/// like an order does and can be undone for 10 minutes.
+model WalkInSale {
+  id            String             @id @default(uuid()) @db.Uuid
+  shopId        String             @map("shop_id") @db.Uuid
+  shop          Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId     String?            @map("product_id") @db.Uuid
+  product       Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName   String             @map("product_name")
+  quantity      Int
+  unitPrice     Decimal            @map("unit_price") @db.Decimal(12, 2)
+  // Copied at the time of sale so profit stays right if the cost price changes.
+  unitCost      Decimal?           @map("unit_cost") @db.Decimal(12, 2)
+  total         Decimal            @db.Decimal(12, 2)
+  paymentMethod OrderPaymentMethod @map("payment_method")
+  recordedById  String             @map("recorded_by_id") @db.Uuid
+  recordedBy    User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  undoneAt      DateTime?          @map("undone_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  @@index([shopId, createdAt(sort: Desc)])
+  @@map("walk_in_sales")
+}
+
+/// How buyers can pay a shop at pickup: cash, or a mobile money number.
+model ShopPaymentMethod {
+  id            String             @id @default(uuid()) @db.Uuid
+  shopId        String             @map("shop_id") @db.Uuid
+  shop          Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  method        OrderPaymentMethod
+  // Empty for cash.
+  accountNumber String?            @map("account_number") @db.VarChar(20)
+  accountName   String?            @map("account_name") @db.VarChar(120)
+  isActive      Boolean            @default(true) @map("is_active")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@unique([shopId, method])
+  @@map("shop_payment_methods")
+}
+
+/// A day when a shop's hours differ from its week (holidays).
+model ShopSpecialDay {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  label     String   @default("") @db.VarChar(80)
+  isClosed  Boolean  @default(true) @map("is_closed")
+  // "08:00" style, only when open.
+  opensAt   String?  @map("opens_at") @db.VarChar(5)
+  closesAt  String?  @map("closes_at") @db.VarChar(5)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([shopId, date])
+  @@map("shop_special_days")
+}
+
+/// A person's choice for one kind of notification. No row means the default.
+model NotificationPreference {
+  id        String                     @id @default(uuid()) @db.Uuid
+  userId    String                     @map("user_id") @db.Uuid
+  user      User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationPreferenceKind
+  push      Boolean                    @default(true)
+  sms       Boolean                    @default(false)
+  email     Boolean                    @default(false)
+  updatedAt DateTime                   @updatedAt @map("updated_at")
+
+  @@unique([userId, kind])
+  @@map("notification_preferences")
+}
+
+/// A phone or browser someone signed in on, for "Where you're signed in",
+/// the new-device code and "trust this computer" for admins.
+model UserDevice {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // "Tecno Spark 20", "Chrome on Windows".
+  label        String    @db.VarChar(120)
+  userAgent    String?   @map("user_agent") @db.VarChar(255)
+  city         String?   @db.VarChar(80)
+  trustedUntil DateTime? @map("trusted_until")
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, lastSeenAt(sort: Desc)])
+  @@map("user_devices")
+}
+
+/// A policy or help article that admins edit. Every edit is a new version;
+/// the live one is liveVersion.
+model ContentPage {
+  id          String          @id @default(uuid()) @db.Uuid
+  slug        String          @unique
+  title       String          @db.VarChar(120)
+  kind        ContentPageKind
+  liveVersion Int?            @map("live_version")
+  // "Did this help?" answers on help articles.
+  helpfulYes  Int             @default(0) @map("helpful_yes")
+  helpfulNo   Int             @default(0) @map("helpful_no")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  versions ContentPageVersion[]
+
+  @@index([kind])
+  @@map("content_pages")
+}
+
+model ContentPageVersion {
+  id          String      @id @default(uuid()) @db.Uuid
+  pageId      String      @map("page_id") @db.Uuid
+  page        ContentPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  version     Int
+  // The "In short" points at the top of a policy.
+  summary     String[]    @default([])
+  // Markdown with numbered sections.
+  body        String
+  changeNote  String?     @map("change_note") @db.VarChar(300)
+  editedById  String?     @map("edited_by_id") @db.Uuid
+  editedBy    User?       @relation(fields: [editedById], references: [id], onDelete: SetNull)
+  publishedAt DateTime?   @map("published_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@unique([pageId, version])
+  @@map("content_page_versions")
+}
+
+/// A message sent to many people at once by push and/or SMS.
+model Broadcast {
+  id             String             @id @default(uuid()) @db.Uuid
+  audience       BroadcastAudience
+  // Empty means all markets.
+  locationIds    String[]           @default([]) @map("location_ids") @db.Uuid
+  channels       BroadcastChannel[]
+  message        String             @db.VarChar(480)
+  status         BroadcastStatus    @default(Draft)
+  scheduledFor   DateTime?          @map("scheduled_for")
+  sentAt         DateTime?          @map("sent_at")
+  recipientCount Int                @default(0) @map("recipient_count")
+  createdById    String?            @map("created_by_id") @db.Uuid
+  createdBy      User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  @@index([status, scheduledFor])
+  @@map("broadcasts")
+}
+
+// One buyable version of a product: "Brown, size 40". Each has its own stock,
+// so "Size 46 is sold out in brown" is true and checkout can reserve it.
+model ProductVariant {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // [{"name":"Colour","value":"Brown"},{"name":"Size (EU)","value":"40"}], in optionNames order.
+  options     Json     @default("[]")
+  // "Brown · 40", stored so carts, orders and chats can show it without the product.
+  label       String
+  // Null means the product's price.
+  price       Decimal? @db.Decimal(12, 2)
+  stock       Int      @default(0)
+  isAvailable Boolean  @default(true) @map("is_available")
+  sortOrder   Int      @default(0) @map("sort_order")
+  orderItems  OrderItem[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([productId, label])
+  @@index([productId, sortOrder])
+  @@map("product_variants")
+}
+
+// Posts a person bookmarked: the Posts tab on the Saved page.
+model SavedPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String   @map("post_id") @db.Uuid
+  post      FeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, postId])
+  @@index([postId])
+  @@map("saved_posts")
+}
+
+// One row per uploaded photo, found by its address. Posts, products and shops
+// keep their plain lists of addresses; sizes come from here (src/lib/media.ts).
+model Media {
+  url       String   @id
+  width     Int
+  height    Int
+  // The photo's main colour ("#1a2b3c"), painted in its box while it loads.
+  colour    String?
+  // The shop asked for the photo not to be cropped (a flyer with text).
+  showWhole Boolean  @default(false) @map("show_whole")
+  // Where the product is, as the seller tapped it: 0 to 1 from the left and the top.
+  focusX    Float?   @map("focus_x")
+  focusY    Float?   @map("focus_y")
+  // See-through pixels (a product cut-out): shown fitted on a light tile.
+  hasAlpha  Boolean  @default(false) @map("has_alpha")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media")
 }

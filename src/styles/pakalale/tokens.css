@@ -1,0 +1,173 @@
+/* Pakalale design tokens: the only source of colours and sizes, for both themes.
+   First copied from design/design-system/tokens.css, then moved to the look in
+   the home redesign handoff (Dec 2026). The type classes are prefixed pk- so
+   they can't clash with class names already in the app. */
+:root, [data-theme="light"] {
+  --bg: #eef1f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --fill-muted: #e4e9f4;
+  --fill-hover: #dbe2f0;
+  --line: #dfe4ee;
+  --line-strong: #818ca5;
+  --ink: #0b1736;
+  --ink-muted: #5b6683;
+  --ink-disabled: #9aa3b8;
+  --brand: #002583;
+  --brand-hover: #001c66;
+  --on-brand: #ffffff;
+  --brand-soft: #e9eef9;
+  --ink-brand: #002583;
+  --primary: #ffc531;
+  --primary-hover: #f5b50f;
+  --on-primary: #002583;
+  --primary-soft: #fff6dc;
+  --ink-primary: #7a4f00;
+  --success: #0d7a4e;
+  --success-soft: #e6f5ed;
+  --warning: #8f5000;
+  --warning-soft: #fff1d9;
+  --danger: #c62828;
+  --danger-soft: #fdeceb;
+  --danger-fill: #c62828;
+  --on-danger: #ffffff;
+  --info: #1d4ed8;
+  --info-soft: #e8eefc;
+  --focus: #002583;
+  --scrim: #0b173666;
+  --badge-count: #ffc531;
+  --on-badge: #1a1405;
+  --inverse: #0b1736;
+  --on-inverse: #ffffff;
+  --shadow-sm: 0 1px 2px 0 rgba(11,23,54,0.06), 0 1px 1px 0 rgba(11,23,54,0.04);
+  --shadow-md: 0 4px 12px -2px rgba(11,23,54,0.10), 0 2px 4px -2px rgba(11,23,54,0.06);
+  --shadow-lg: 0 16px 32px -8px rgba(11,23,54,0.18), 0 4px 8px -4px rgba(11,23,54,0.08);
+  --shadow-focus: 0 0 0 2px #ffffff, 0 0 0 4px #002583;
+  /* Surfaces and roles added by the home redesign (handoff DESIGN_SYSTEM.md).
+     The handoff is dark only; the light values follow the same rules. */
+  --chrome: #ffffff;
+  --inset: #f3f5fb;
+  --feed-gap: #dde3ef;
+  --raised: #e1e7f4;
+  --raised-hover: #d5deef;
+  --icon-tile: #e8ecfd;
+  --icon-tint: #3b4fc4;
+  --tag-ink: #3343a8;
+  --active-tint: #fff4d3;
+  --price: #002583;
+  --dot: #c77f00;
+  --btn-soft: #e4e9f4;
+}
+[data-theme="dark"] {
+  --bg: #0a0f1f;
+  --surface: #141b33;
+  --surface-raised: #1a2240;
+  --fill-muted: #1e2747;
+  --fill-hover: #232c4d;
+  --line: #232a42;
+  --line-strong: #6a7699;
+  --ink: #f2f4fb;
+  --ink-muted: #9aa3c0;
+  --ink-disabled: #56617f;
+  --brand: #3d5fcf;
+  --brand-hover: #4a6bd8;
+  --on-brand: #ffffff;
+  --brand-soft: #222a4e;
+  --ink-brand: #ffc531;
+  --primary: #ffc531;
+  --primary-hover: #ffd86b;
+  --on-primary: #1a1405;
+  --primary-soft: #2d2307;
+  --ink-primary: #ffc531;
+  --success: #4ade80;
+  --success-soft: #0d2b20;
+  --warning: #ffb35c;
+  --warning-soft: #33230c;
+  --danger: #ff8a8a;
+  --danger-soft: #3a1518;
+  --danger-fill: #c43333;
+  --on-danger: #ffffff;
+  --info: #93b1ff;
+  --info-soft: #142449;
+  --focus: #ffc531;
+  --scrim: #000000a3;
+  --badge-count: #ffc531;
+  --on-badge: #1a1405;
+  --inverse: #f2f4fb;
+  --on-inverse: #0a0f1f;
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.45);
+  --shadow-md: 0 8px 20px -4px rgba(0,0,0,0.55), 0 2px 4px -2px rgba(0,0,0,0.4);
+  --shadow-lg: 0 20px 40px -8px rgba(0,0,0,0.65), 0 4px 8px -4px rgba(0,0,0,0.5);
+  --shadow-focus: 0 0 0 2px #0a0f1f, 0 0 0 4px #ffc531;
+  --chrome: #0d1326;
+  --inset: #0e1428;
+  --feed-gap: #05080f;
+  --raised: #262f54;
+  --raised-hover: #303a64;
+  --icon-tile: #222a4e;
+  --icon-tint: #a9b8ff;
+  --tag-ink: #c3ccff;
+  --active-tint: #25242a;
+  --price: #ffc531;
+  --dot: #ffc531;
+  --btn-soft: #1b2340;
+}
+:root {
+  --space-half: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --tap-min: 44px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --avatar-sm: 24px;
+  --avatar-md: 32px;
+  --avatar-lg: 40px;
+  --avatar-xl: 64px;
+  --topbar-h: 56px;
+  --topbar-h-desktop: 64px;
+  --bottomnav-h: 64px;
+  --sidebar-w: 240px;
+  --rail-w: 320px;
+  --feed-w: 600px;
+  --content-max: 1248px;
+  --bp-md: 600px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+  --z-sticky: 100;
+  --z-nav: 200;
+  --z-overlay: 300;
+  --z-sheet: 400;
+  --z-toast: 500;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.pk-display { font-family: var(--font-sans); font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.02em; }
+.pk-headline { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.015em; }
+.pk-title { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.pk-title-sm { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 700; }
+.pk-body-lg { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.pk-body { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; }
+.pk-body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.pk-label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
+.pk-label-sm { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.pk-caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
+.pk-price { font-family: var(--font-sans); font-size: 16px; line-height: 20px; font-weight: 800; }
+.pk-price-lg { font-family: var(--font-sans); font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.01em; }
+.pk-stat { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em; }

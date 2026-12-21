@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getShopSubscriptionState } from "@/lib/monetisation";
+import { effectiveSubscriptionStatus, getShopSubscriptionState } from "@/lib/monetisation";
 import { ShopStatus } from "@prisma/client";
 
 /**
@@ -65,13 +65,9 @@ function unavailable(state: ShopAvailabilityState, reason?: string): ShopAvailab
 export async function getShopAvailability(shopId: string): Promise<ShopAvailability | null> {
   const shop = await prisma.shop.findUnique({ where: { id: shopId } });
   if (!shop) return null;
-
-  if (shop.status === ShopStatus.Rejected) {
-    return unavailable("Rejected", shop.rejectedReason || "This shop was rejected");
-  }
-  if (shop.suspendedAt || shop.suspendedReason) {
-    return unavailable("Suspended", shop.suspendedReason || "This shop is suspended");
-  }
+  // Rejected and suspended shops are decided before the subscription is read.
+  const early = availabilityBeforeSubscription(shop);
+  if (early) return early;
 
   let subscriptionState: string;
   try {
@@ -80,7 +76,25 @@ export async function getShopAvailability(shopId: string): Promise<ShopAvailabil
   } catch {
     subscriptionState = "Free";
   }
+  return availabilityFor(shop, subscriptionState);
+}
 
+type AvailabilityShop = { id: string; status: ShopStatus; rejectedReason: string | null; suspendedAt: Date | null; suspendedReason: string | null; locationId: string | null };
+
+function availabilityBeforeSubscription(shop: AvailabilityShop): ShopAvailability | null {
+  if (shop.status === ShopStatus.Rejected) {
+    return unavailable("Rejected", shop.rejectedReason || "This shop was rejected");
+  }
+  if (shop.suspendedAt || shop.suspendedReason) {
+    return unavailable("Suspended", shop.suspendedReason || "This shop is suspended");
+  }
+  return null;
+}
+
+/** The one set of rules, shared by the single and the batch lookup. */
+function availabilityFor(shop: AvailabilityShop, subscriptionState: string): ShopAvailability {
+  const early = availabilityBeforeSubscription(shop);
+  if (early) return early;
   if (subscriptionState === "Suspended") {
     return unavailable("Suspended", "This shop's subscription has expired.");
   }
@@ -167,9 +181,21 @@ export async function getShopsAvailability(shopIds: string[]): Promise<Map<strin
   const map = new Map<string, ShopAvailability>();
   if (!shopIds.length) return map;
   const uniqueIds = [...new Set(shopIds)];
-  await Promise.all(uniqueIds.map(async (shopId) => {
-    const availability = await getShopAvailability(shopId);
-    if (availability) map.set(shopId, availability);
-  }));
+  // Two queries for the whole list rather than two or three per shop: lists
+  // (search, markets) check every shop on the page.
+  const [shops, subscriptions] = await Promise.all([
+    prisma.shop.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true, status: true, rejectedReason: true, suspendedAt: true, suspendedReason: true, locationId: true },
+    }),
+    prisma.shopSubscription
+      .findMany({ where: { shopId: { in: uniqueIds } }, select: { shopId: true, status: true, expiresAt: true, nextPaymentAt: true } })
+      // Same fallback as the single lookup: an unreadable subscription counts as Free.
+      .catch(() => []),
+  ]);
+  const subscriptionStatus = new Map(subscriptions.map((sub) => [sub.shopId, effectiveSubscriptionStatus(sub)]));
+  for (const shop of shops) {
+    map.set(shop.id, availabilityFor(shop, subscriptionStatus.get(shop.id) ?? "Free"));
+  }
   return map;
 }

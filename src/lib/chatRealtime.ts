@@ -1,6 +1,7 @@
 import { getMessageReplyPreview } from "@/lib/chat";
 import { prisma } from "@/lib/prisma";
 import { queuePush } from "@/lib/push";
+import { wantsPush } from "@/lib/notificationPrefs";
 import { chatTopic, userTopic } from "@/lib/realtime/topics";
 import { broadcast } from "@/lib/realtime/server";
 
@@ -46,15 +47,17 @@ export interface ChatMessageEvent {
 /** Reach recipients who don't have the app open. */
 async function pushChatMessage(message: ChatMessageEvent) {
   try {
+    const allowed = await wantsPush(message.recipientIds, "Messages");
+    if (allowed.length === 0) return;
     const recipients = await prisma.user.findMany({
-      where: { id: { in: message.recipientIds } },
+      where: { id: { in: allowed } },
       select: { id: true, role: true },
     });
     for (const { id, role } of recipients) {
       queuePush([id], {
         title: message.senderName || "New message",
         body: getMessageReplyPreview(message.content, message.type),
-        url: `/${role === "ShopOwner" ? "shop" : "customer"}/chat?chatId=${message.chatId}`,
+        url: role === "ShopOwner" ? `/shop/chat?chatId=${message.chatId}` : `/customer/chat/${message.chatId}`,
         // One notification per conversation, however many messages arrive.
         tag: `chat:${message.chatId}`,
         urgent: true,

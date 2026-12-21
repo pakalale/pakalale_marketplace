@@ -138,7 +138,7 @@ export default function AdminNotificationsPage() {
         {counts.map((item) => (
           <Card key={item.label}>
             <CardContent className="p-3">
-              <p className="text-[10px] text-muted-foreground">{item.label}</p>
+              <p className="text-xs text-muted-foreground">{item.label}</p>
               <p className="text-lg font-bold">{item.value.toLocaleString()}</p>
             </CardContent>
           </Card>
@@ -173,7 +173,7 @@ export default function AdminNotificationsPage() {
               </Button>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Showing {visibleAlerts.length.toLocaleString()} recent{" "}
             {typeFilter === "all" ? "alerts" : "alerts of this type"};{" "}
             {selectedFilterCount.toLocaleString()} unresolved in total.
@@ -210,7 +210,7 @@ export default function AdminNotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold">{alert.title}</h2>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {formatTimeAgo(alert.timestamp)}
                     </span>
                   </div>

@@ -1,3 +1,4 @@
+import { missingForVerify } from "@/lib/shopVerification";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma, ShopStatus, ShopVerificationAction } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -127,13 +128,9 @@ export async function PUT(request: NextRequest) {
     const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { id: true, ownerId: true, name: true, status: true, verifiedAt: true, updatedAt: true, verificationDocuments: true } });
     if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
     const now = new Date();
-    const REQUIRED_VERIFICATION_DOCS = ["businessLicense", "taxCertificate", "nationalId"];
     if (action === "verify") {
-      const docs = shop.verificationDocuments as unknown as Record<string, unknown> | null;
-      const missingDocs = REQUIRED_VERIFICATION_DOCS.filter((key) => {
-        const value = docs?.[key];
-        return !(typeof value === "string" && value.trim().length > 0);
-      });
+      // The four photos (5f), or the full older set for shops that sent that.
+      const missingDocs = missingForVerify(shop.verificationDocuments);
       if (missingDocs.length > 0) {
         return NextResponse.json({ error: `Missing required verification documents: ${missingDocs.join(", ")}` }, { status: 400 });
       }
@@ -196,7 +193,7 @@ export async function PUT(request: NextRequest) {
     invalidateCache("shops:");
     invalidateCache(`shop:${shop.id}`);
     if (notification) {
-      await createNotification({ userId: shop.ownerId, type: "shop", title: notification.title, message: notification.message, actionUrl: "/shop/settings", relatedId: shop.id });
+      await createNotification({ userId: shop.ownerId, type: "shop", title: notification.title, message: notification.message, actionUrl: "/shop/verify", relatedId: shop.id });
     }
     await logAdminAction({ admin: auth.admin, action: actionName, targetType: "shop", targetId: shop.id, targetLabel: shop.name, details: { reason, notes } });
     return NextResponse.json({ success: true, status: status?.toLowerCase(), updatedAt: now.getTime() });

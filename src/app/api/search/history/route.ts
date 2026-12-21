@@ -88,7 +88,11 @@ export async function DELETE(request: NextRequest) {
 
     if (userId && userId !== session.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    await prisma.searchHistory.deleteMany({ where: { userId: session.id } });
+    // ?query= removes one recent search (the x on its row); without it, all of them.
+    const query = searchParams.get("query")?.trim();
+    await prisma.searchHistory.deleteMany({
+      where: { userId: session.id, ...(query ? { query: { equals: query, mode: "insensitive" } } : {}) },
+    });
     invalidateCache(`searchhistory:${session.id}`);
     return NextResponse.json({ success: true });
   } catch (error) {

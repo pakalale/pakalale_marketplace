@@ -21,7 +21,7 @@ export default function ShopVisitorsPage() {
         <div className="flex items-center justify-between">
           <div>
             <Link
-              href="/shop/overview"
+              href="/shop/my-shop"
               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -35,7 +35,7 @@ export default function ShopVisitorsPage() {
               People who viewed your storefront
             </p>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {visitors.length} unique{" "}
             {visitors.length === 1 ? "visitor" : "visitors"}
           </span>

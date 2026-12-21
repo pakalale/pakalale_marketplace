@@ -1,0 +1,177 @@
+/* Home and discovery (phase 11c): the pieces around the feed. Tokens only.
+   Phones: cards sit 6px from the edge and 6px apart; desktop: 20px apart. */
+
+/* ---------- Icon tile: one tile style for every icon that sits in one ---------- */
+.pk-tile { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--icon-tile); color: var(--icon-tint); }
+.pk-tile svg { width: 18px; height: 18px; }
+.pk-tile-lg { width: 52px; height: 52px; border-radius: 16px; }
+.pk-tile-lg svg { width: 22px; height: 22px; }
+.pk-tile-round { width: 48px; height: 48px; border-radius: var(--radius-full); }
+
+/* ---------- Sideways strips: 14px apart, the next item peeking in ---------- */
+/* position: relative keeps screen-reader-only labels (absolute) inside the
+   strip; without it they escape the scroller and widen the whole page. */
+.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; }
+.pk-hscroll::-webkit-scrollbar { display: none; }
+.pk-hscroll > * { flex: none; scroll-snap-align: start; }
+
+/* ---------- Cards above the feed ---------- */
+.pk-home-card { background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+
+/* ---------- Welcome (logged out) ---------- */
+.pk-welcome { position: relative; overflow: hidden; margin: 0 6px; padding: var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-3); }
+.pk-welcome::before { content: ""; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: var(--radius-full); background: var(--icon-tile); }
+.pk-welcome > * { position: relative; }
+.pk-welcome-art { position: absolute; top: var(--space-4); right: 56px; display: flex; gap: 6px; }
+.pk-welcome-art span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #ffffff; box-shadow: var(--shadow-sm); }
+.pk-welcome-art span:nth-child(even) { transform: translateY(10px); }
+.pk-welcome-art span:nth-child(n + 4) { display: none; }
+.pk-welcome-art svg { width: 18px; height: 18px; }
+.pk-welcome-close { position: absolute !important; top: 6px; right: 6px; color: var(--ink-muted); }
+.pk-welcome-eyebrow { margin: 0; min-height: 48px; font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-brand); }
+.pk-welcome-title { margin: 0; max-width: 15ch; font-size: 26px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.pk-welcome-text { margin: 0; max-width: 40ch; font-size: 15px; line-height: 22px; color: var(--ink-muted); }
+@media (min-width: 1024px) {
+  .pk-welcome { margin: 0; padding: var(--space-6); border-radius: var(--radius-xl); }
+  .pk-welcome::before { right: -40px; top: -90px; width: 280px; height: 280px; }
+  .pk-welcome-art { top: auto; bottom: var(--space-6); right: var(--space-6); gap: var(--space-2); }
+  .pk-welcome-eyebrow { min-height: 0; }
+  .pk-welcome-art span:nth-child(even) { transform: translateY(-10px); }
+  .pk-welcome-art span { width: 44px; height: 44px; border-radius: 14px; }
+  .pk-welcome-art span:nth-child(n + 4) { display: grid; }
+  .pk-welcome-art svg { width: 22px; height: 22px; }
+  .pk-welcome-title { font-size: 36px; line-height: 40px; }
+}
+
+/* ---------- Category shortcuts (phones) ---------- */
+.pk-cats { gap: var(--space-3); }
+.pk-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; color: var(--ink); text-decoration: none; }
+.pk-cat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 600; }
+.pk-cat:active .pk-tile { transform: scale(0.95); }
+.pk-cat .pk-tile { transition: transform var(--motion-fast) ease; }
+
+/* ---------- Markets ---------- */
+.pk-market-card { display: flex; flex-direction: column; width: 150px; overflow: hidden; border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; }
+.pk-market-card-photo { height: 84px; width: 100%; aspect-ratio: auto; }
+.pk-market-colour { display: grid; place-items: center; color: #ffffff; position: relative; overflow: hidden; }
+.pk-market-colour::after { content: ""; position: absolute; right: -24px; bottom: -36px; width: 90px; height: 90px; border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.14); }
+.pk-market-colour svg { width: 26px; height: 26px; }
+.pk-market-status { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-status-dot { width: 7px; height: 7px; flex: none; border-radius: var(--radius-full); background: var(--line-strong); }
+.pk-status-dot-on { background: var(--success); }
+.pk-status-dot-wait { background: var(--dot); }
+
+/* ---------- Rail lists (desktop) ---------- */
+.pk-rail-list { margin: 0; padding: 0; list-style: none; }
+.pk-rail-list > li + li { border-top: 1px solid var(--line); }
+.pk-rail-row { display: flex; align-items: center; gap: var(--space-3); padding: 10px 0; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
+.pk-rail-row:hover .truncate:first-child { text-decoration: underline; }
+.pk-rail-thumb { width: 44px; height: 44px; flex: none; border-radius: 12px; aspect-ratio: auto; }
+.pk-rail-thumb svg { width: 20px; height: 20px; }
+.pk-rail-thumb.pk-market-colour::after { display: none; }
+
+/* ---------- Deals ---------- */
+.pk-deal-card { display: flex; flex-direction: column; gap: 6px; width: 150px; color: inherit; text-decoration: none; }
+.pk-deal-photo { width: 150px; height: 130px; border-radius: var(--radius-lg); aspect-ratio: auto; }
+.pk-deal-card .pk-price { font-size: 15px; }
+
+/* ---------- In the feed: full-width blocks between posts ---------- */
+.pk-feed-insert { background: var(--surface); }
+@media (min-width: 600px) { .pk-feed-insert { border-radius: var(--radius-xl); } }
+
+/* ---------- Order on its way: four steps ---------- */
+.pk-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pk-steps li { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ink-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-steps li > span { display: block; height: 4px; border-radius: var(--radius-full); background: var(--fill-muted); }
+.pk-steps li.pk-step-done { color: var(--ink); font-weight: 600; }
+.pk-steps li.pk-step-done > span { background: var(--primary); }
+
+/* ---------- Shops you follow ---------- */
+.pk-follow { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; color: var(--ink); text-decoration: none; }
+.pk-follow-ring { display: grid; padding: 3px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--line-strong); }
+.pk-follow-ring-new { box-shadow: inset 0 0 0 2px var(--primary); }
+.pk-follow-ring .pk-avatar { width: 48px; height: 48px; border-radius: 12px; }
+.pk-follow-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 600; }
+
+/* ---------- Feed tabs: stay under the top bar ---------- */
+.pk-feed-tabs { position: sticky; top: var(--topbar-h); z-index: calc(var(--z-sticky) - 1); padding: 6px; background: var(--bg); transition: top var(--motion-base) var(--ease-out); }
+.pk-feed-tabs .pk-seg-item { height: 42px; font-size: 14px; border-radius: 10px; }
+[data-bar-hidden] .pk-feed-tabs { top: 0; }
+@media (min-width: 1024px) {
+  .pk-feed-tabs, [data-bar-hidden] .pk-feed-tabs { top: var(--topbar-h-desktop); padding: var(--space-2) 0; margin: calc(-1 * var(--space-2)) 0; }
+}
+
+/* ---------- Phone top bar that slides away while reading down ---------- */
+.pk-topbar-hides { transition: transform var(--motion-base) var(--ease-out); }
+[data-bar-hidden] .pk-topbar-hides { transform: translateY(-100%); }
+
+/* ---------- Sidebar: the smaller category rows ---------- */
+.pk-side-item.pk-side-item-sm { height: 40px; font-size: 14px; font-weight: 500; }
+.pk-side-item.pk-side-item-sm > .pk-ico { width: 30px; height: 30px; padding: 7px; border-radius: 9px; }
+.pk-side-head { text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ======================= Seller home (phase 11d) ======================= */
+
+.pk-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--raised); color: var(--ink-muted); font-size: 12px; font-weight: 700; }
+.pk-flame { width: 16px; height: 16px; color: var(--dot); }
+
+/* Money and counts line up digit for digit; the zero in K0 stays round. */
+.pk-big-figure, .pk-split dd, .pk-stat-value, .pk-reach dd { font-variant-numeric: tabular-nums; }
+
+/* ---------- Sales this week ---------- */
+.pk-big-figure { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.pk-change { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--success); }
+.pk-change svg { width: 14px; height: 14px; }
+.pk-change-down { color: var(--danger); }
+.pk-change-down svg { transform: scaleY(-1); }
+
+.pk-week { display: flex; flex-direction: column; gap: 6px; }
+.pk-week-plot { position: relative; height: 72px; }
+.pk-week-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pk-week-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: var(--radius-full); background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--primary); }
+.pk-week-days { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-week-days li { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.pk-week-days li:first-child { justify-content: flex-start; }
+.pk-week-days li:last-child { justify-content: flex-end; }
+.pk-week-today { color: var(--ink-brand); font-weight: 800; }
+
+.pk-split { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: var(--space-3) 0; border-radius: var(--radius-md); background: var(--inset); }
+.pk-split > div { display: flex; flex-direction: column; padding: 0 var(--space-3); min-width: 0; }
+.pk-split > div + div { border-left: 1px solid var(--line); }
+.pk-split dt { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.pk-split dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Needs you now ---------- */
+.pk-tile-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--dot); box-shadow: 0 0 0 2px var(--surface); }
+
+/* ---------- Stat tiles: a strip on phones, 2×2 in the desktop rail ---------- */
+.pk-stat-tiles { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+.pk-stat-tiles::-webkit-scrollbar { display: none; }
+.pk-stat-tile { flex: none; width: 150px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; transition: background-color var(--motion-fast) ease; }
+.pk-stat-tile:hover { background: var(--fill-hover); }
+.pk-stat-tile .pk-tile { margin-bottom: var(--space-3); }
+.pk-stat-value { font-size: 26px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.pk-stat-nudge { display: flex; align-items: flex-end; min-height: 30px; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink-brand); }
+.pk-stat-label { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+@media (min-width: 1024px) {
+  .pk-stat-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); padding: 0; overflow: visible; }
+  .pk-stat-tile { width: auto; }
+}
+
+/* ---------- Finish your shop ---------- */
+.pk-ring { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.pk-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pk-ring > span { position: relative; font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pk-setup-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--inset); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pk-setup-row:hover { background: var(--fill-hover); }
+.pk-setup-row > .pk-ico:first-child { color: var(--icon-tint); }
+
+/* ---------- Trending ---------- */
+.pk-trend-bar { display: block; height: 4px; border-radius: var(--radius-full); background: var(--fill-muted); overflow: hidden; }
+.pk-trend-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+
+/* ---------- Post box: 6px from the edges on phones, like the cards above ---------- */
+.pk-shop-postbox { margin: 0 6px; }
+.pk-shop-postbox .pk-composer { border-radius: var(--radius-lg); }
+.pk-shop-postbox .pk-composer-types { align-items: center; }
+@media (min-width: 1024px) { .pk-shop-postbox { margin: 0; } }

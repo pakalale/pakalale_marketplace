@@ -14,21 +14,31 @@ export async function GET(request: NextRequest) {
     const cached = getCached(cacheKey);
     if (cached) return NextResponse.json(cached);
 
-    // Aggregate trending searches — only include queries that returned results
+    // Trending searches (spec 11): only searches that found something, at
+    // least 3 letters, made up of letters (not "aaaa" or a phone number), and
+    // ranked by how many different people searched, so one person repeating
+    // a word can't make it trend.
     const trending = await prisma.$queryRaw<Array<{ query: string; count: bigint; lastSearched: Date }>>`
-      SELECT LOWER("query") AS query,
-             COUNT(*) AS count,
+      SELECT LOWER(TRIM("query")) AS query,
+             COUNT(DISTINCT "user_id") AS count,
              MAX("timestamp") AS "lastSearched"
       FROM "search_history"
       WHERE "timestamp" >= NOW() - (${days} * INTERVAL '1 day')
         AND "result_count" > 0
-      GROUP BY LOWER("query")
+        AND LENGTH(TRIM("query")) >= 3
+        AND TRIM("query") ~* '[a-z]{3}'
+        AND TRIM("query") !~* '^(.)\\1+$'
+      GROUP BY LOWER(TRIM("query"))
       ORDER BY count DESC, "lastSearched" DESC
-      LIMIT ${limit}
+      LIMIT ${limit * 2}
     `;
+    // A half-typed word ("came" while typing "cameras") is dropped when the
+    // full word is trending too.
+    const words = trending.map((t) => t.query);
+    const whole = trending.filter((t) => !words.some((w) => w !== t.query && w.startsWith(t.query))).slice(0, limit);
 
     const result = {
-      trending: trending.map((t) => ({
+      trending: whole.map((t) => ({
         query: t.query,
         count: Number(t.count),
         lastSearched: t.lastSearched,

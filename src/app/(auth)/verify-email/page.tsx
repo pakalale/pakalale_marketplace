@@ -2,11 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import BrandLogo from "@/components/BrandLogo";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Skeleton, TextField } from "@/components/pk";
+import { Mail } from "lucide-react";
+import { AuthFrame, FormAlert } from "@/components/auth/AuthFrame";
 import { useAuthStore } from "@/store/authStore";
 import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
 
@@ -18,6 +17,7 @@ function VerifyEmailForm() {
   const [email, setEmail] = useState(params.get("email") || "");
   const [status, setStatus] = useState(token ? "checking" : "waiting");
   const [message, setMessage] = useState("");
+  const [sentOk, setSentOk] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -37,7 +37,8 @@ function VerifyEmailForm() {
         router.replace(destinationAfterLogin(result.user.role, next));
       })
       .catch((error: unknown) => {
-        setMessage(error instanceof Error ? error.message : "Could not verify this email.");
+        setSentOk(false);
+        setMessage(error instanceof Error ? error.message : "We couldn't confirm this email.");
         setStatus("waiting");
       });
   }, [login, params, router, token]);
@@ -50,35 +51,39 @@ function VerifyEmailForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
     }).catch(() => null);
-    setMessage(response?.ok ? "If the account needs confirmation, a new link is on its way." : "Could not send a new link. Try again shortly.");
+    setSentOk(Boolean(response?.ok));
+    setMessage(response?.ok ? "If that account still needs confirming, a new link is on its way." : "We couldn't send a new link. Try again shortly.");
     setStatus("waiting");
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <section className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center">
-        <Link href="/" aria-label="Pakalale Market home" className="mb-5 inline-flex">
-          <BrandLogo className="h-10" priority />
-        </Link>
-        {status === "checking" ? (
-          <><Loader2 className="mx-auto h-7 w-7 animate-spin text-brand" /><p className="mt-3 text-sm text-muted-foreground">Confirming your email...</p></>
-        ) : (
-          <>
-            <Mail className="mx-auto h-8 w-8 text-brand" />
-            <h1 className="mt-3 text-xl font-bold">Confirm your email</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Enter the address used to create your account and we&apos;ll send a fresh confirmation link.</p>
-            {message && <p role="status" className="mt-3 text-sm text-muted-foreground">{message}</p>}
-            <form onSubmit={resend} className="mt-5 space-y-3 text-left">
-              <Input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" aria-label="Email address" />
-              <Button type="submit" disabled={status === "sending"} className="w-full">
-                {status === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Resend confirmation email"}
-              </Button>
-            </form>
-            <Link href="/login" className="mt-4 inline-block text-sm font-medium text-brand hover:underline">Back to sign in</Link>
-          </>
-        )}
-      </section>
-    </main>
+    <AuthFrame nav="back" backHref="/login" panel="signup">
+      {status === "checking" ? (
+        <div className="flex flex-col gap-3" aria-busy="true" role="status" aria-label="Confirming your email">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-5 w-full" />
+          <p className="m-0 text-body text-ink-muted">Confirming your email…</p>
+        </div>
+      ) : (
+        <>
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-ink-brand">
+            <Mail className="h-6 w-6" aria-hidden />
+          </span>
+          <h1 className="mb-0 mt-4 text-title text-ink">Confirm your email</h1>
+          <p className="mb-6 mt-2 text-body text-ink-muted">Enter the email you signed up with and we&apos;ll send a new link.</p>
+          {message && (sentOk ? <p className="mb-4 mt-0 rounded-[var(--radius-md)] bg-success-soft p-3 text-body-sm text-ink" role="status">{message}</p> : <FormAlert title={message} />)}
+          <form onSubmit={resend} noValidate className="flex flex-col gap-4">
+            <TextField label="Email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <Button type="submit" variant="primary" size="lg" block loading={status === "sending"}>
+              Send a new link
+            </Button>
+          </form>
+          <p className="mb-0 mt-6 text-center text-body-sm">
+            <Link href="/login" className="font-semibold text-ink-brand underline underline-offset-2">Back to sign in</Link>
+          </p>
+        </>
+      )}
+    </AuthFrame>
   );
 }
 

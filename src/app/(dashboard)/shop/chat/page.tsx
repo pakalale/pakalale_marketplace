@@ -120,7 +120,7 @@ export default function ShopChatPage() {
     refetch: refetchMessages,
     setData: setMessagesData,
   } = useChatMessages(activeChat?.id || null);
-  const messages: MessageData[] = messagesData?.messages || [];
+  const messages: MessageData[] = useMemo(() => messagesData?.messages || [], [messagesData]);
 
   const allMessages = useMemo(() => {
     const serverIds = new Set(messages.map((m) => m.id));
@@ -128,12 +128,13 @@ export default function ShopChatPage() {
     return [...messages, ...stillPending];
   }, [messages, pendingMessages]);
 
+  const myId = user?.id;
   const unreadDividerIndex = useMemo(() => {
-    if (!user?.id || allMessages.length === 0) return -1;
+    if (!myId || allMessages.length === 0) return -1;
     return allMessages.findIndex(
-      (m) => !m.isRead && m.senderId !== user.id
+      (m) => !m.isRead && m.senderId !== myId
     );
-  }, [allMessages, user?.id]);
+  }, [allMessages, myId]);
 
   const hasUnread = unreadDividerIndex >= 0;
 
@@ -506,7 +507,7 @@ export default function ShopChatPage() {
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm font-bold truncate">{otherName}</h1>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {typingUser
                     ? <span className="text-emerald-500">typing...</span>
                     : otherOnline
@@ -539,7 +540,7 @@ export default function ShopChatPage() {
             <section key={group.key} className="shrink-0">
               {/* Day label: pinned to the top of its own day, then pushed away by the next one. */}
               <div className="sticky top-0 z-20 flex justify-center py-2 pointer-events-none">
-                <span className="rounded-full bg-muted px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground shadow-sm">
+                <span className="rounded-full bg-muted px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground shadow-sm">
                   {group.label}
                 </span>
               </div>
@@ -551,12 +552,16 @@ export default function ShopChatPage() {
                   className="flex items-center gap-2 my-4"
                 >
                   <div className="flex-1 h-px bg-primary/30" />
-                  <span className="text-[10px] font-semibold text-brand bg-primary/10 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold text-brand bg-primary/10 px-2 py-0.5 rounded-full">
                     Unread messages
                   </span>
                   <div className="flex-1 h-px bg-primary/30" />
                 </div>
               )}
+              {/* Order steps (Phase 4) are lines both sides see, not the shop's own messages. */}
+              {message.type === "system" ? (
+                <p className="mx-auto w-fit max-w-[85%] rounded-full bg-muted px-3 py-1 text-center text-xs text-muted-foreground">{message.content}</p>
+              ) : (
               <MessageBubble
                 message={message}
                 currentUserId={user?.id}
@@ -575,6 +580,7 @@ export default function ShopChatPage() {
                 avatar={message.senderId !== user?.id ? activeChat?.otherParticipant?.avatar : undefined}
                 isDelivered={message.senderId === user?.id && !message.id.startsWith("pending-") && activeChat?.otherParticipant?.id != null && useOnlineStore.getState().onlineUserIds.has(activeChat.otherParticipant.id)}
               />
+              )}
             </div>
           ))}
             </section>

@@ -1,40 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
-import CartSheet from "@/components/landing/CartSheet";
+import { AppFrame } from "@/components/app/AppFrame";
+import { Icons } from "@/components/icons";
 import Footer from "@/components/landing/Footer";
-import GuestAccountPrompt from "@/components/landing/GuestAccountPrompt";
-import StoreHeader from "@/components/landing/StoreHeader";
-import WishlistSheet from "@/components/landing/WishlistSheet";
+import { Button, IconButton, Skeleton, TopBar, TopBarDesktop } from "@/components/pk";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useAuthStore } from "@/store/authStore";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
-import { useWishlistStore } from "@/store/wishlistStore";
+
+/** Signed-in visitors use the same pages inside their own account area. */
+function accountPageFor(role: string | undefined, pathname: string) {
+  if (role === "admin") return "/admin";
+  if (role === "shop_owner") return "/shop";
+  if (pathname === "/saved") return "/customer/saved";
+  return "/customer";
+}
+
+/**
+ * Top bars for the public pages the redesign hasn't reached yet (cart, saved,
+ * search). Home brings its own.
+ */
+function GuestBars() {
+  const mounted = useHydrated();
+  const cart = useCartStore((s) => cartItemCount(s.items));
+  const count = mounted ? cart : 0;
+  const search = (placeholder: string) => (
+    <Link href="/search" className="pk-search min-w-0 text-ink-muted" aria-label="Search">
+      <Icons.search className="pk-ico flex-none" aria-hidden />
+      <span className="truncate text-body lg:text-body-sm">{placeholder}</span>
+    </Link>
+  );
+  return (
+    <>
+      <TopBar
+        search={search("Search Pakalale")}
+        actions={<IconButton icon={Icons.cart} label={count ? `Cart, ${count} items` : "Cart"} count={count} href="/cart" />}
+      />
+      <TopBarDesktop
+        search={search("Search products, shops and markets")}
+        actions={
+          <>
+            <IconButton icon={Icons.cart} label={count ? `Cart, ${count} items` : "Cart"} count={count} href="/cart" />
+            <Link href="/login" className="flex h-10 items-center px-3 text-body-sm font-semibold text-ink-brand">
+              Sign in
+            </Link>
+            <Button href="/signup" variant="brand">
+              Create account
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const cartItems = useCartStore((state) => state.items);
-  const wishlistCount = useWishlistStore((state) => state.items.length);
   const { isAuthenticated, user, login } = useAuthStore();
-  const [cartOpen, setCartOpen] = useState(false);
-  const [wishlistOpen, setWishlistOpen] = useState(false);
-  const [guestPromptOpen, setGuestPromptOpen] = useState(false);
-  // Persisted stores only exist in the browser, so counts wait for hydration.
+  // Persisted stores only exist in the browser, so the frame waits for hydration.
   const mounted = useHydrated();
   const [sessionChecked, setSessionChecked] = useState(false);
-  const accountDestination = user?.role === "admin"
-    ? "/admin"
-    : user?.role === "shop_owner"
-      ? "/shop/feed"
-      : pathname === "/cart"
-        ? "/customer/cart"
-        : pathname === "/saved"
-          ? "/customer/saved"
-          : "/customer";
+  const destination = accountPageFor(user?.role, pathname);
 
   useEffect(() => {
     if (!mounted) return;
@@ -46,61 +76,40 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         if (active && data.user) login(data.user);
       })
       .catch(() => {})
-      .finally(() => { if (active) setSessionChecked(true); });
-    return () => { active = false; };
+      .finally(() => {
+        if (active) setSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [login, mounted]);
 
   useEffect(() => {
-    if (!mounted || !sessionChecked || !isAuthenticated || !user || pathname === accountDestination) return;
-    router.replace(accountDestination);
-  }, [accountDestination, isAuthenticated, mounted, pathname, router, sessionChecked, user]);
-
-  // Visitors can browse, search and fill a cart. Checkout belongs to customer accounts.
-  const handleCheckout = () => {
-    if (!mounted) return;
-    setCartOpen(false);
-    if (!isAuthenticated) {
-      setGuestPromptOpen(true);
-      return;
-    }
-    router.push("/customer/checkout");
-  };
+    if (!mounted || !sessionChecked || !isAuthenticated || !user || pathname === destination) return;
+    router.replace(destination);
+  }, [destination, isAuthenticated, mounted, pathname, router, sessionChecked, user]);
 
   if (!mounted || !sessionChecked || (isAuthenticated && user)) {
-    return <main className="flex min-h-screen items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-brand" /></main>;
-  }
-
-  return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <StoreHeader
-        cartCount={mounted ? cartItemCount(cartItems) : 0}
-        wishlistCount={mounted ? wishlistCount : 0}
-        onCartOpen={() => setCartOpen(true)}
-        onWishlistOpen={() => setWishlistOpen(true)}
-      />
-      <main className="flex-1">{children}</main>
-      <Footer />
-      <CartSheet open={cartOpen} onOpenChange={setCartOpen} onCheckout={handleCheckout} />
-      <WishlistSheet open={wishlistOpen} onOpenChange={setWishlistOpen} />
-      <GuestAccountPrompt open={guestPromptOpen} onOpenChange={setGuestPromptOpen} />
-      <div className="border-t border-border">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-          <nav className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-            <Link href="/customer" className="transition-colors hover:text-foreground">
-              Customer
-            </Link>
-            <Link href="/customer/orders" className="transition-colors hover:text-foreground">
-              Orders
-            </Link>
-            <Link href="/customer/settings" className="transition-colors hover:text-foreground">
-              Settings
-            </Link>
-            <Link href="/shop" className="transition-colors hover:text-foreground">
-              Shop
-            </Link>
-          </nav>
+    // The frame's outline while the session is checked, instead of a spinner.
+    return (
+      <div className="min-h-dvh bg-bg" aria-busy="true" aria-label="Loading">
+        <div className="h-[var(--topbar-h)] border-b border-line bg-surface lg:h-[var(--topbar-h-desktop)]" />
+        <div className="mx-auto flex max-w-[var(--feed-w)] flex-col gap-3 p-4">
+          <Skeleton className="h-24 rounded-[var(--radius-lg)]" />
+          <Skeleton className="h-72 rounded-[var(--radius-lg)]" />
         </div>
       </div>
-    </div>
+    );
+  }
+
+  const isHome = pathname === "/";
+  // Redesigned pages bring their own top bars.
+  const ownBars = isHome || pathname === "/saved";
+  return (
+    <AppFrame role="guest">
+      {!ownBars && <GuestBars />}
+      {children}
+      {!isHome && <Footer />}
+    </AppFrame>
   );
 }

@@ -186,18 +186,21 @@ export interface ShopSubscriptionState {
  * whose notice period has ended is treated as suspended until the shop
  * pays the rental fee.
  */
+/** A subscription's status, with an ended notice period counted as Suspended. */
+export function effectiveSubscriptionStatus(subscription: { status: SubscriptionStatus; expiresAt: Date | null; nextPaymentAt: Date | null }): SubscriptionStatus {
+  if (subscription.status === SubscriptionStatus.NoticePeriod) {
+    const noticeEndsAt = subscription.expiresAt ?? subscription.nextPaymentAt ?? null;
+    if (!noticeEndsAt || noticeEndsAt.getTime() <= Date.now()) return SubscriptionStatus.Suspended;
+  }
+  return subscription.status;
+}
+
 export async function getShopSubscriptionState(shopId: string): Promise<ShopSubscriptionState> {
   const subscription = await getShopSubscription(shopId);
   if (!subscription) {
     return { status: "Free", message: "Free during the platform growth phase." };
   }
-  let status = subscription.status;
-  if (status === SubscriptionStatus.NoticePeriod) {
-    const noticeEndsAt = subscription.expiresAt ?? subscription.nextPaymentAt ?? null;
-    if (!noticeEndsAt || noticeEndsAt.getTime() <= Date.now()) {
-      status = "Suspended";
-    }
-  }
+  const status = effectiveSubscriptionStatus(subscription);
   const revenueConfig = await getRevenueConfiguration();
   const outstandingAmount = status === "Suspended" || status === "PaymentPending" || status === "Expired" ? revenueConfig.rentalPrice : 0;
   return {

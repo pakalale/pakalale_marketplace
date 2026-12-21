@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
 interface UploadResult {
   url: string;
@@ -20,16 +21,19 @@ export function useUpload(options: UseUploadOptions = {}) {
   const [error, setError] = useState<string | null>(null);
 
   const upload = useCallback(
-    async (file: File): Promise<UploadResult | null> => {
+    async (picked: File): Promise<UploadResult | null> => {
       setUploading(true);
       setError(null);
       setProgress(0);
 
       try {
+        // Photos shrink on the phone first: less data, and no GPS in the file.
+        const { file, hasAlpha } = options.type === "image" || options.type === "auto" || !options.type ? await shrinkPhoto(picked) : { file: picked, hasAlpha: false };
         const formData = new FormData();
         formData.append("file", file);
         formData.append("folder", options.folder || "pakalale");
         formData.append("type", options.type || "auto");
+        if (hasAlpha) formData.append("hasAlpha", "true");
 
         const result = await new Promise<UploadResult>((resolve, reject) => {
           const xhr = new XMLHttpRequest();

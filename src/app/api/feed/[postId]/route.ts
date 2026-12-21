@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { closeLookingForPost } from "@/lib/lookingFor";
+import { stopPostPromotion } from "@/lib/shopPosts";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { getShopAvailability } from "@/lib/shopAvailability";
 
-interface Person { id: string; name: string; avatar?: string; role: string; isShopVerified?: boolean }
+interface Person { id: string; name: string; avatar?: string; role: string; isShopVerified?: boolean; shopId?: string }
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
@@ -13,7 +15,7 @@ async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
   if (!uniqueIds.length) return people;
   const users = await prisma.user.findMany({
     where: { id: { in: uniqueIds } },
-    select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { name: true, profileImageUrl: true, status: true } } },
+    select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, status: true } } },
   });
   users.forEach((user) => {
     const shop = user.shops[0];
@@ -24,6 +26,7 @@ async function buildPeople(ids: string[]): Promise<Map<string, Person>> {
       avatar: shop?.profileImageUrl || user.avatarUrl || undefined,
       role: user.role === "ShopOwner" ? "shop_owner" : user.role.toLowerCase(),
       isShopVerified: shop?.status === "Verified",
+      shopId: user.role === "ShopOwner" ? shop?.id : undefined,
     });
   });
   return people;
@@ -100,6 +103,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             authorId: comment.authorId,
             authorName: person?.name || "Pakalale user",
             authorAvatar: person?.avatar,
+            // Shops answer in their own name, marked "Shop", and link to their storefront.
+            authorShopId: person?.shopId ?? null,
+            authorVerified: Boolean(person?.isShopVerified),
             content: comment.content,
             createdAt: comment.createdAt,
             parentId: comment.parentId,
@@ -135,6 +141,11 @@ async function handleUpdatePost(request: NextRequest, { params }: { params: Prom
     if (!existing) return NextResponse.json({ error: "Post not found" }, { status: 404 });
     if (existing.authorId !== session.id && session.role !== "admin") {
       return NextResponse.json({ error: "You can only edit your own posts" }, { status: 403 });
+    }
+    // A Looking-for post is edited with its request (/api/looking/<id>), so
+    // the budget and market can't drift from what the post says.
+    if (await prisma.demandRecord.count({ where: { feedPostId: postId } })) {
+      return NextResponse.json({ error: "Edit this post from its page", code: "LOOKING_FOR" }, { status: 409 });
     }
 
     const body = await request.json();
@@ -204,6 +215,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: "You can only delete your own posts" }, { status: 403 });
     }
 
+    await closeLookingForPost(postId);
+    await stopPostPromotion(postId);
     await prisma.feedPost.delete({ where: { id: postId } });
     invalidateCache("feed:");
     return NextResponse.json({ deleted: true, id: postId });

@@ -1,11 +1,6 @@
-import { Suspense } from "react";
-import Storefront from "@/components/landing/Storefront";
+import { HomePage } from "@/components/home/HomePage";
 
+// Old /?q= and /?category= links are sent to /search by next.config.ts.
 export default function StorePage() {
-  // Storefront reads its filters from the URL with useSearchParams.
-  return (
-    <Suspense>
-      <Storefront />
-    </Suspense>
-  );
+  return <HomePage role="guest" />;
 }

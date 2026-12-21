@@ -4,9 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useGlobalSocket } from "@/hooks/useGlobalSocket";
-import BottomNav from "@/components/BottomNav";
-import AccountSidebar from "@/components/dashboard/AccountSidebar";
-import { cn } from "@/lib/utils";
+import { AppFrame } from "@/components/app/AppFrame";
 import { Loader2 } from "lucide-react";
 
 export default function DashboardLayout({
@@ -67,7 +65,7 @@ export default function DashboardLayout({
 
   // Role-based route protection
   if (isCustomer && user.role === "shop_owner") {
-    router.replace("/shop/feed");
+    router.replace("/shop");
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-brand" />
@@ -84,19 +82,16 @@ export default function DashboardLayout({
     );
   }
 
-  // Customers and shop owners share the desktop sidebar; below lg they keep
-  // their existing top bars and bottom tab navigation.
-  const hasSidebar = isCustomer || isShop;
+  // Customers use the redesigned frame (Phase 2), shops theirs (Phase 5a).
+  if (isCustomer) {
+    return <AppFrame role="customer">{children}</AppFrame>;
+  }
+  // Opening a shop is its own full-screen flow, with its own header.
+  if (pathname === "/shop/open") return <>{children}</>;
+  if (isShop) {
+    return <AppFrame role="shop_owner">{children}</AppFrame>;
+  }
 
-  return (
-    <div className="min-h-screen bg-background">
-      {hasSidebar && <AccountSidebar variant={isShop ? "shop" : "customer"} />}
-      <div className={cn("min-h-screen", hasSidebar && "lg:pl-64")}>
-        <main className={isCustomer ? "pb-16 sm:pb-0" : ""}>
-          {children}
-        </main>
-      </div>
-      {isCustomer && <BottomNav />}
-    </div>
-  );
+  // Anything else under the dashboard group (the shared /post pages) stands alone.
+  return <main className="min-h-screen bg-background">{children}</main>;
 }

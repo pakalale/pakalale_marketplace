@@ -42,6 +42,15 @@ export function useSocket({
   const typingSubscribedRef = useRef(false);
   const [isConnected, setIsConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+  // Opening another chat starts disconnected with nobody online. Reset while
+  // rendering, not inside the effect, so no stale "online" shows for a frame.
+  const channelKey = userId && chatId ? `${userId}:${chatId}` : null;
+  const [shownKey, setShownKey] = useState(channelKey);
+  if (shownKey !== channelKey) {
+    setShownKey(channelKey);
+    setIsConnected(false);
+    setOnlineUsers([]);
+  }
   const handlersRef = useRef({ onMessage, onTyping, onStopTyping, onUserJoined, onUserLeft });
 
   useEffect(() => {
@@ -51,8 +60,6 @@ export function useSocket({
   useEffect(() => {
     chatSubscribedRef.current = false;
     typingSubscribedRef.current = false;
-    setIsConnected(false);
-    setOnlineUsers([]);
     if (!userId || !chatId) return;
 
     const opened: PrivateChannel | null = openPrivateChannel(chatTopic(chatId), {

@@ -19,6 +19,14 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
   const [loadError, setLoadError] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [bars] = useState(() => Array.from({ length: 28 }, () => Math.random() * 0.7 + 0.3));
+  // A new recording starts loading again; reset while rendering rather than in
+  // the effect, so the old error never flashes for the new one.
+  const [loadedSrc, setLoadedSrc] = useState(audioSrc);
+  if (loadedSrc !== audioSrc) {
+    setLoadedSrc(audioSrc);
+    setLoadError(false);
+    setLoading(true);
+  }
 
   useEffect(() => {
     if (!audioSrc) return;
@@ -31,8 +39,6 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
     }
     audio.src = audioSrc;
     audioRef.current = audio;
-    setLoadError(false);
-    setLoading(true);
 
     const onLoadedData = () => {
       setLoading(false);
@@ -171,7 +177,7 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
 
         {/* Time */}
         <div className={cn(
-          "flex items-center justify-between text-[10px]",
+          "flex items-center justify-between text-xs",
           isOwn ? "text-primary-foreground/60" : "text-muted-foreground"
         )}>
           <span>{formatTime(safeCurrent)}</span>

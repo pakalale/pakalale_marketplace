@@ -41,13 +41,16 @@ Redesign preview: the Vercel branch URL for `redesign` (Vercel dashboard > Deplo
 | 10a Final check, fixes, release notes | redesign-10a-check | #46 | merged |
 | 10b Bring main's newer commits into redesign | redesign-10b-sync-main | #47 | merged |
 | 10c Signed-out session check answers "no user" | redesign-10c-auth-me | #49 | merged |
-| 11a New look: colours, font, filled icons, cards without borders | redesign-11a-look | | in review |
-| 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | | in review |
-| 11c Customer home, logged out and signed in | redesign-11c-customer-home | | in review |
-| 11d Seller home | redesign-11d-seller-home | | in review |
+| 11a New look: colours, font, filled icons, cards without borders | redesign-11a-look | #50 | merged |
+| 11b Feed post: edge to edge, attached product bar, photo layouts | redesign-11b-post | #51 | merged |
+| 11c Customer home, logged out and signed in | redesign-11c-customer-home | #52 | merged |
+| 11d Seller home | redesign-11d-seller-home | #53 | merged |
 | 11e Photo uploads: shrink, whole photos, data saver | redesign-11e-photos | #54 | merged |
-| 11f Photo focus and cut-outs | redesign-11f-photo-focus | | in review |
-| 10 Release | redesign → main (Davy merges) | | to do |
+| 11f Photo focus and cut-outs | redesign-11f-photo-focus | #55 | merged |
+| 11g Phone home no longer zooms out; desktop right column scrolls | redesign-11g-fixes | #56 | merged |
+| 11h Tapping a product post's photo opens the product page | redesign-11h-photo-tap | #57 | merged |
+| 11i Product cards, deal strips and product page use photo focus and cut-out tile | redesign-11i-product-photos | #58 | merged |
+| 10 Release | redesign → main (Davy merges; checks passed 21 Dec, `CRON_SECRET` still to set) | | ready |
 
 ## Phase 11: livelier home and discovery (20 Dec 2026)
 

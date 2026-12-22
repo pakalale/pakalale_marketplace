@@ -56,7 +56,7 @@ export interface Thread {
   chat: {
     id: string;
     about: ChatAbout | null;
-    other: { id: string; role: string; name: string; avatar: string | null; lastActiveAt: string; shop: ChatShop | null } | null;
+    other: { id: string; role: string; name: string; avatar: string | null; phone?: string | null; lastActiveAt: string; shop: ChatShop | null } | null;
   };
   messages: ThreadMessage[];
 }

@@ -107,7 +107,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
   const messages = useChatStore((s) => s.totalUnread);
   const orders = useOrderStore((s) => s.activeOrderCount);
   const notifications = useNotificationStore((s) => s.unreadCount);
-  useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: role === "shop_owner" });
+  useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: false });
   const shop = useOwnShop(role === "shop_owner" ? user?.id : undefined);
   // Buyers' sidebar lists the busiest categories under the main items.
   const categories = useCategories(role !== "shop_owner");
@@ -128,7 +128,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     if (role === "guest") rememberSitePage(pathname + window.location.search);
   }, [pathname, role]);
   const focused =
-    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify" || (pathname ?? "").startsWith("/customer/settings/") || (pathname ?? "").startsWith("/shop/settings/") || pathname === "/how-it-works" || pathname === "/contact";
+    /^\/(p|post)\//.test(pathname ?? "") || /^\/customer\/orders\/[^/]+/.test(pathname ?? "") || /^\/customer\/chat\/[^/]+/.test(pathname ?? "") || /^\/shop\/chat\/[^/]+/.test(pathname ?? "") || ["/customer/notifications", "/customer/saved", "/saved"].includes(pathname ?? "") || pathname === "/cart" || (pathname ?? "").startsWith("/customer/checkout") || /^\/shop\/(products|orders)\/[^/]+/.test(pathname ?? "") || pathname === "/shop/sales" || pathname === "/shop/verify" || (pathname ?? "").startsWith("/customer/settings/") || (pathname ?? "").startsWith("/shop/settings/") || pathname === "/how-it-works" || pathname === "/contact";
 
   // Persisted counts only exist in the browser; show none until hydrated.
   const n = (value: number) => (mounted ? value : 0);

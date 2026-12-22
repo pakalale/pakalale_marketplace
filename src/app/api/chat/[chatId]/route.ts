@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       select: {
         id: true,
         ...ABOUT_SELECT,
-        participants: { select: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, lastActiveAt: true } } } },
+        participants: { select: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, phone: true, lastActiveAt: true } } } },
       },
     });
     if (!chat) return NextResponse.json({ error: "Chat not found", code: "NOT_FOUND" }, { status: 404 });
@@ -49,6 +49,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               role: API_ROLES[other.role] ?? "customer",
               name: shop?.name ?? `${other.firstName} ${other.lastName}`.trim(),
               avatar: shop ? shop.logo : other.avatarUrl,
+              phone: shop?.phone || (other as { phone?: string | null }).phone || null,
               lastActiveAt: other.lastActiveAt.toISOString(),
               shop,
             }

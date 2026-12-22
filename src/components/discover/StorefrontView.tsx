@@ -181,7 +181,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
         )}
       </div>
       <div className="flex flex-col gap-3 px-4 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-6 lg:pb-5">
-        <div className="relative z-[1] -mt-12 flex-none lg:-mt-16">
+        <div className="relative z-20 -mt-12 flex-none lg:-mt-16">
           <button type="button" onClick={() => shop.logo && setViewingCover(shop.logo)} aria-label="View shop logo">
             <Avatar name={shop.name} src={shop.logo} kind="shop" size="xl" className="ring-4 ring-[var(--surface)]" />
           </button>

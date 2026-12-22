@@ -48,6 +48,10 @@ interface Props {
   backHref: string;
   /** The list should refresh: a message was sent or read. */
   onChanged: () => void;
+  /** Base path for order links (defaults to /customer/orders). */
+  ordersBase?: string;
+  /** Base path for profile links (defaults to /customer/profile). */
+  profileBase?: string;
 }
 
 /** "Today", "Yesterday", "Thursday" within the week, then "Thu 12 Dec". */
@@ -61,13 +65,14 @@ function dayLabel(iso: string) {
 
 /* ------------------------------------------------------------ Pieces */
 
-function Header({ thread, backHref, chatId, onChanged }: { thread: Thread | undefined; backHref: string; chatId: string; onChanged: () => void }) {
+function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/profile" }: { thread: Thread | undefined; backHref: string; chatId: string; onChanged: () => void; profileBase?: string }) {
   const router = useRouter();
   const other = thread?.chat.other;
   const shop = other?.shop ?? null;
   const name = other?.name ?? "";
   const subtitle = shop ? [shop.marketName, shop.hours].filter(Boolean).join(" · ") : null;
-  const phone = shop?.phone ? `tel:${shop.phone.replace(/[^\d+]/g, "")}` : null;
+  const otherPhone = (other as { phone?: string } | null)?.phone ?? shop?.phone ?? null;
+  const phone = otherPhone ? `tel:${otherPhone.replace(/[^\d+]/g, "")}` : null;
   const [viewingAvatar, setViewingAvatar] = useState<string | null>(null);
   return (
     <>
@@ -106,7 +111,7 @@ function Header({ thread, backHref, chatId, onChanged }: { thread: Thread | unde
               trigger={<IconButton icon={Icons.more} label="More" />}
               items={[
                 ...(shop ? [{ label: "View shop", icon: Icons.shop, onSelect: () => router.push(`/s/${shop.id}`) }] : []),
-                ...(other?.role === "customer" ? [{ label: "View profile", icon: Icons.account, onSelect: () => router.push(`/customer/profile/${other.id}`) }] : []),
+                ...(other?.role === "customer" ? [{ label: "View profile", icon: Icons.account, onSelect: () => router.push(`${profileBase}/${other.id}`) }] : []),
                 { label: "Delete conversation", icon: Icons.delete, danger: true, onSelect: () => {
                   fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) })
                     .then((r) => {
@@ -131,9 +136,9 @@ function Header({ thread, backHref, chatId, onChanged }: { thread: Thread | unde
 }
 
 /** The order the chat is about, pinned under the header. */
-function PinnedOrder({ about }: { about: Extract<ChatAbout, { kind: "order" }> }) {
+function PinnedOrder({ about, ordersBase = "/customer/orders" }: { about: Extract<ChatAbout, { kind: "order" }>; ordersBase?: string }) {
   return (
-    <Link href={`/customer/orders/${about.id}`} className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 transition-colors duration-[120ms] hover:bg-fill-muted">
+    <Link href={`${ordersBase}/${about.id}`} className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 transition-colors duration-[120ms] hover:bg-fill-muted">
       <Picture src={about.photo} alt="" sizes="40px" className="size-10 shrink-0 rounded-[var(--radius-sm)]" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body-sm font-semibold">
@@ -166,13 +171,13 @@ function ProductCardView({ card, mine }: { card: Extract<ChatAbout, { kind: "pro
   );
 }
 
-function OrderCardView({ card, mine }: { card: Extract<ChatAbout, { kind: "order" }>; mine: boolean }) {
+function OrderCardView({ card, mine, ordersBase = "/customer/orders" }: { card: Extract<ChatAbout, { kind: "order" }>; mine: boolean; ordersBase?: string }) {
   return (
     <div className={cn("w-[78%] max-w-[340px]", mine ? "self-end" : "self-start")}>
       <ChatContextCard
         title={`Order ${card.code} · ${formatMoney(card.total)}`}
         photo={card.photo}
-        href={`/customer/orders/${card.id}`}
+        href={`${ordersBase}/${card.id}`}
         subtitle={card.items}
         trailing={<OrderStatusPill status={toDesignStatus(card.status, "pickup")} />}
       />
@@ -212,7 +217,7 @@ function actionsFor(m: ThreadMessage, viewerId?: string) {
 
 /* ------------------------------------------------------------ Conversation */
 
-export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props) {
+export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBase = "/customer/orders", profileBase = "/customer/profile" }: Props) {
   const router = useRouter();
   const [thread, setThread] = useState<Thread | undefined | null>(undefined);
   const [pending, setPending] = useState<ThreadMessage[]>([]);
@@ -567,7 +572,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
         </ChatSystemLine>
       );
     }
-    if (m.card) return m.card.kind === "product" ? <ProductCardView key={m.id} card={m.card} mine={mine} /> : <OrderCardView key={m.id} card={m.card} mine={mine} />;
+    if (m.card) return m.card.kind === "product" ? <ProductCardView key={m.id} card={m.card} mine={mine} /> : <OrderCardView key={m.id} card={m.card} mine={mine} ordersBase={ordersBase} />;
     const read = mine && !!other && m.readBy.includes(other.id);
     return (
       <div
@@ -595,7 +600,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   if (thread === null) {
     return (
       <div className="flex flex-1 flex-col">
-        <Header thread={undefined} backHref={backHref} chatId={chatId} onChanged={onChanged} />
+        <Header thread={undefined} backHref={backHref} chatId={chatId} onChanged={onChanged} profileBase={profileBase} />
         <div className="p-4">
           <Banner tone="danger" title="We couldn't open this chat" actions={<Button size="sm" onClick={() => { setThread(undefined); void load(); }}>Try again</Button>}>
             It may have been removed, or your connection dropped.
@@ -611,8 +616,8 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Header thread={thread} backHref={backHref} chatId={chatId} onChanged={onChanged} />
-      {about?.kind === "order" && <PinnedOrder about={about} />}
+      <Header thread={thread} backHref={backHref} chatId={chatId} onChanged={onChanged} profileBase={profileBase} />
+      {about?.kind === "order" && <PinnedOrder about={about} ordersBase={ordersBase} />}
 
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
         {thread === undefined ? (

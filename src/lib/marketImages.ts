@@ -8,6 +8,7 @@ export function marketImage(slug: string | null | undefined, dbImage?: string | 
     "comesa": "/comesa.jpeg",
     "soweto-market": "/soweto.webp",
     "lima-tower": "/lima tower.jpeg",
+    "kampasa": "/lima tower.jpeg",
   };
   return slug ? map[slug] ?? null : null;
 }

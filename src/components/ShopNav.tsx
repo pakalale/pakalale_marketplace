@@ -17,7 +17,7 @@ export default function ShopNav() {
     <TopBar
       actions={
         <>
-          <IconButton icon={Icons.notifications} label="Notifications" href="/shop/notifications" dot={mounted && unread > 0} />
+          <IconButton icon={Icons.notifications} label="Notifications" href="/shop/notifications" count={mounted ? unread : 0} />
           <IconButton icon={Icons.settings} label="Settings" href="/shop/settings" />
         </>
       }

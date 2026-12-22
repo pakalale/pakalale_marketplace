@@ -90,7 +90,7 @@ export function ShopDesktopBar({ shop, onNewPost }: { shop: OwnShopInfo | null |
                 View my shop
               </Button>
             )}
-            <IconButton icon={Icons.notifications} label="Notifications" href="/shop/notifications" dot={mounted && unread > 0} />
+            <IconButton icon={Icons.notifications} label="Notifications" count={mounted ? unread : 0} href="/shop/notifications" />
             {/* Away from the shop home, New post opens the composer there. */}
             {(onNewPost || shop) && (
               <Button variant="primary" icon={Icons.add} onClick={onNewPost} href={onNewPost ? undefined : "/shop?post=arrival"} className="ml-2">
@@ -171,7 +171,7 @@ export function ShopHome() {
         <div className="flex items-center gap-2">
           <IconButton icon={Icons.search} label="Search" href="/search" variant="filled" />
           <IconButton icon={Icons.add} label="New post" onClick={() => setComposer("choose")} variant="filled" />
-          <IconButton icon={Icons.notifications} label="Notifications" href="/shop/notifications" dot={mounted && unread > 0} variant="filled" />
+          <IconButton icon={Icons.notifications} label="Notifications" count={mounted ? unread : 0} href="/shop/notifications" variant="filled" />
         </div>
       }
     />

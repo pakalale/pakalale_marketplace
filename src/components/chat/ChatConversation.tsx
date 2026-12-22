@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import VoiceMessage from "@/components/VoiceMessage";
+import ImageViewerModal from "@/components/ImageViewerModal";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -34,7 +35,7 @@ import { productHref } from "@/lib/productLink";
 import { useCartStore } from "@/store/cartStore";
 import { usePushStore } from "@/store/pushStore";
 import { cn } from "@/lib/utils";
-import { AttachSheet, OrderPicker, ProductPicker, type AttachChoice } from "./ChatPickers";
+import { AttachSheet, OrderPicker, type AttachChoice } from "./ChatPickers";
 import { mapsUrl, orderLineText, productSubtitle, type ChatAbout, type Thread, type ThreadMessage } from "./chatShared";
 
 const SAFETY = "Pay only when you collect. Pakalale and shops never ask you to send money first.";
@@ -60,14 +61,16 @@ function dayLabel(iso: string) {
 
 /* ------------------------------------------------------------ Pieces */
 
-function Header({ thread, backHref }: { thread: Thread | undefined; backHref: string }) {
+function Header({ thread, backHref, chatId, onChanged }: { thread: Thread | undefined; backHref: string; chatId: string; onChanged: () => void }) {
   const router = useRouter();
   const other = thread?.chat.other;
   const shop = other?.shop ?? null;
   const name = other?.name ?? "";
   const subtitle = shop ? [shop.marketName, shop.hours].filter(Boolean).join(" · ") : null;
   const phone = shop?.phone ? `tel:${shop.phone.replace(/[^\d+]/g, "")}` : null;
+  const [viewingAvatar, setViewingAvatar] = useState<string | null>(null);
   return (
+    <>
     <header className="flex min-h-[var(--topbar-h)] shrink-0 items-center gap-2 border-b border-line bg-surface px-1 lg:min-h-[68px] lg:px-4">
       <IconButton icon={Icons.back} label="Back to messages" href={backHref} className="lg:hidden" />
       {thread === undefined ? (
@@ -77,7 +80,9 @@ function Header({ thread, backHref }: { thread: Thread | undefined; backHref: st
         </div>
       ) : (
         <>
-          <Avatar name={name || "?"} src={other?.avatar} kind={shop ? "shop" : "person"} size="md" />
+          <button type="button" onClick={() => other?.avatar && setViewingAvatar(other.avatar)} aria-label="View profile picture" className="flex-none">
+            <Avatar name={name || "?"} src={other?.avatar} kind={shop ? "shop" : "person"} size="md" />
+          </button>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-1 text-body font-semibold">
               <span className="truncate">{name}</span>
@@ -101,13 +106,27 @@ function Header({ thread, backHref }: { thread: Thread | undefined; backHref: st
               trigger={<IconButton icon={Icons.more} label="More" />}
               items={[
                 ...(shop ? [{ label: "View shop", icon: Icons.shop, onSelect: () => router.push(`/s/${shop.id}`) }] : []),
-                { label: "Hide this chat", icon: Icons.close, onSelect: () => window.dispatchEvent(new CustomEvent("pk-chat-hide")), danger: true },
+                ...(other?.role === "customer" ? [{ label: "View profile", icon: Icons.account, onSelect: () => router.push(`/customer/profile/${other.id}`) }] : []),
+                { label: "Delete conversation", icon: Icons.delete, danger: true, onSelect: () => {
+                  fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) })
+                    .then((r) => {
+                      if (!r.ok) throw new Error();
+                      onChanged();
+                      showToast("Conversation deleted.");
+                      router.replace(backHref);
+                    })
+                    .catch(() => showToast("Couldn't delete the conversation. Try again."));
+                } },
               ]}
             />
           </div>
         </>
       )}
     </header>
+    {viewingAvatar && (
+      <ImageViewerModal isOpen onClose={() => setViewingAvatar(null)} images={[viewingAvatar]} alt={name || "Profile picture"} />
+    )}
+    </>
   );
 }
 
@@ -201,6 +220,8 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);
   const [editing, setEditing] = useState<ThreadMessage | null>(null);
   const [acting, setActing] = useState<ThreadMessage | null>(null);
+  const [viewingImages, setViewingImages] = useState<string[]>([]);
+  const [viewingIndex, setViewingIndex] = useState(0);
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<"attach" | "product" | "order" | "location" | null>(null);
   const [recording, setRecording] = useState(false);
@@ -210,6 +231,9 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const pinnedToBottom = useRef(true);
   const { upload, uploading } = useUpload({ folder: "pakalale/chat", type: "image" });
@@ -359,14 +383,49 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   const sendPhoto = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return showToast("Choose a photo.");
-    const result = await upload(file);
-    if (!result) return showToast("Couldn't send the photo. Try again.");
-    try {
+    const tempId = `pending-photo-${Date.now()}`;
+    const blobUrl = URL.createObjectURL(file);
+    setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "image", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
+    pinnedToBottom.current = true;
+          try {
+        const result = await upload(file);
+        if (!result) throw new Error("Upload failed");
+        await post({ content: result.url, type: "image" });
+        setPending((p) => p.filter((m) => m.id !== tempId));
+      } catch (error) {
+        setPending((p) => p.filter((m) => m.id !== tempId));
+        showToast(error instanceof Error ? error.message : "Couldn't send the photo. Try again.");
+      }
+  };
+
+  const sendSelectedMedia = async () => {
+    if (mediaFiles.length === 0) return;
+    const files = [...mediaFiles];
+    setMediaPreviewOpen(false);
+    setMediaFiles([]);
+    setMediaUploading(true);
+    for (const file of files) {
+      const isVideo = file.type.startsWith("video/");
+      const tempId = `pending-media-${file.lastModified}-${Math.random().toString(36).slice(2)}`;
+      const blobUrl = URL.createObjectURL(file);
+      setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: isVideo ? "file" : "image", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
       pinnedToBottom.current = true;
-      await post({ content: result.url, type: "image" });
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Couldn't send. Try again.");
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("folder", "pakalale/chat");
+        form.append("type", isVideo ? "video" : "image");
+        const res = await fetch("/api/upload", { method: "POST", body: form });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        await post({ content: data.url, type: isVideo ? "file" : "image" });
+        setPending((p) => p.filter((m) => m.id !== tempId));
+      } catch {
+        setPending((p) => p.filter((m) => m.id !== tempId));
+        showToast("Couldn't send some media. Try again.");
+      }
     }
+    setMediaUploading(false);
   };
 
   const shareLocation = () => {
@@ -400,6 +459,10 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
         recorderRef.current = null;
         const blob = new Blob(chunks, { type: "audio/webm" });
         if (blob.size < 1500) return; // A tap, not a message.
+        const tempId = `pending-voice-${Date.now()}`;
+        const blobUrl = URL.createObjectURL(blob);
+        setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
+        pinnedToBottom.current = true;
         const form = new FormData();
         form.append("file", new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" }));
         form.append("folder", "pakalale/voice");
@@ -410,7 +473,9 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
           if (!r.ok) throw new Error();
           const { url } = await r.json();
           await post({ content: url, type: "voice" });
+          setPending((p) => p.filter((m) => m.id !== tempId));
         } catch {
+          setPending((p) => p.filter((m) => m.id !== tempId));
           showToast("Couldn't send the voice note. Try again.");
         } finally {
           setBusy(false);
@@ -460,14 +525,17 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   const bodyOf = (m: ThreadMessage, mine: boolean): ReactNode => {
     if (m.type === "image") {
       return (
-        <a href={m.content} target="_blank" rel="noreferrer" className="-mx-1 -mt-0.5 mb-1 block overflow-hidden rounded-[var(--radius-md)]">
+        <button type="button" onClick={() => { setViewingImages([m.content]); setViewingIndex(0); }} className="-mx-1 -mt-0.5 mb-1 block overflow-hidden rounded-[var(--radius-md)] cursor-pointer">
           {/* eslint-disable-next-line @next/next/no-img-element -- chat photos come from any Cloudinary size */}
-          <img src={cdnUrl(m.content, 800)} alt="Photo" className="block max-h-72 w-full object-cover" loading="lazy" />
-        </a>
+          <img src={cdnUrl(m.content, 800)} alt="Photo" className="block max-h-72 w-full object-cover" loading="lazy" decoding="async" />
+        </button>
       );
     }
     if (m.type === "voice") return <VoiceMessage audioSrc={m.content} isOwn={mine} />;
     if (m.type === "file") {
+      if (/\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(m.content) || m.content.includes("/video/")) {
+        return <video src={m.content} controls className="max-h-72 w-full rounded-[var(--radius-md)]" />;
+      }
       return (
         <a href={m.content} target="_blank" rel="noreferrer" className="underline">
           Open file
@@ -511,7 +579,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
           setActing(m);
         }}
       >
-        <ChatBubble mine={mine} sentAt={m.timestamp} read={read} sent={mine && !read && !m.pending} className={cn(m.type === "image" && "w-64")}>
+        <ChatBubble mine={mine} sentAt={m.timestamp} read={read} sent={mine && !read && !m.pending} pending={m.pending} className={cn(m.type === "image" && !m.pending && "!bg-transparent", m.type === "image" && "w-64")}>
           {m.replyTo && (
             <span className={cn("mb-1 block rounded-[var(--radius-sm)] border-l-2 px-2 py-1 text-caption", mine ? "border-on-brand/60 bg-white/10" : "border-brand bg-surface")}>
               <b className="block">{m.replyTo.senderName}</b>
@@ -527,7 +595,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
   if (thread === null) {
     return (
       <div className="flex flex-1 flex-col">
-        <Header thread={undefined} backHref={backHref} />
+        <Header thread={undefined} backHref={backHref} chatId={chatId} onChanged={onChanged} />
         <div className="p-4">
           <Banner tone="danger" title="We couldn't open this chat" actions={<Button size="sm" onClick={() => { setThread(undefined); void load(); }}>Try again</Button>}>
             It may have been removed, or your connection dropped.
@@ -543,7 +611,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Header thread={thread} backHref={backHref} />
+      <Header thread={thread} backHref={backHref} chatId={chatId} onChanged={onChanged} />
       {about?.kind === "order" && <PinnedOrder about={about} />}
 
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
@@ -563,12 +631,60 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
             )}
             {about?.kind === "product" && <ProductCardView card={{ ...about, shopName: shop?.name }} mine />}
             {messages.length === 0 && <p className="m-0 py-6 text-center text-body-sm text-ink-muted">Say hello. Ask about the price, stock or pickup.</p>}
-            {groups.map((g) => (
-              <div key={g.key} className="flex flex-col gap-1">
-                <ChatDay>{dayLabel(g.entries[0].message.timestamp)}</ChatDay>
-                {g.entries.map((e) => renderMessage(e.message))}
-              </div>
-            ))}
+            {groups.map((g) => {
+              const blocks: ReactNode[] = [];
+              let i = 0;
+              while (i < g.entries.length) {
+                const msg = g.entries[i].message;
+                const isImage = msg.type === "image";
+                if (isImage) {
+                  // Collect consecutive images from the same sender.
+                  const imageGroup: ThreadMessage[] = [msg];
+                  let j = i + 1;
+                  while (j < g.entries.length) {
+                    const nextMsg = g.entries[j].message;
+                    const timeGap = Math.abs(new Date(nextMsg.timestamp).getTime() - new Date(imageGroup[imageGroup.length - 1].timestamp).getTime());
+                    if (nextMsg.type === "image" && nextMsg.senderId === msg.senderId && timeGap < 60_000) {
+                      imageGroup.push(nextMsg);
+                      j++;
+                    } else break;
+                  }
+                  if (imageGroup.length > 1) {
+                    const mine = msg.senderId === viewer.id;
+                    const isPendingAny = imageGroup.some((m) => m.pending);
+                    blocks.push(
+                      <div key={msg.id} className={cn("flex max-w-full flex-col", mine ? "items-end" : "items-start", isPendingAny && "opacity-70")}>
+                        <div className="flex gap-1 w-64 overflow-hidden rounded-[var(--radius-md)]">
+                          <div className="relative flex-1 cursor-pointer" onClick={() => !isPendingAny && (setViewingImages(imageGroup.map(m => m.content)), setViewingIndex(0))}>
+                            <img src={cdnUrl(imageGroup[0].content, 400)} alt="Photo" className="block h-32 w-full object-cover" loading="lazy" decoding="async" />
+                          </div>
+                          <div className="relative flex-1 cursor-pointer" onClick={() => !isPendingAny && (setViewingImages(imageGroup.map(m => m.content)), setViewingIndex(1))}>
+                            <img src={cdnUrl(imageGroup[1].content, 400)} alt="Photo" className="block h-32 w-full object-cover" loading="lazy" decoding="async" />
+                            {imageGroup.length > 2 && (
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-2xl font-bold">
+                                +{imageGroup.length - 2}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  } else {
+                    blocks.push(renderMessage(msg));
+                  }
+                  i = j;
+                } else {
+                  blocks.push(renderMessage(msg));
+                  i++;
+                }
+              }
+              return (
+                <div key={g.key} className="flex flex-col gap-1">
+                  <ChatDay>{dayLabel(g.entries[0].message.timestamp)}</ChatDay>
+                  {blocks}
+                </div>
+              );
+            })}
             {typing && <TypingDots />}
             <div ref={endRef} />
           </div>
@@ -645,8 +761,34 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
         </form>
       </div>
 
-      <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => { void sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+      {viewingImages.length > 0 && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center" onClick={() => setViewingImages([])}>
+          <button className="absolute top-4 right-4 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={e => { e.stopPropagation(); setViewingImages([]); }} aria-label="Close" type="button">
+            <Icons.close aria-hidden />
+          </button>
+          {viewingImages.length > 1 && (
+            <>
+              <button className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white" onClick={e => { e.stopPropagation(); setViewingIndex(i => (i - 1 + viewingImages.length) % viewingImages.length); }} aria-label="Previous" type="button">
+                <Icons.back aria-hidden />
+              </button>
+              <button className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white" onClick={e => { e.stopPropagation(); setViewingIndex(i => (i + 1) % viewingImages.length); }} aria-label="Next" type="button">
+                <Icons.open aria-hidden />
+              </button>
+            </>
+          )}
+          <div className="flex items-center justify-center w-full h-full p-4 md:p-8" onClick={e => e.stopPropagation()}>
+            <img src={viewingImages[viewingIndex]} alt="" className="max-w-full max-h-full object-contain" decoding="async" />
+          </div>
+          {viewingImages.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-sm bg-white/10 px-3 py-1 rounded-full">
+              {viewingIndex + 1} / {viewingImages.length}
+            </div>
+          )}
+        </div>
+      )}
+
+      <input ref={photoRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) { setMediaFiles(files); setMediaPreviewOpen(true); } e.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*,video/*" capture="environment" multiple hidden onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) { setMediaFiles(files); setMediaPreviewOpen(true); } e.target.value = ""; }} />
 
       <AttachSheet
         open={sheet === "attach"}
@@ -660,8 +802,31 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged }: Props)
           else setSheet(c);
         }}
       />
-      {shop && <ProductPicker open={sheet === "product"} onOpenChange={(o) => setSheet(o ? "product" : null)} shopId={shop.id} onPick={(id) => void sendCard({ kind: "product", productId: id })} />}
       {other && shop && <OrderPicker open={sheet === "order"} onOpenChange={(o) => setSheet(o ? "order" : null)} shopOwnerId={other.id} onPick={(id) => void sendCard({ kind: "order", orderId: id })} />}
+      <Dialog open={mediaPreviewOpen} onOpenChange={(o) => { if (o) setMediaPreviewOpen(true); else { setMediaPreviewOpen(false); setMediaFiles([]); } }} title="Send media" description="Preview selected media before sending" actions={<><Button onClick={() => { setMediaPreviewOpen(false); setMediaFiles([]); }}>Cancel</Button><Button variant="brand" onClick={sendSelectedMedia} disabled={mediaUploading}>Send {mediaFiles.length}</Button></>}>
+        {mediaFiles.length <= 2 ? (
+          <div className="flex gap-2">
+            {mediaFiles.map((file, i) => (
+              <div key={i} className="relative flex-1">
+                {file.type.startsWith("video/") ? <video src={URL.createObjectURL(file)} className="h-40 w-full rounded object-cover" /> : <img src={URL.createObjectURL(file)} alt="" className="h-40 w-full rounded object-cover" />}
+                <button type="button" onClick={() => setMediaFiles((prev) => prev.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 rounded-full bg-black/60 px-1 text-xs text-white">×</button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            {mediaFiles.slice(0, 2).map((file, i) => (
+              <div key={i} className="relative flex-1">
+                {file.type.startsWith("video/") ? <video src={URL.createObjectURL(file)} className="h-40 w-full rounded object-cover" /> : <img src={URL.createObjectURL(file)} alt="" className="h-40 w-full rounded object-cover" />}
+                {i === 1 && mediaFiles.length > 2 && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-white text-2xl font-bold">+{mediaFiles.length - 2}</div>
+                )}
+                <button type="button" onClick={() => setMediaFiles((prev) => prev.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 rounded-full bg-black/60 px-1 text-xs text-white">×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Dialog>
       <Dialog
         open={sheet === "location"}
         onOpenChange={(o) => setSheet(o ? "location" : null)}

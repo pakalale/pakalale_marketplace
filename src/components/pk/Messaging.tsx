@@ -16,17 +16,19 @@ interface ChatBubbleProps {
   read?: boolean;
   /** Mine and not read yet: "· Sent". */
   sent?: boolean;
+  /** Showing while the message is still being sent. */
+  pending?: boolean;
   className?: string;
 }
 
-export function ChatBubble({ mine, children, sentAt, read, sent, className }: ChatBubbleProps) {
+export function ChatBubble({ mine, children, sentAt, read, sent, pending, className }: ChatBubbleProps) {
   return (
     <div className={cn("pk-bubble pk-anim-rise", mine ? "pk-bubble-out" : "pk-bubble-in", className)}>
       <div className="whitespace-pre-line break-words">{children}</div>
       {sentAt && (
         <span className="pk-bubble-time">
           {formatTime(sentAt)}
-          {mine && read ? " · Read" : mine && sent ? " · Sent" : ""}
+          {mine && read ? " · Read" : mine && sent ? " · Sent" : pending ? " · Sending…" : ""}
         </span>
       )}
     </div>

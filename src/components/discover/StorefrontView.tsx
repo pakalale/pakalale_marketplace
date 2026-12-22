@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, IconButton, Rating, Skeleton, Tabs, TopBar, VerifiedTick, useIsWide } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { HomeFeed } from "@/components/home/HomeFeed";
+import ImageViewerModal from "@/components/ImageViewerModal";
 import { plural } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
@@ -106,6 +107,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { messaging, message } = useMessageShop();
+  const [viewingCover, setViewingCover] = useState<string | null>(null);
   const tracked = useRef(false);
 
   // On desktop About is the card beside the products, not a tab.
@@ -172,16 +174,22 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const header = shop && (
     <section className="pk-anim-fade overflow-hidden lg:rounded-[var(--radius-lg)] lg:border lg:border-line lg:bg-surface">
       <div className="relative h-[72px] bg-brand-soft lg:h-[96px]">
-        {shop.cover && <Image src={shop.cover} loader={cdnLoader(shop.cover)} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />}
+        {shop.cover && (
+          <button type="button" onClick={() => setViewingCover(shop.cover)} className="absolute inset-0 z-10" aria-label="View cover image">
+            <Image src={shop.cover} loader={cdnLoader(shop.cover)} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />
+          </button>
+        )}
       </div>
       <div className="flex flex-col gap-3 px-4 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-6 lg:pb-5">
         <div className="relative z-[1] -mt-8 flex-none lg:-mt-10">
-          <Avatar name={shop.name} src={shop.logo} kind="shop" size="xl" className="ring-4 ring-[var(--surface)]" />
+          <button type="button" onClick={() => shop.logo && setViewingCover(shop.logo)} aria-label="View shop logo">
+            <Avatar name={shop.name} src={shop.logo} kind="shop" size="xl" className="ring-4 ring-[var(--surface)]" />
+          </button>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="m-0 flex items-center gap-1.5 text-title font-bold text-ink lg:text-headline">
             <span className="truncate">{shop.name}</span>
-            {shop.verified && <VerifiedTick />}
+            {shop.verified && <VerifiedTick showLabel />}
           </h1>
           <p className="m-0 text-caption text-ink-muted">
             {[
@@ -350,6 +358,9 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           </>
         )}
       </div>
+      {viewingCover && (
+        <ImageViewerModal isOpen onClose={() => setViewingCover(null)} images={[viewingCover]} alt={shop?.name ?? "Cover image"} />
+      )}
     </>
   );
 }

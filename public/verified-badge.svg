@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 371 370" role="img" aria-labelledby="title desc">
+  <title id="title">Verified badge</title>
+  <desc id="desc">Blue verification badge with a white check mark.</desc>
+  <path fill="#0195F7" d="M 135 0 L 108 47 L 50 48 L 50 106 L 0 135 L 28 183 L 26 190 L 0 234 L 50 263 L 50 317 L 105 318 L 135 369 L 184 341 L 235 369 L 265 318 L 320 318 L 322 262 L 370 234 L 342 186 L 343 181 L 370 135 L 321 106 L 320 47 L 262 47 L 235 0 L 186 28 Z"/>
+  <path fill="#FFFFFF" d="M 272 152 L 255 135 L 253 135 L 170 218 L 167 218 L 126 177 L 108 196 L 169 257 L 272 154 Z"/>
+</svg>

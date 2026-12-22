@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Icons } from "@/components/icons";
-import type { CSSProperties, ElementType, ReactNode } from "react";
+import type { CSSProperties, ElementType, ReactNode, TouchEvent } from "react";
 import toastApi from "react-hot-toast";
 import { cn } from "@/lib/utils";
 
@@ -65,31 +65,66 @@ interface ToastOptions {
 /**
  * A short confirmation in past tense ("Power bank added to cart"), with at
  * most one action. 4 seconds, or 8 when there is an action. Not for errors
- * the person must fix: use a Banner next to the problem.
+ * the person must fix: use a Banner next to the problem. Swipe right to dismiss.
  */
 export function showToast(message: string, { action }: ToastOptions = {}) {
   return toastApi.custom(
-    (t) => (
-      <div
-        className="pk-toast"
-        role="status"
-        style={{ opacity: t.visible ? 1 : 0, transition: "opacity var(--motion-base) var(--ease-out)" } as CSSProperties}
-      >
-        <span className="pk-toast-msg">{message}</span>
-        {action && (
-          <button
-            type="button"
-            className="pk-btn pk-btn-ghost pk-btn-sm"
-            onClick={() => {
-              action.onClick();
-              toastApi.dismiss(t.id);
-            }}
-          >
-            {action.label}
-          </button>
-        )}
-      </div>
-    ),
+    (t) => {
+      // Swipe-to-dismiss: a right swipe past the threshold dismisses the toast.
+      const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        el.dataset.startX = String(e.touches[0].clientX);
+        el.dataset.startY = String(e.touches[0].clientY);
+        el.dataset.moved = "0";
+      };
+      const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        const startX = Number(el.dataset.startX || 0);
+        const startY = Number(el.dataset.startY || 0);
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > Math.abs(dy) && dx > 0) {
+          el.dataset.moved = "1";
+          el.style.transform = `translateX(${Math.min(dx, 120)}px)`;
+          el.style.opacity = String(Math.max(0.4, 1 - dx / 200));
+        }
+      };
+      const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        const startX = Number(el.dataset.startX || 0);
+        const dx = e.changedTouches[0].clientX - startX;
+        if (dx > 60) {
+          toastApi.dismiss(t.id);
+        } else {
+          el.style.transform = "";
+          el.style.opacity = "";
+        }
+      };
+      return (
+        <div
+          className="pk-toast"
+          role="status"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          style={{ opacity: t.visible ? 1 : 0, transition: "opacity var(--motion-base) var(--ease-out)", touchAction: "pan-y" } as CSSProperties}
+        >
+          <span className="pk-toast-msg">{message}</span>
+          {action && (
+            <button
+              type="button"
+              className="pk-btn pk-btn-ghost pk-btn-sm"
+              onClick={() => {
+                action.onClick();
+                toastApi.dismiss(t.id);
+              }}
+            >
+              {action.label}
+            </button>
+          )}
+        </div>
+      );
+    },
     { duration: action ? 8000 : 4000 }
   );
 }

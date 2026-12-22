@@ -2,6 +2,7 @@ import Image from "next/image";
 import { cdnFixed } from "@/lib/cdnImage";
 import { Star } from "lucide-react";
 import { Icons } from "@/components/icons";
+import { VerifiedBadge } from "@/components/icons/verified-badge";
 import { cn } from "@/lib/utils";
 import { formatMoney, initials } from "@/lib/format";
 
@@ -50,11 +51,12 @@ export function Avatar({ name, src, kind = "person", size = "lg", soft, classNam
   );
 }
 
-/** The green tick shown next to a verified shop's name. */
-export function VerifiedTick({ className }: { className?: string }) {
+/** The blue tick shown next to a verified shop's name. */
+export function VerifiedTick({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
   return (
-    <span className="inline-flex" title="Verified shop">
-      <Icons.verified className={cn("pk-verified", className)} aria-hidden />
+    <span className="inline-flex items-center gap-1" title="Verified shop">
+      <VerifiedBadge className={cn("pk-verified-badge", className)} />
+      {showLabel && <span className="text-body-sm font-medium text-ink-brand">Verified</span>}
       <span className="sr-only">Verified</span>
     </span>
   );

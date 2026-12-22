@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Eye, Lock, Star } from "lucide-react";
 import { Avatar, Button, EmptyState, ListRowSkeleton, ShellColumns, Skeleton, TopBar } from "@/components/pk";
+import ImageViewerModal from "@/components/ImageViewerModal";
 import { Icons } from "@/components/icons";
 import { DesktopBar } from "@/components/discover/shared";
 import { ShopDesktopBar } from "@/components/shop/ShopHome";
@@ -51,6 +52,7 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
   const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
+  const [viewingImage, setViewingImage] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -169,7 +171,9 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
             <>
               <section className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-4 lg:p-6">
                 <div className="flex items-center gap-4">
-                  <Avatar name={data.person.name} src={data.person.avatar} size="xl" className="!h-[72px] !w-[72px] flex-none text-title lg:!h-[72px] lg:!w-[72px]" />
+                  <button type="button" onClick={() => data.person.avatar && setViewingImage(data.person.avatar)} className="flex-none" aria-label="View profile picture">
+                    <Avatar name={data.person.name} src={data.person.avatar} size="xl" className="!h-[72px] !w-[72px] flex-none text-title lg:!h-[72px] lg:!w-[72px]" />
+                  </button>
                   <div className="flex min-w-0 flex-col">
                     <h1 className="m-0 truncate text-title text-ink">{data.person.name}</h1>
                     <p className="m-0 text-body-sm text-ink-muted">
@@ -235,6 +239,9 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
           )}
         </div>
       </ShellColumns>
+      {viewingImage && (
+        <ImageViewerModal isOpen onClose={() => setViewingImage(null)} images={[viewingImage]} alt={data?.person.name ?? "Profile picture"} />
+      )}
     </div>
   );
 }

@@ -112,14 +112,13 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             {p.author.verified && <VerifiedTick />}
             {p.author.you && <span className="pk-post-you">· You</span>}
           </div>
-          <Meta items={[p.marketName, formatRelative(p.createdAt)]} />
+          <Meta items={[p.author.isShop ? "Shop" : "Customer", p.marketName, formatRelative(p.createdAt)]} />
         </div>
         {kind && (
           <StatusPill tone={kind.tone} icon={kind.icon}>
             {kind.label}
           </StatusPill>
         )}
-        {menu ?? <IconButton icon={Icons.more} label="Post options" />}
       </header>
 
       {p.text && (

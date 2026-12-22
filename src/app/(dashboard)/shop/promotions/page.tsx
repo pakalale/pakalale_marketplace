@@ -1,0 +1,138 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Banner, Button, EmptyState } from "@/components/pk";
+import { Icons } from "@/components/icons";
+import { formatMoney } from "@/lib/format";
+import { useAuthStore } from "@/store/authStore";
+
+interface PromotionRow {
+  id: string;
+  postId: string | null;
+  productId: string;
+  productName: string | null;
+  productSlug: string | null;
+  productPhoto: string | null;
+  promoPrice: number;
+  normalPrice: number;
+  startsAt: string;
+  endsAt: string;
+  stoppedAt: string | null;
+  status: "active" | "ended" | "stopped";
+}
+
+export default function ShopPromotionsPage() {
+  const user = useAuthStore((s) => s.user);
+  const [promotions, setPromotions] = useState<PromotionRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [stopping, setStopping] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await fetch("/api/shop/promotions");
+      if (!r.ok) throw new Error("promotions");
+      const d = await r.json();
+      setPromotions(d.promotions ?? []);
+    } catch {
+      setError("Couldn't load your promotions.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const stop = async (id: string) => {
+    setStopping(id);
+    try {
+      const r = await fetch("/api/shop/promotions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (r.ok) {
+        await load();
+      } else {
+        const d = await r.json().catch(() => null);
+        alert(d?.error ?? "Couldn't stop the promotion.");
+      }
+    } finally {
+      setStopping(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Banner tone="info" title="Loading your promotions" className="mx-4 sm:mx-0">
+        Please wait…
+      </Banner>
+    );
+  }
+
+  if (error) {
+    return (
+      <Banner tone="danger" title="Couldn't load promotions" className="mx-4 sm:mx-0" actions={<Button size="sm" onClick={() => void load()}>Try again</Button>}>
+        {error}
+      </Banner>
+    );
+  }
+
+  const now = Date.now();
+
+  return (
+    <>
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <h1 className="text-2xl font-bold mb-4">Promotions</h1>
+        {promotions.length === 0 ? (
+          <EmptyState icon={Icons.deals} title="No promotions yet" action={<Button variant="primary" href="/shop/products">Go to your products</Button>}>
+            Create a promotion from a product page to start.
+          </EmptyState>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {promotions.map((p) => {
+              const end = new Date(p.endsAt).getTime();
+              const diff = end - now;
+              const daysLeft = Math.ceil(diff / 86_400_000);
+              const ended = diff < 0;
+              return (
+                <div key={p.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
+                  <div className="size-12 flex-none rounded-md bg-fill-muted" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-ink truncate">{p.productName ?? "Product"}</p>
+                    <p className="text-sm text-ink-muted">
+                      {formatMoney(p.promoPrice)} (was {formatMoney(p.normalPrice)})
+                    </p>
+                    <p className="text-xs text-ink-muted mt-1">
+                      {p.status === "stopped"
+                        ? `Stopped on ${new Date(p.stoppedAt!).toLocaleDateString()}`
+                        : ended
+                          ? `Ended on ${new Date(p.endsAt).toLocaleDateString()}`
+                          : daysLeft === 1
+                            ? "Ends tomorrow"
+                            : `Ends in ${daysLeft} days`}
+                    </p>
+                  </div>
+                  {p.status === "active" && !ended && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={stopping === p.id}
+                      onClick={() => void stop(p.id)}
+                    >
+                      Stop early
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

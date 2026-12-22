@@ -48,7 +48,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
   const phoneActions = (
     <div className="flex items-center gap-2">
       <IconButton icon={Icons.search} label="Search" href="/search" variant="filled" />
-      {signedIn && <IconButton icon={Icons.notifications} label="Notifications" href="/customer/notifications" dot={mounted && unread > 0} variant="filled" />}
+      {signedIn && <IconButton icon={Icons.notifications} label="Notifications" href="/customer/notifications" count={mounted ? unread : 0} variant="filled" />}
       <CartButton variant="filled" />
     </div>
   );

@@ -49,6 +49,7 @@ function shopSidebar(counts: { orders: number; messages: number; notifications: 
         { key: "home", label: "Home", href: "/shop", icon: Icons.home },
         { key: "orders", label: "Orders", href: "/shop/orders", icon: Icons.ordersShop, count: counts.orders },
         { key: "products", label: "Products", href: "/shop/products", icon: Icons.products },
+        { key: "promotions", label: "Promotions", href: "/shop/promotions", icon: Icons.deals },
         { key: "messages", label: "Messages", href: "/shop/chat", icon: Icons.messages, count: counts.messages },
         { key: "notifications", label: "Notifications", href: "/shop/notifications", icon: Icons.notifications, count: counts.notifications },
         { key: "analytics", label: "Analytics", href: "/shop/analytics", icon: Icons.analytics },

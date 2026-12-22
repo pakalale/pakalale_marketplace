@@ -43,7 +43,7 @@ export function DesktopActions({ signedIn, showCart = signedIn }: { signedIn: bo
     const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email : "";
     return (
       <>
-        <IconButton icon={Icons.notifications} label="Notifications" dot={mounted && unread > 0} href="/customer/notifications" variant="filled" />
+        <IconButton icon={Icons.notifications} label="Notifications" count={mounted ? unread : 0} href="/customer/notifications" variant="filled" />
         {showCart && <CartButton variant="filled" />}
         {mounted && user && (
           <Link href={user.role === "shop_owner" ? "/shop/settings" : user.role === "admin" ? "/admin" : "/customer/settings"} className="ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-fill-hover">

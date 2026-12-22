@@ -12,7 +12,6 @@ export type AttachChoice = "photo" | "camera" | "product" | "order" | "location"
 const CHOICES: { value: AttachChoice; label: string; icon: ElementType }[] = [
   { value: "photo", label: "Photo", icon: Icons.photos },
   { value: "camera", label: "Camera", icon: Icons.takePhoto },
-  { value: "product", label: "Product", icon: Icons.products },
   { value: "order", label: "My order", icon: Icons.ordersCustomer },
   { value: "location", label: "Location", icon: Icons.marketLocation },
 ];

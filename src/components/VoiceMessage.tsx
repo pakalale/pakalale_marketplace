@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 interface VoiceMessageProps {
   audioSrc: string;
   isOwn?: boolean;
+  /** Render on a transparent background (no brand bubble). */
+  transparent?: boolean;
   duration?: number;
 }
 
-export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDuration }: VoiceMessageProps) {
+export default function VoiceMessage({ audioSrc, isOwn = false, transparent = false, duration: propDuration }: VoiceMessageProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(propDuration || 0);
@@ -129,15 +131,17 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
   }
 
   return (
-    <div className="flex items-center gap-2 min-w-[200px]">
+    <div className={cn("flex items-center gap-2 min-w-[200px] rounded-2xl px-3 py-2 text-white", transparent && "border-2 border-white")}>
       <Button
         variant="ghost"
         size="icon"
         className={cn(
           "h-8 w-8 rounded-full shrink-0",
           isOwn
-            ? "text-primary-foreground hover:text-primary-foreground/80"
-            : "text-foreground hover:text-foreground/80"
+            ? transparent
+              ? "text-foreground hover:text-foreground/80"
+              : "text-white hover:text-white/90"
+            : "text-muted-foreground hover:text-muted-foreground/80"
         )}
         onClick={togglePlay}
         disabled={loading}
@@ -157,14 +161,24 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
           {bars.map((height, i) => {
             const barProgress = (i / bars.length) * 100;
             const isActive = barProgress <= progress;
+            const ownActive = isActive && isOwn;
+            const ownInactive = !isActive && isOwn;
             return (
               <div
                 key={i}
                 className={cn(
                   "flex-1 rounded-full transition-all duration-150",
                   isActive
-                    ? isOwn ? "bg-primary-foreground/80" : "bg-primary"
-                    : isOwn ? "bg-primary-foreground/25" : "bg-muted-foreground/30"
+                    ? transparent
+                      ? "bg-black"
+                      : ownActive
+                        ? "bg-white/80"
+                        : "bg-primary"
+                    : transparent
+                      ? "bg-black/30"
+                      : ownInactive
+                        ? "bg-white/40"
+                        : "bg-muted-foreground/30"
                 )}
                 style={{
                   height: `${height * 100}%`,
@@ -178,7 +192,11 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
         {/* Time */}
         <div className={cn(
           "flex items-center justify-between text-xs",
-          isOwn ? "text-primary-foreground/60" : "text-muted-foreground"
+          isOwn
+            ? transparent
+              ? "text-foreground"
+              : "text-white"
+            : "text-muted-foreground"
         )}>
           <span>{formatTime(safeCurrent)}</span>
           <span>{safeDuration > 0 ? formatTime(safeDuration) : ""}</span>
@@ -187,7 +205,11 @@ export default function VoiceMessage({ audioSrc, isOwn = false, duration: propDu
 
       <Mic className={cn(
         "h-3 w-3 shrink-0",
-        isOwn ? "text-primary-foreground/40" : "text-muted-foreground/40"
+        isOwn
+          ? transparent
+            ? "text-foreground"
+            : "text-white"
+          : "text-muted-foreground/40"
       )} />
     </div>
   );

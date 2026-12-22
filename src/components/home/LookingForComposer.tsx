@@ -256,7 +256,7 @@ function LookingFields({
               <div className="pk-input relative">
                 <select
                   id={categoryId}
-                  className="appearance-none pr-8"
+                  className="appearance-none pr-8 bg-white dark:bg-gray-800 text-black dark:text-white"
                   value={values.category}
                   onChange={(e) => set({ category: e.target.value })}
                 >

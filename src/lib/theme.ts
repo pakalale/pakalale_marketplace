@@ -7,8 +7,8 @@ export type ThemePreference = Theme | "system";
 /** localStorage key used by the inline script and ThemeProvider. */
 export const THEME_STORAGE_KEY = "pakalale-theme";
 
-/** Following the phone's setting is the default, as the design asks. */
-export const DEFAULT_THEME_PREFERENCE: ThemePreference = "system";
+/** Light is the default across all accounts. */
+export const DEFAULT_THEME_PREFERENCE: ThemePreference = "light";
 
 /** What the server renders before the browser knows the phone's setting. */
 export const DEFAULT_THEME: Theme = "light";
@@ -28,7 +28,7 @@ export const themeInitScript = `
 (function () {
   try {
     var pref = localStorage.getItem("${THEME_STORAGE_KEY}");
-    if (pref !== "light" && pref !== "dark") pref = "system";
+    if (pref !== "light" && pref !== "dark") pref = "light";
     var theme = pref === "system"
       ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : pref;

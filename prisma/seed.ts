@@ -110,7 +110,6 @@ async function main() {
     { slug: "kamwala", name: "Kamwala", description: "Kamwala Market area", latitude: -15.4250, longitude: 28.2880 },
     { slug: "comesa", name: "Comesa", description: "Comesa market location in the CBD cluster" },
     { slug: "soweto-market", name: "Soweto Market", description: "Soweto Market area", latitude: -15.4300, longitude: 28.2900 },
-    { slug: "kampasa", name: "Kampasa", description: "Kampasa area", latitude: -15.4100, longitude: 28.2750 },
   ];
 
   for (const loc of cbdLocations) {

@@ -151,7 +151,7 @@
 .pk-meta > span:first-child { flex-shrink: 0; max-width: 100%; }
 .pk-meta > .pk-rating, .pk-meta > .pk-stock { flex: none; }
 .pk-meta > span + span::before { content: "·"; margin-right: var(--space-1); }
-.pk-verified-badge { height: 1em; flex: none; }
+.pk-verified-badge { height: 1em; width: 1em; flex: none; }
 
 /* ---------- Picture placeholder ---------- */
 .pk-pic { position: relative; background: var(--fill-muted); color: var(--ink-disabled); display: grid; place-items: center; overflow: hidden; }

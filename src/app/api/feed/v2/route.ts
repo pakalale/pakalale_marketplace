@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
         author: {
           id: post.author.id,
           name: authorName || "Pakalale user",
-          avatar: shop?.profileImageUrl || post.author.avatarUrl,
+          avatar: shop?.profileImageUrl || null,
           role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(),
           shopId: shop?.id || null,
           shopLocationId: shop?.locationId || null,

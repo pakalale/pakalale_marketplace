@@ -35,7 +35,7 @@ async function actorInfo(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true } } } });
   if (!user) return { name: "Someone", avatar: undefined, shopId: null };
   const name = user.role === "ShopOwner" ? user.shops[0]?.name : `${user.firstName} ${user.lastName}`.trim();
-  return { name: name || "Pakalale user", avatar: user.shops[0]?.profileImageUrl || user.avatarUrl || undefined, shopId: user.role === "ShopOwner" ? (user.shops[0]?.id ?? null) : null };
+  return { name: name || "Pakalale user", avatar: user.role === "ShopOwner" ? (user.shops[0]?.profileImageUrl || null) : (user.avatarUrl || undefined), shopId: user.role === "ShopOwner" ? (user.shops[0]?.id ?? null) : null };
 }
 
 export async function GET(request: NextRequest) {
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         content: post.content,
         images: post.imagesUrl,
         authorId: post.authorId,
-        author: { id: post.author.id, name: authorName || "Pakalale user", avatar: ownerShop?.profileImageUrl || post.author.avatarUrl, role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(), shopId: ownerShop?.id || null, shopLocationId: ownerShop?.locationId || null, isShopVerified: ownerShop?.status === "Verified" },
+        author: { id: post.author.id, name: authorName || "Pakalale user", avatar: ownerShop?.profileImageUrl || null, role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(), shopId: ownerShop?.id || null, shopLocationId: ownerShop?.locationId || null, isShopVerified: ownerShop?.status === "Verified" },
         locationId: post.location?.slug || post.locationId,
         likes: post._count.likes,
         likedBy: post.likes?.length && viewerId ? [viewerId] : [],

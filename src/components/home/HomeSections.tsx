@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { categoryIcon } from "@/components/discover/shared";
 import { designOf, itemSummary, paymentPlan, stepOf, stepsOf } from "@/components/orders/buyerShared";
@@ -9,6 +9,7 @@ import { Avatar, Button, IconButton, Picture, RailSection, Skeleton, colourFor, 
 import type { BuyerOrder } from "@/lib/buyerOrders";
 import type { DiscoverProduct } from "@/lib/discover";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
+import { marketImage } from "@/lib/marketImages";
 import { photoLook } from "@/lib/photoShape";
 import { productHref } from "@/lib/productLink";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ export interface HomeMarket {
 export const useMarkets = () => useHomeData<{ markets: HomeMarket[] }>("/api/discover/rail")?.markets;
 export const useCategories = (enabled = true) =>
   useHomeData<{ categories: { name: string; slug: string; productCount: number }[] }>(enabled ? "/api/discover/categories" : null)?.categories;
-const useDeals = () => useHomeData<{ products: DiscoverProduct[] }>("/api/discover/products?deals=1&sort=ending&limit=8")?.products;
+const usePromotions = () => useHomeData<{ products: DiscoverProduct[] }>("/api/discover/products?deals=1&sort=ending&limit=8")?.products;
 export const useCustomerHome = (signedIn: boolean) =>
   useHomeData<{ order: BuyerOrder | null; following: { id: string; name: string; logo: string | null; hasNew: boolean }[] }>(signedIn ? "/api/customer/home" : null);
 
@@ -183,8 +184,9 @@ function MarketStatus({ m }: { m: HomeMarket }) {
 
 function MarketPhoto({ m, className }: { m: HomeMarket; className?: string }) {
   // Markets without a photo get their own colour and the market icon.
-  return m.image ? (
-    <Picture src={m.image} alt="" crop="16:9" sizes="150px" className={className} />
+  const image = marketImage(m.slug, m.image);
+  return image ? (
+    <Picture src={image} alt="" crop="16:9" sizes="150px" className={className} />
   ) : (
     <span className={cn("pk-market-colour", className)} style={{ background: colourFor(m.name) }}>
       <Icons.shop aria-hidden />
@@ -254,14 +256,40 @@ function SeeAll({ href }: { href: string }) {
 
 /* ---------------------------------------------------------------- Deals */
 
-/** Phones, in the feed: promotions ending first, as a sideways strip. */
-export function DealsStrip() {
-  const deals = useDeals();
+/** Phones, in the feed: promotions ending first, as a sideways strip with auto-scroll. */
+export function PromotionsStrip() {
+  const deals = usePromotions();
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [isScrolling, setIsScrolling] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsScrolling(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isScrolling || !stripRef.current) return;
+    const scrollStep = 220;
+    let target = stripRef.current.scrollLeft;
+    const step = () => {
+      const el = stripRef.current;
+      if (!el) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      target += scrollStep;
+      if (target >= maxScroll) {
+        target = 0;
+      }
+      el.scrollTo({ left: target, behavior: "smooth" });
+    };
+    const id = setInterval(step, 3000);
+    return () => clearInterval(id);
+  }, [isScrolling]);
+
   if (!deals?.length) return null;
   return (
     <section aria-labelledby="deals-strip" className="pk-feed-insert flex flex-col gap-3 py-4">
-      <Heading id="deals-strip" title="Deals ending soon" icon={<Icons.flame className="pk-ico-sm text-primary" aria-hidden />} href="/deals" />
-      <div className="pk-hscroll">
+      <Heading id="deals-strip" title="Promotions ending soon" icon={<img src="/promo.gif" alt="Promotions" className="pk-ico-sm text-primary" aria-hidden />} href="/promotions" />
+      <div className="pk-hscroll" ref={stripRef}>
         {deals.map((d) => (
           <Link key={d.id} href={productHref(d)} className="pk-deal-card">
             <span className="relative block">
@@ -292,11 +320,11 @@ function DealPrice({ d }: { d: DiscoverProduct }) {
 }
 
 /** Desktop rail: the same deals as a list. */
-export function DealsList() {
-  const deals = useDeals();
+export function PromotionsList() {
+  const deals = usePromotions();
   if (!deals?.length) return null;
   return (
-    <RailSection title="Deals ending soon" icon={<Icons.flame className="pk-ico-sm text-primary" aria-hidden />} action={<SeeAll href="/deals" />}>
+    <RailSection title="Promotions ending soon" icon={<img src="/promo.gif" alt="Promotions" className="pk-ico-sm text-primary" aria-hidden />} action={<SeeAll href="/promotions" />}>
       <ul className="pk-rail-list">
         {deals.slice(0, 4).map((d) => (
           <li key={d.id}>

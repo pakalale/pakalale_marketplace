@@ -33,9 +33,10 @@ import type { ProductDetail } from "./types";
 import { useRecentlyViewed } from "@/store/recentlyViewedStore";
 import { useAddToCart } from "./useAddToCart";
 import { photoLook, type Photo } from "@/lib/photoShape";
+import ImageViewerModal from "@/components/ImageViewerModal";
 
 /** Phones: swipe through the photos, with a 1/4 count and dots. */
-function PhoneGallery({ photos, details, name }: { photos: string[]; details?: Photo[]; name: string }) {
+function PhoneGallery({ photos, details, name, onPhoto }: { photos: string[]; details?: Photo[]; name: string; onPhoto?: (index: number) => void }) {
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const list = photos.length ? photos : [null];
@@ -51,7 +52,9 @@ function PhoneGallery({ photos, details, name }: { photos: string[]; details?: P
         }}
       >
         {list.map((src, i) => (
-          <Picture key={(src ?? "none") + i} src={src} alt={list.length > 1 ? `${name}, photo ${i + 1} of ${list.length}` : name} className="h-full w-full" sizes="100vw" priority={i === 0} {...photoLook(details?.[i])} />
+          <button key={(src ?? "none") + i} type="button" className="h-full w-full" onClick={() => onPhoto?.(i)} aria-label={`View photo ${i + 1} of ${list.length}`}>
+            <Picture src={src} alt={list.length > 1 ? `${name}, photo ${i + 1} of ${list.length}` : name} className="h-full w-full" sizes="100vw" priority={i === 0} {...photoLook(details?.[i])} />
+          </button>
         ))}
       </div>
       {list.length > 1 && (
@@ -71,7 +74,7 @@ function PhoneGallery({ photos, details, name }: { photos: string[]; details?: P
 }
 
 /** Desktop: thumbnails down the left, the chosen photo large. */
-function DesktopGallery({ photos, details, name }: { photos: string[]; details?: Photo[]; name: string }) {
+function DesktopGallery({ photos, details, name, onPhoto }: { photos: string[]; details?: Photo[]; name: string; onPhoto?: (index: number) => void }) {
   const [index, setIndex] = useState(0);
   const list = photos.length ? photos : [null];
   return (
@@ -86,7 +89,9 @@ function DesktopGallery({ photos, details, name }: { photos: string[]; details?:
         </div>
       )}
       <div className="min-w-0 flex-1 overflow-hidden rounded-[var(--radius-lg)] border border-line">
-        <Picture key={index} src={list[index]} alt={name} className="pk-anim-fade aspect-square w-full" sizes="(min-width: 1280px) 560px, 45vw" priority {...photoLook(details?.[index])} />
+        <button type="button" className="block h-full w-full" onClick={() => onPhoto?.(index)} aria-label={`View photo ${index + 1} of ${list.length}`}>
+          <Picture key={index} src={list[index]} alt={name} className="pk-anim-fade aspect-square w-full" sizes="(min-width: 1280px) 560px, 45vw" priority {...photoLook(details?.[index])} />
+        </button>
       </div>
     </div>
   );
@@ -272,6 +277,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   const toggleSaved = useWishlistStore((s) => s.toggle);
   const choice = useOptionChoice(p.optionNames, p.variants);
   const [quantity, setQuantity] = useState(1);
+  const [viewing, setViewing] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const picker = useRef<HTMLDivElement>(null);
   const [headingGone, setHeadingGone] = useState(false);
@@ -357,8 +363,8 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
         {crumbs}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-8">
           <div>
-            <PhoneGallery photos={p.photos} details={p.photoDetails} name={p.name} />
-            <DesktopGallery photos={p.photos} details={p.photoDetails} name={p.name} />
+            <PhoneGallery photos={p.photos} details={p.photoDetails} name={p.name} onPhoto={setViewing} />
+            <DesktopGallery photos={p.photos} details={p.photoDetails} name={p.name} onPhoto={setViewing} />
           </div>
 
           <div className="flex flex-col gap-4 px-4 lg:px-0">
@@ -478,6 +484,9 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
             {addDisabled ? addLabel : `${addLabel} · ${formatMoney(price * quantity)}`}
           </Button>
         </div>
+      )}
+      {viewing !== null && (
+        <ImageViewerModal isOpen onClose={() => setViewing(null)} images={p.photos} initialIndex={viewing} alt={p.name} />
       )}
     </div>
   );

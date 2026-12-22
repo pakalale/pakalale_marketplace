@@ -115,7 +115,8 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
           <Meta items={[p.author.isShop ? "Shop" : "Customer", p.marketName, formatRelative(p.createdAt)]} />
         </div>
         {kind && (
-          <StatusPill tone={kind.tone} icon={kind.icon}>
+          <StatusPill tone={kind.tone} icon={p.kind === "promo" ? undefined : kind.icon}>
+            {p.kind === "promo" && <img src="/promo.gif" alt="" className="pk-ico-sm" aria-hidden />}
             {kind.label}
           </StatusPill>
         )}
@@ -187,7 +188,13 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
           ) : (
             <span>{p.likes > 0 ? plural(p.likes, "like") : ""}</span>
           )}
-          <span>{p.countLabel ? p.countLabel : p.comments > 0 ? plural(p.comments, p.kind === "looking_for" ? "reply" : "comment", p.kind === "looking_for" ? "replies" : "comments") : ""}</span>
+          {p.comments > 0 ? (
+            <Link href={`${p.href}#comments`} className="hover:underline">
+              {p.countLabel ? p.countLabel : plural(p.comments, p.kind === "looking_for" ? "reply" : "comment", p.kind === "looking_for" ? "replies" : "comments")}
+            </Link>
+          ) : (
+            <span>{p.countLabel ?? ""}</span>
+          )}
         </div>
       )}
 

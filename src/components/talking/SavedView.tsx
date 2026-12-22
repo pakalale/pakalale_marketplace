@@ -162,7 +162,7 @@ export function SavedView() {
         ))}
       </ProductGrid>
     ) : products.length === 0 ? (
-      <EmptyState icon={Icons.saveProduct} title="Nothing saved yet" action={<Button variant="primary" href="/deals">Browse deals</Button>} className="pt-16">
+      <EmptyState icon={Icons.saveProduct} title="Nothing saved yet" action={<Button variant="primary" href="/promotions">Browse promotions</Button>} className="pt-16">
         Tap the heart on a product to keep it here. We&rsquo;ll tell you if the price drops.
       </EmptyState>
     ) : (

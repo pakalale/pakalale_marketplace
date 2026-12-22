@@ -13,10 +13,9 @@ import { HomeRail } from "./HomeRail";
 import { LookingForComposer } from "./LookingForComposer";
 import {
   CategoryRow,
-  DealsList,
-  DealsStrip,
+  PromotionsList,
+  PromotionsStrip,
   FeedEnd,
-  FollowingRow,
   Greeting,
   MarketList,
   MarketStrip,
@@ -57,7 +56,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
     <>
       {order && <OrderCard order={order} className="pk-rail-section" />}
       <MarketList />
-      <DealsList />
+      <PromotionsList />
       {signedIn ? (
         <HomeRail signedIn marketsHref="/markets" marketHref={(slug) => `/markets/${slug}`} shopHref={(shop) => `/s/${shop.id}`} markets={false} />
       ) : (
@@ -88,16 +87,10 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
             <>
               <Greeting name={user?.firstName ?? ""} className="px-4 pt-2.5 lg:hidden" />
               {order && <OrderCard order={order} className="mx-1.5 lg:hidden" />}
-              {home && <FollowingRow shops={home.following} />}
             </>
           ) : (
             <WelcomeCard />
           )}
-          {/* Phones reach categories and markets here; desktop has the sidebar and rail. */}
-          <div className="flex flex-col gap-4 py-2 lg:hidden">
-            <CategoryRow />
-            <MarketStrip />
-          </div>
           {/* Correction 3: the admin's live banner sits at the top of the feed. */}
           <AdminBanner className="mx-1.5 lg:mx-0" />
           {signedIn && (
@@ -110,7 +103,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
             profileBase={signedIn ? "/customer/profile" : null}
             marketsHref="/markets"
             refreshKey={refreshKey}
-            afterSecond={<div className="lg:hidden">{signedIn ? <DealsStrip /> : <SaveForLater />}</div>}
+            afterSecond={<div className="lg:hidden flex flex-col gap-4"><CategoryRow /><MarketStrip />{signedIn ? <PromotionsStrip /> : <SaveForLater />}</div>}
             end={
               signedIn ? (
                 <FeedEnd text="Follow more shops to see more of what they post." action={<Button href="/markets" variant="primary">Browse markets</Button>} />

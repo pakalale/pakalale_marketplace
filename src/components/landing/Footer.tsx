@@ -14,7 +14,7 @@ const FOOTER_COLUMNS = [
       { label: "Shop", href: "/" },
       { label: "Feed", href: "/feed" },
       { label: "Categories", href: "/#products" },
-      { label: "Deals", href: "/?sale=1#products" },
+      { label: "Promotions", href: "/promotions" },
     ],
   },
   {
@@ -80,7 +80,7 @@ export default function Footer() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      toast.success("You're subscribed. Watch out for the latest deals.");
+      toast.success("You're subscribed. Watch out for the latest promotions.");
       setEmail("");
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : "Could not subscribe. Please try again.");
@@ -132,7 +132,7 @@ export default function Footer() {
 
         <div className={`sm:col-span-2 lg:col-span-1 ${columnClass} lg:pr-0`}>
           <h3 className="text-sm font-bold text-brand">Subscribe to our Newsletter</h3>
-          <p className="mt-1.5 text-sm text-foreground/80">Get the latest deals and updates.</p>
+          <p className="mt-1.5 text-sm text-foreground/80">Get the latest promotions and updates.</p>
           <form onSubmit={subscribe} className="mt-3 flex h-11 rounded-full border border-border bg-background">
             <input
               type="email"

@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/session";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 import { getCached, setCache } from "@/lib/cache";
 import { marketHours } from "@/lib/openingHours";
+import { marketImage } from "@/lib/marketImages";
 
 /**
  * The home page's right rail: markets near the visitor, and (signed in) a few
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
       markets = rows
         .map((row) => {
           const status = marketHours(row.hours).status;
-          return { name: row.name, slug: row.slug, image: row.image || null, shopCount: row._count.shops, status: status?.label ?? null, open: status?.tone === "success" };
+          return { name: row.name, slug: row.slug, image: row.image || marketImage(row.slug, null) || null, shopCount: row._count.shops, status: status?.label ?? null, open: status?.tone === "success" };
         })
         // A market with no shops yet has nothing to show a buyer.
         .filter((market) => market.shopCount > 0)

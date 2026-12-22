@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Icons } from "@/components/icons";
+import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
 import Logo from "@/components/brand/Logo";
 import { CountBadge, IconButton } from "./Button";
 import { Avatar } from "./Identity";
@@ -68,10 +69,11 @@ function isActive(item: NavItem, pathname: string, homeHref: string) {
 export function BottomNav({ items, className }: { items: NavItem[]; className?: string }) {
   const pathname = usePathname() ?? "/";
   const home = items[0]?.href ?? "/";
+  const navVisible = useNavScrollVisibility();
   return (
-    <div className={cn("pk-bottomnav-wrap", className)}>
-      <div className="pk-bottomnav-spacer" aria-hidden />
-      <nav className="pk-bottomnav" aria-label="Main" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div className={cn("pk-bottomnav-wrap", className, !navVisible && "pk-bottomnav-hidden")}>
+      <div className="pk-bottomnav-spacer" aria-hidden style={navVisible ? undefined : { height: 0 }} />
+      <nav className={cn("pk-bottomnav transition-transform duration-300", !navVisible && "translate-y-full")} aria-label="Main" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const active = isActive(item, pathname, home);
           const Icon = item.icon;

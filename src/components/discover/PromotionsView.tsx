@@ -12,7 +12,7 @@ import { AdminBanner, InnerBars, PageHead, useSignedInCustomer } from "./shared"
 
 type DealCategory = NonNullable<BrowseResult["dealCategories"]>[number];
 
-export function DealsView() {
+export function PromotionsView() {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -57,7 +57,7 @@ export function DealsView() {
       {!noDeals && (
         <ChipRow label="Deal groups" className="px-4 lg:px-0">
           <Chip selected={allOn} onClick={() => go({})}>
-            All deals
+            All promotions
           </Chip>
           <Chip selected={endingSoon} onClick={() => go({ endingSoon: !endingSoon, category })}>
             Ending soon
@@ -87,17 +87,17 @@ export function DealsView() {
 
   return (
     <>
-      <InnerBars title="Deals" backHref={signedIn ? "/customer" : "/"} />
+      <InnerBars title="Promotions" backHref={signedIn ? "/customer" : "/"} />
       <div className="flex flex-col gap-3 pb-6 pt-3 lg:gap-4 lg:px-6 lg:pt-6">
         <ProductBrowser
           base={{ category: category || undefined, deals: true, endingSoon }}
           sorts={["ending", "newest", "price_asc", "price_desc"]}
           filterChips={false}
           bareWhenEmpty
-          summary={(r) => `${plural(r.total, "deal")} in ${plural(r.marketCount, "market")}`}
+          summary={(r) => `${plural(r.total, "promotion")} in ${plural(r.marketCount, "market")}`}
           head={({ summary, sort }) => (
             <PageHead
-              title="Deals"
+              title="Promotions"
               summary={noDeals ? null : summary && result && result.endingToday > 0 ? `${summary} · ${result.endingToday} end today` : summary}
               action={sort}
             />
@@ -108,18 +108,18 @@ export function DealsView() {
             allOn ? (
               <EmptyState
                 icon={Icons.deals}
-                title="No deals right now"
+                title="No promotions right now"
                 action={<Button href={"/markets"}>Find shops to follow</Button>}
               >
-                When a shop posts a promo, it shows here first. Follow shops to hear about their deals.
+                When a shop posts a promo, it shows here first. Follow shops to hear about their promotions.
               </EmptyState>
             ) : (
               <EmptyState
                 icon={Icons.deals}
-                title={endingSoon ? "Nothing ends soon" : "No deals here right now"}
-                action={<Button onClick={() => go({})}>See all deals</Button>}
+                title={endingSoon ? "Nothing ends soon" : "No promotions here right now"}
+                action={<Button onClick={() => go({})}>See all promotions</Button>}
               >
-                Other deals are still running.
+                Other promotions are still running.
               </EmptyState>
             )
           }
@@ -133,7 +133,7 @@ function EndingTodayBanner({ count, onShow }: { count: number; onShow: () => voi
   return (
     <Banner
       tone="warning"
-      title={`${plural(count, "deal ends", "deals end")} today`}
+      title={`${plural(count, "promotion ends", "promotions end")} today`}
       className="mx-4 lg:mx-0"
       actions={
         <Button variant="ghost" size="sm" onClick={onShow}>

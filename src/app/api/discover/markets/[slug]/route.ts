@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct, withPhotoDetails } from "@/lib/discover";
 import { MARKET_WHERE, isNewShop, marketRating, shopCategoryLine, tradingShops } from "@/lib/markets";
 import { marketHours } from "@/lib/openingHours";
+import { marketImage } from "@/lib/marketImages";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         slug: location.slug,
         name: location.name,
         description: location.description || null,
-        image: location.image || null,
+        image: location.image || marketImage(location.slug) || null,
         place: [location.parent?.name, location.province].filter((p, i, all) => p && all.indexOf(p) === i).join(", ") || null,
         hours: range,
         status,

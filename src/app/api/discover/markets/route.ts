@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCached, setCache } from "@/lib/cache";
 import { MARKET_WHERE, tradingShops } from "@/lib/markets";
+import { marketImage } from "@/lib/marketImages";
 import { marketHours } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
           id: row.id,
           slug: row.slug,
           name: row.name,
-          image: row.image || null,
+          image: row.image || marketImage(row.slug) || null,
           area: row.parent?.name ?? null,
           shopCount: here.length,
           productCount: here.reduce((sum, s) => sum + s.productCount, 0),

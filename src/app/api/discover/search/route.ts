@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 import { LIVE_SHOP, searchWords } from "@/lib/discover";
+import { marketImage } from "@/lib/marketImages";
 
 /** Shops and markets matching a search: the Shops and Markets tabs. Products come from /api/discover/products. */
 export async function GET(request: NextRequest) {
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest) {
     const markets = marketRows.map((m) => ({
       name: m.name,
       slug: m.slug,
-      photo: m.image || null,
+      photo: m.image || (marketImage(m.slug) ?? null),
       shopCount: m.shops.length,
       productCount: m.shops.reduce((sum, s) => sum + s._count.products, 0),
     }));

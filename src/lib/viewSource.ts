@@ -22,7 +22,7 @@ export function cameFrom(here: string): ViewSource {
   const before = current && current !== here ? current : previous;
   if (!before) return "direct";
   if (before === "/" || before === "/customer" || before === "/shop" || /^\/(feed|post)(\/|$)/.test(before)) return "feed";
-  if (/^\/(search|c|markets|deals)(\/|$)/.test(before) || before === "/customer/search") return "search";
+  if (/^\/(search|c|markets|promotions)(\/|$)/.test(before) || before === "/customer/search") return "search";
   if (/^\/s\//.test(before)) return "shop_page";
   return "direct";
 }

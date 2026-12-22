@@ -329,6 +329,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
               photoHref={p.product?.id ? productHref({ id: p.product.id, slug: p.product.slug }) : undefined}
               className="pk-anim-rise"
               post={toCard(p, profileBase, userId)}
+              likesHref={signedIn ? `/post/${p.id}/likes` : undefined}
               liked={p.liked}
               saved={p.saved}
               onLike={() => void like(p)}

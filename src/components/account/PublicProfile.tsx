@@ -12,6 +12,7 @@ import { DesktopBar } from "@/components/discover/shared";
 import { ShopDesktopBar } from "@/components/shop/ShopHome";
 import { useOwnShop } from "@/components/shop/useOwnShop";
 import { HomeFeed } from "@/components/home/HomeFeed";
+import { FollowingRow, useCustomerHome } from "@/components/home/HomeSections";
 import { useAuthStore } from "@/store/authStore";
 import { createChat } from "@/hooks/useApi";
 
@@ -53,6 +54,8 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
+  const isSelf = me?.id === userId;
+  const home = useCustomerHome(Boolean(isSelf));
 
   useEffect(() => {
     let live = true;
@@ -223,6 +226,8 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
                   </ul>
                 )}
               </section>
+
+              {self && home && home.following.length > 0 && <FollowingRow shops={home.following} />}
 
               <section className="flex flex-col gap-2">
                 <h2 className="m-0 px-1 text-title-sm text-ink">Posts</h2>

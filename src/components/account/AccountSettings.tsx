@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, Download, KeyRound, Lock, LogOut, Palette, User as UserIcon } from "lucide-react";
 import { Avatar, Button, Dialog, TextArea, ListRow, ListRowSkeleton, PhoneField, SelectField, Skeleton, Switch, TextField, TopBar, EmptyState } from "@/components/pk";
+import ImageViewerModal from "@/components/ImageViewerModal";
 import { Icons } from "@/components/icons";
 import { DesktopBar } from "@/components/discover/shared";
 import { PasswordInput, StrengthMeter } from "@/components/auth/AuthFrame";
@@ -290,6 +291,7 @@ export function ProfileEdit() {
   const [name, setName] = useState(user ? `${user.firstName} ${user.lastName ?? ""}`.trim() : "");
   const [phone, setPhone] = useState(localPhone(user?.phone));
   const [avatar, setAvatar] = useState<string | null>(user?.avatar ?? null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [bio, setBio] = useState(user?.bio ?? "");
   const [market, setMarket] = useState<string | null>(null);
   const [markets, setMarkets] = useState<Market[] | null>(null);
@@ -362,7 +364,9 @@ export function ProfileEdit() {
     >
       <div className="flex flex-col gap-5 lg:max-w-[560px]">
         <div className="flex flex-col items-center gap-2 lg:flex-row lg:gap-4">
-          <Avatar name={name || "You"} src={avatar} size="xl" className="!h-[88px] !w-[88px] text-title" />
+          <button type="button" onClick={() => avatar && setViewing(avatar)} aria-label="View profile picture" className="flex-none">
+            <Avatar name={name || "You"} src={avatar} size="xl" className="!h-[88px] !w-[88px] text-title" />
+          </button>
           <div className="flex flex-col items-center gap-1 lg:items-start">
             <Button variant="ghost" size="sm" icon={Camera} loading={uploading} onClick={() => fileRef.current?.click()} className="text-ink-brand">
               {avatar ? "Change photo" : "Add a photo"}
@@ -397,6 +401,7 @@ export function ProfileEdit() {
           <Skeleton className="h-[76px] w-full" />
         )}
       </div>
+      {viewing && (<ImageViewerModal isOpen onClose={() => setViewing(null)} images={[viewing]} alt="Profile picture" />)}
     </SettingsFrame>
   );
 }

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { cdnLoader } from "@/lib/cdnImage";
+import { marketImage } from "@/lib/marketImages";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Banner, Button, EmptyState, IconButton, Rating, SheetOrDialog, ShopCard, Skeleton, Tabs } from "@/components/pk";
@@ -45,10 +46,24 @@ const TABS: Tab[] = ["shops", "products", "posts"];
 const TONE: Record<string, string> = { success: "text-success", warning: "text-warning", muted: "text-ink-muted" };
 
 /** The market's photo, or the picture placeholder the design shows while it has none. */
-function MarketPhoto({ src, className, priority }: { src: string | null; className?: string; priority?: boolean }) {
+function MarketPhoto({ src, slug, className, priority }: { src: string | null; slug?: string; className?: string; priority?: boolean }) {
+  const image = marketImage(slug, src);
   return (
     <div className={`relative grid place-items-center overflow-hidden bg-fill-muted text-ink-disabled ${className ?? ""}`}>
-      {src ? <Image src={src} loader={cdnLoader(src)} alt="" fill sizes="(min-width: 1024px) 360px, 100vw" className="object-cover" priority={priority} /> : <Icons.photos className="h-7 w-7" aria-hidden />}
+      {image ? (
+        <Image
+          src={image}
+          loader={cdnLoader(image)}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 360px, 100vw"
+          className="object-cover"
+          priority={priority}
+          unoptimized={true}
+        />
+      ) : (
+        <Icons.photos className="h-7 w-7" aria-hidden />
+      )}
     </div>
   );
 }
@@ -155,7 +170,7 @@ export function MarketView({ slug }: { slug: string }) {
       <DesktopBar />
       {/* Phone: the market's photo with back and share floating on it. */}
       <div className="relative lg:hidden">
-        <MarketPhoto src={m?.image ?? null} className="h-[220px] w-full" priority />
+        <MarketPhoto src={m?.image ?? null} slug={m?.slug} className="h-[220px] w-full" priority />
         <div className="absolute inset-x-0 top-0 flex justify-between p-3">
           <IconButton icon={Icons.back} label="Back" onClick={back} className="bg-surface shadow-sm" />
           {m && <IconButton icon={Icons.share} label="Share market" onClick={share} className="bg-surface shadow-sm" />}
@@ -176,7 +191,7 @@ export function MarketView({ slug }: { slug: string }) {
         ) : (
           <>
             <section className="pk-anim-fade flex flex-col gap-3 px-4 pt-4 lg:flex-row lg:gap-0 lg:overflow-hidden lg:rounded-[var(--radius-lg)] lg:border lg:border-line lg:bg-surface lg:p-0">
-              <MarketPhoto src={m.image} className="hidden min-h-[272px] w-[360px] flex-none lg:grid" priority />
+              <MarketPhoto src={m.image} slug={m.slug} className="hidden min-h-[272px] w-[360px] flex-none lg:grid" priority />
               <div className="flex flex-col gap-1 lg:flex-1 lg:p-6">
                 <h1 className="m-0 text-title font-bold text-ink lg:text-headline">{m.name}</h1>
                 {meta}

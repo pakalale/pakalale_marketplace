@@ -24,6 +24,7 @@ import {
   detectNetwork,
 } from "@/components/pk";
 import { Icons } from "@/components/icons";
+import ImageViewerModal from "@/components/ImageViewerModal";
 import { SettingsFrame, SettingsScopeProvider, type SettingsScope } from "@/components/account/AccountSettings";
 import { ShopDesktopBar } from "@/components/shop/ShopHome";
 import { refreshOwnShop, useOwnShop } from "@/components/shop/useOwnShop";
@@ -317,6 +318,7 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
   const [description, setDescription] = useState(shop.description);
   const [logo, setLogo] = useState(shop.logo);
   const [cover, setCover] = useState(shop.cover);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [phone, setPhone] = useState(localPhone(shop.contactPhone));
   const [whatsapp, setWhatsapp] = useState(localPhone(shop.contactWhatsapp));
   const [email, setEmail] = useState(shop.contactEmail);
@@ -362,8 +364,10 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
           <div className="relative">
             <div className="relative h-36 overflow-hidden rounded-[var(--radius-md)] bg-fill-muted">
               {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a Cloudinary upload, shown as picked
-                <img src={cover} alt="Your cover" className="h-full w-full object-cover" />
+                <button type="button" className="h-full w-full" onClick={() => setViewing(cover)} aria-label="View cover image">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a Cloudinary upload, shown as picked */}
+                  <img src={cover} alt="Your cover" className="h-full w-full object-cover" />
+                </button>
               ) : (
                 <span className="flex h-full items-center justify-center text-ink-muted">
                   <Icons.photos className="h-8 w-8" aria-hidden />
@@ -375,8 +379,10 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
             </div>
             <div className="relative z-10 -mt-8 ml-4 flex items-end gap-3">
               {logo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a Cloudinary upload, shown as picked
-                <img src={logo} alt="Your logo" className="h-[72px] w-[72px] rounded-[var(--radius-md)] border-2 border-surface object-cover" />
+                <button type="button" onClick={() => setViewing(logo)} aria-label="View logo image">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a Cloudinary upload, shown as picked */}
+                  <img src={logo} alt="Your logo" className="h-[72px] w-[72px] rounded-[var(--radius-md)] border-2 border-surface object-cover" />
+                </button>
               ) : (
                 <span className="flex h-[72px] w-[72px] items-center justify-center rounded-[var(--radius-md)] border-2 border-surface bg-[#002583] text-title-sm font-bold text-white" aria-hidden>
                   {initials || <Icons.shop className="h-7 w-7" />}
@@ -422,6 +428,7 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
         <PhoneField label="WhatsApp" optional value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} error={errors.contactWhatsapp} />
         <TextField label="Shop email" optional type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.contactEmail} />
       </div>
+      {viewing && <ImageViewerModal isOpen onClose={() => setViewing(null)} images={[viewing]} alt="Shop image" />}
     </SettingsFrame>
   );
 }

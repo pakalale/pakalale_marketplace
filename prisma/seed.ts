@@ -105,11 +105,12 @@ async function main() {
 
   // Seed market locations under the CBD cluster.
   const cbdLocations = [
-    { slug: "city-market", name: "City Market", description: "Main City Market in CBD", latitude: -15.4200, longitude: 28.2800 },
-    { slug: "town-center", name: "Town Center", description: "Town Center area", latitude: -15.4180, longitude: 28.2820 },
-    { slug: "kamwala", name: "Kamwala", description: "Kamwala Market area", latitude: -15.4250, longitude: 28.2880 },
-    { slug: "comesa", name: "Comesa", description: "Comesa market location in the CBD cluster" },
-    { slug: "soweto-market", name: "Soweto Market", description: "Soweto Market area", latitude: -15.4300, longitude: 28.2900 },
+    { slug: "city-market", name: "City Market", description: "Main City Market in CBD", latitude: -15.4200, longitude: 28.2800, image: "/city market.jpeg" },
+    { slug: "town-center", name: "Town Center", description: "Town Center area", latitude: -15.4180, longitude: 28.2820, image: "/town center.jpeg" },
+    { slug: "kamwala", name: "Kamwala", description: "Kamwala Market area", latitude: -15.4250, longitude: 28.2880, image: "/kamwala.jpeg" },
+    { slug: "comesa", name: "Comesa", description: "Comesa market location in the CBD cluster", image: "/comesa.jpeg" },
+    { slug: "soweto-market", name: "Soweto Market", description: "Soweto Market area", latitude: -15.4300, longitude: 28.2900, image: "/soweto.webp" },
+    { slug: "lima-tower", name: "Lima Tower", description: "Lima Tower area", latitude: -15.4150, longitude: 28.2850, image: "/lima tower.jpeg" },
   ];
 
   for (const loc of cbdLocations) {
@@ -130,6 +131,7 @@ async function main() {
       contact: "+260 977 771113",
       ...(loc.latitude === undefined ? {} : { latitude: loc.latitude }),
       ...(loc.longitude === undefined ? {} : { longitude: loc.longitude }),
+      image: loc.image ?? "",
       shopCount: 0,
       userCount: 0,
       rating: 0,

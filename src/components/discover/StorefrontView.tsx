@@ -173,7 +173,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
 
   const header = shop && (
     <section className="pk-anim-fade overflow-hidden lg:rounded-[var(--radius-lg)] lg:border lg:border-line lg:bg-surface">
-      <div className="relative h-[72px] bg-brand-soft lg:h-[96px]">
+      <div className="relative h-[120px] bg-brand-soft lg:h-[160px]">
         {shop.cover && (
           <button type="button" onClick={() => setViewingCover(shop.cover)} className="absolute inset-0 z-10" aria-label="View cover image">
             <Image src={shop.cover} loader={cdnLoader(shop.cover)} alt="" fill sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover" priority />
@@ -181,7 +181,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
         )}
       </div>
       <div className="flex flex-col gap-3 px-4 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-6 lg:pb-5">
-        <div className="relative z-[1] -mt-8 flex-none lg:-mt-10">
+        <div className="relative z-[1] -mt-12 flex-none lg:-mt-16">
           <button type="button" onClick={() => shop.logo && setViewingCover(shop.logo)} aria-label="View shop logo">
             <Avatar name={shop.name} src={shop.logo} kind="shop" size="xl" className="ring-4 ring-[var(--surface)]" />
           </button>

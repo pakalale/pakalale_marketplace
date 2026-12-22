@@ -31,7 +31,7 @@ function customerSidebar(counts: { orders: number; messages: number; notificatio
         { key: "home", label: "Home", href: "/customer", icon: Icons.home },
         { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
         { key: "search", label: "Search", href: "/search", icon: Icons.search },
-        { key: "deals", label: "Deals", href: "/deals", icon: Icons.deals },
+        { key: "promotions", label: "Promotions", href: "/promotions", icon: Icons.deals },
         { key: "orders", label: "Orders", href: "/customer/orders", icon: Icons.ordersCustomer, count: counts.orders },
         { key: "messages", label: "Messages", href: "/customer/chat", icon: Icons.messages, count: counts.messages },
         { key: "notifications", label: "Notifications", href: "/customer/notifications", icon: Icons.notifications, count: counts.notifications },
@@ -73,7 +73,7 @@ const GUEST_SIDEBAR: SidebarGroup[] = [
       { key: "home", label: "Home", href: "/", icon: Icons.home },
       { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets },
       { key: "search", label: "Search", href: "/search", icon: Icons.search },
-      { key: "deals", label: "Deals", href: "/deals", icon: Icons.deals },
+      { key: "promotions", label: "Promotions", href: "/promotions", icon: Icons.deals },
     ],
   },
 ];

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Banner, Button, Chip, ChipRow, EmptyState, IconButton, MarketCard, SearchField, SheetOrDialog, Skeleton, showToast } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { plural } from "@/lib/format";
+import { marketImage } from "@/lib/marketImages";
 import { useAuthStore } from "@/store/authStore";
 import { InnerBars, PageHead, useSignedInCustomer } from "./shared";
 
@@ -99,7 +100,7 @@ export function MarketsView() {
         setLocating(false);
         showToast("Allow location to sort markets by distance");
       },
-      { maximumAge: 600_000, timeout: 10_000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 }
     );
   };
 
@@ -200,14 +201,14 @@ export function MarketsView() {
             <div className="pk-stagger grid grid-cols-1 gap-3 lg:hidden">
               {withShops.map((m, i) => (
                 <div key={m.slug} style={{ ["--i" as string]: i }}>
-                  <MarketCard market={{ ...m, photo: m.image, href: `/markets/${m.slug}` }} />
+                  <MarketCard market={{ ...m, photo: marketImage(m.slug, m.image), href: `/markets/${m.slug}` }} />
                 </div>
               ))}
             </div>
             <div className="pk-stagger hidden gap-4 lg:grid lg:grid-cols-3">
               {withShops.map((m, i) => (
                 <div key={m.slug} style={{ ["--i" as string]: i }}>
-                  <MarketCard variant="tile" market={{ ...m, photo: m.image, href: `/markets/${m.slug}` }} className="h-full" />
+                  <MarketCard variant="tile" market={{ ...m, photo: marketImage(m.slug, m.image), href: `/markets/${m.slug}` }} className="h-full" />
                 </div>
               ))}
             </div>
@@ -218,7 +219,7 @@ export function MarketsView() {
                 </h2>
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
                   {empty.map((m) => (
-                    <MarketCard key={m.slug} market={{ ...m, photo: m.image, href: `/markets/${m.slug}` }} action={sellHere} />
+                    <MarketCard key={m.slug} market={{ ...m, photo: marketImage(m.slug, m.image), href: `/markets/${m.slug}` }} action={sellHere} />
                   ))}
                 </div>
               </section>

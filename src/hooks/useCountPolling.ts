@@ -8,7 +8,7 @@ import { useOrderStore } from "@/store/orderStore";
 const POLL_INTERVAL = 30_000; // 30 seconds
 
 /** Polls for unread notifications, chats, and active orders. */
-export function useCountPolling(userId?: string, { newOrders = false }: { newOrders?: boolean } = {}) {
+export function useCountPolling(userId?: string, { newOrders = false, shopId }: { newOrders?: boolean; shopId?: string } = {}) {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
   const setActiveOrderCount = useOrderStore((s) => s.setActiveOrderCount);
@@ -18,16 +18,29 @@ export function useCountPolling(userId?: string, { newOrders = false }: { newOrd
     const fetchCounts = async () => {
       if (!userId) return;
       try {
-        const [notifRes, chatRes, ordersRes] = await Promise.all([
+        const [notifRes, chatRes, ordersCount] = await Promise.all([
           fetch(`/api/notifications?userId=${userId}`)
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
           fetch(`/api/chat?userId=${userId}`)
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
-          fetch(`/api/orders?countOnly=true${newOrders ? "&new=true" : ""}`, { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
+          // Shop owners count active orders from their shop's order list,
+          // which is the same data their Orders page already shows.
+          shopId
+            ? fetch(`/api/shop/orders`, { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((d) => {
+                  if (!d?.orders) return null;
+                  return (d.orders as { status?: string }[]).filter(
+                    (o) => o.status !== "completed" && o.status !== "cancelled"
+                  ).length;
+                })
+                .catch(() => null)
+            : fetch(`/api/orders?countOnly=true${newOrders ? "&new=true" : ""}`, { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((d) => (typeof d?.count === "number" ? d.count : null))
+                .catch(() => null),
         ]);
 
         if (notifRes?.unreadCount !== undefined) {
@@ -37,8 +50,8 @@ export function useCountPolling(userId?: string, { newOrders = false }: { newOrd
         if (chatRes?.totalUnread !== undefined) {
           setChatUnread(chatRes.totalUnread);
         }
-        if (ordersRes?.count !== undefined) {
-          setActiveOrderCount(ordersRes.count);
+        if (typeof ordersCount === "number") {
+          setActiveOrderCount(ordersCount);
         }
       } catch {
         // Silently fail — will retry on next interval
@@ -70,5 +83,5 @@ export function useCountPolling(userId?: string, { newOrders = false }: { newOrd
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("order-status-changed", handleOrderStatusChanged);
     };
-  }, [userId, newOrders, setUnreadCount, setChatUnread, setActiveOrderCount]);
+  }, [userId, newOrders, shopId, setUnreadCount, setChatUnread, setActiveOrderCount]);
 }

@@ -227,7 +227,7 @@ export function StatTiles({ data, className }: { data: ShopHomeData; className?:
   const s = data.stats;
   return (
     <div className={cn("pk-stat-tiles", className)}>
-      <StatTile icon={Icons.views} value={s.views ? formatNumber(s.views) : null} label="Shop views · 7 days" href="/shop/visitors" nudge="Share your link" />
+      <StatTile icon={Icons.views} value={s.views ? formatNumber(s.views) : null} label="Viewers today" href="/shop/visitors" nudge="Share your link" />
       <StatTile icon={Icons.time} value={s.pendingOrders ? formatNumber(s.pendingOrders) : null} label={s.pendingOrders === 1 ? "Order waiting" : "Orders waiting"} href="/shop/orders" nudge="None waiting" />
       <StatTile icon={Icons.promo} value={s.averageOrder !== null ? formatMoney(s.averageOrder) : null} label="Average sale" href="/shop/analytics" nudge="No sales yet" />
       <StatTile icon={Icons.products} value={s.products ? formatNumber(s.products) : null} label={s.products === 1 ? "Product listed" : "Products listed"} href="/shop/products" nudge="Add a product" />

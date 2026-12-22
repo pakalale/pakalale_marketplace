@@ -476,14 +476,21 @@ function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof 
   const center: Pin = pin ?? (market?.lat != null && market?.lng != null ? { lat: market.lat, lng: market.lng } : FALLBACK_CENTER);
   const onMove = useCallback((p: Pin) => setPin(p), []);
 
-  const locate = () => {
-    if (!navigator.geolocation) return toast.error("This phone can't share its location");
+  const locate = (silent = false) => {
+    if (!navigator.geolocation) { if (!silent) toast.error("This phone can't share its location"); return; }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => setFlyTo({ at: { lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) }, key: Date.now() }),
-      () => toast.error("Location is off. Move the map by hand instead."),
-      { enableHighAccuracy: true, timeout: 10_000 }
+      () => { if (!silent) toast.error("Location is off. Move the map by hand instead."); },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 }
     );
   };
+
+  // Auto-collect the shop's location on first open so the pin isn't set by hand.
+  useEffect(() => {
+    if (pin) return;
+    locate(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = async () => {
     setBusy(true);
@@ -528,7 +535,7 @@ function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof 
           </span>
           <div className="relative h-[220px] overflow-hidden rounded-[var(--radius-md)] border border-line">
             <PinPicker key={marketId || "none"} center={center} flyTo={flyTo} onMove={onMove} label={pin ? [stall.trim(), market?.name].filter(Boolean).join(", ") || undefined : undefined} />
-            <IconButton icon={Icons.myLocation} label="Use my location" variant="float" className="absolute right-3 top-3 z-[600]" onClick={locate} />
+            <IconButton icon={Icons.myLocation} label="Use my location" variant="float" className="absolute right-3 top-3 z-[600]" onClick={() => locate(false)} />
           </div>
           {errors.pin ? (
             <p className="pk-help pk-help-error m-0" role="alert">{errors.pin}</p>

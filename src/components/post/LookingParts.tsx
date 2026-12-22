@@ -334,13 +334,15 @@ function ReplySheet({
   useEffect(() => {
     if (!open) return;
     let active = true;
+    // Load the shop's inventory right away when the sheet opens; debounce only while typing.
+    const delay = query.trim() ? 250 : 0;
     const t = setTimeout(() => {
       const q = query.trim() ? `&search=${encodeURIComponent(query.trim())}` : "";
-      fetch(`/api/products?shopId=${shopId}&limit=30${q}`)
+      fetch(`/api/products?shopId=${shopId}&limit=50${q}`)
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("products"))))
         .then((d: { products?: ShopProduct[] }) => active && setProducts(d.products ?? []))
         .catch(() => active && setProducts(null));
-    }, 250);
+    }, delay);
     return () => {
       active = false;
       clearTimeout(t);

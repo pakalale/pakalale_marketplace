@@ -103,12 +103,13 @@ function GuestSidebarCard() {
 export function AppFrame({ role, children }: { role: FrameRole; children: ReactNode }) {
   const mounted = useHydrated();
   const user = useAuthStore((s) => s.user);
+  const shop = useOwnShop(role === "shop_owner" ? user?.id : undefined);
+  const shopId = shop?.id;
   const cart = useCartStore((s) => cartItemCount(s.items));
   const messages = useChatStore((s) => s.totalUnread);
   const orders = useOrderStore((s) => s.activeOrderCount);
   const notifications = useNotificationStore((s) => s.unreadCount);
-  useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: false });
-  const shop = useOwnShop(role === "shop_owner" ? user?.id : undefined);
+  useCountPolling(role === "guest" ? undefined : user?.id, { newOrders: false, shopId });
   // Buyers' sidebar lists the busiest categories under the main items.
   const categories = useCategories(role !== "shop_owner");
   const categoryGroup: SidebarGroup[] = categories?.length

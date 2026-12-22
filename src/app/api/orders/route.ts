@@ -270,6 +270,15 @@ export async function GET(request: NextRequest) {
       ownsShop = shop.ownerId === session.id;
       where.shopId = shop.id;
     }
+    // If the session is a shop owner without a shopId param, resolve their shop
+    // so the orders-badge counts their shop's active orders, not their own.
+    if (session.role === "shop_owner" && !shopParam && !customerParam && !ownsShop) {
+      const shop = await prisma.shop.findFirst({ where: { ownerId: session.id }, select: { id: true, ownerId: true } });
+      if (shop) {
+        ownsShop = true;
+        where.shopId = shop.id;
+      }
+    }
     if (session.role !== "admin" && !ownsShop && !singleId) {
       if (shopParam && customerParam !== session.id) return forbidden();
       if (customerParam && customerParam !== session.id) return forbidden();

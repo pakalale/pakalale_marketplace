@@ -158,6 +158,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const [posts, setPosts] = useState<PostState[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [needsLocation, setNeedsLocation] = useState(false);
@@ -234,14 +235,15 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     setPosts([]);
     setHasMore(true);
     void load(1, true);
-  }, [load, refreshKey]);
+  }, [load, localRefreshKey]);
 
   useEffect(() => {
     const handleFeedUpdate = (event: CustomEvent) => {
-      setRefreshKey((k) => k + 1);
+      setLocalRefreshKey((k) => k + 1);
     };
-    window.addEventListener("feed-updated", handleFeedUpdate);
-    return () => window.removeEventListener("feed-updated", handleFeedUpdate);
+    // Use any cast to bypass WindowEventMap type restriction
+    ;(window as any).addEventListener("feed-updated", handleFeedUpdate);
+    return () => {(window as any).removeEventListener("feed-updated", handleFeedUpdate);}
   }, []);
 
   // Load the next page as the end of the list comes into view.

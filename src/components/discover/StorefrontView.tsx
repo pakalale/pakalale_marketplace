@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useKept } from "@/lib/pageMemory";
 import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, IconButton, Rating, Skeleton, Tabs, TopBar, VerifiedTick, useIsWide } from "@/components/pk";
 import { Icons } from "@/components/icons";
@@ -105,7 +105,6 @@ function focusBox(box: HTMLInputElement | null) {
 }
 
 export function StorefrontView({ shopId }: { shopId: string }) {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const signedIn = useSignedInCustomer();
@@ -128,26 +127,28 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const q = (params.get("q") ?? "").trim();
   const searchBox = useRef<HTMLInputElement>(null);
   const [wantsSearch, setWantsSearch] = useState(false);
+  // Tabs, categories and searches only change the address. The router would ask
+  // the server for the page again first, and leave the tap waiting for it.
   const setParam = (key: string, value: string | null) => {
-    const q = new URLSearchParams(params.toString());
+    const q = new URLSearchParams(window.location.search);
     if (value) q.set(key, value);
     else q.delete(key);
     const s = q.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    window.history.replaceState(null, "", s ? `${pathname}?${s}` : pathname);
   };
 
   // A search looks through everything the shop sells, so it drops the category.
   // The first one is a step Back can undo; changing the words is not another step.
   const search = (words: string) => {
     if (words === q) return;
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(window.location.search);
     next.delete("category");
     next.delete("tab");
     next.delete("sort");
     if (words) next.set("q", words);
     else next.delete("q");
     const s = next.toString();
-    router[words && !q ? "push" : "replace"](s ? `${pathname}?${s}` : pathname, { scroll: false });
+    window.history[words && !q ? "pushState" : "replaceState"](null, "", s ? `${pathname}?${s}` : pathname);
   };
   const openSearch = () => {
     if (tab === "products") return focusBox(searchBox.current);

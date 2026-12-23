@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeNextPath } from "@/lib/authRedirect";
 import { appUrl } from "@/lib/email";
-import { GOOGLE_STATE_COOKIE, GOOGLE_STATE_MAX_AGE, googleAuthUrl, googleConfig, newGoogleState } from "@/lib/google";
+import { GOOGLE_STATE_COOKIE, GOOGLE_STATE_MAX_AGE, googleAuthUrl, googleConfig, isPreloadCopy, newGoogleState } from "@/lib/google";
 import { cookieOptions } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
+  if (isPreloadCopy(request)) return new NextResponse(null, { status: 204 });
   const popup = request.nextUrl.searchParams.get("mode") === "popup";
   const config = googleConfig();
   if (!config) {

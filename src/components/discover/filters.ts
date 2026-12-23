@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 export type SortKey = "best" | "newest" | "price_asc" | "price_desc" | "ending";
@@ -61,16 +61,16 @@ export function activeCount(f: Filters) {
 /** Filters kept in the address, so a filtered page can be shared and Back works. */
 export function useUrlFilters() {
   const params = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const key = params.toString();
   const filters = useMemo(() => parseFilters(new URLSearchParams(key)), [key]);
   const setFilters = useCallback(
     (next: Filters) => {
-      const query = writeFilters(new URLSearchParams(key), next).toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      const query = writeFilters(new URLSearchParams(window.location.search), next).toString();
+      // Not the router: it would ask the server for the page again before anything changes.
+      window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
     },
-    [key, pathname, router]
+    [pathname]
   );
   return { filters, setFilters };
 }

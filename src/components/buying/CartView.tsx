@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DiscoverProductGrid } from "@/components/discover/ProductBrowser";
 import { DesktopBar } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
@@ -154,18 +155,18 @@ function SummaryRows({ itemCount, total, pickups }: { itemCount: number; total: 
 function RecentlyViewed() {
   const ids = useRecentlyViewed((s) => s.ids);
   const key = ids.slice(0, 8).join(",");
-  const [result, setResult] = useState<{ key: string; products: DiscoverProduct[] } | null>(null);
+  const [result, setResult] = useKept<{ key: string; products: DiscoverProduct[] } | null>(`recent:${key}`, null);
   useEffect(() => {
     if (!key) return;
     let active = true;
     fetch(`/api/discover/products?ids=${key}&limit=8`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data: { products: DiscoverProduct[] }) => active && setResult({ key, products: data.products }))
-      .catch(() => active && setResult({ key, products: [] }));
+      .catch(() => active && setResult((old) => old ?? { key, products: [] }));
     return () => {
       active = false;
     };
-  }, [key]);
+  }, [key, setResult]);
   if (!key) return null;
   const products = result?.key === key ? result.products : null;
   if (products && products.length === 0) return null;

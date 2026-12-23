@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app/AppFrame";
 import { Icons } from "@/components/icons";
@@ -60,10 +60,9 @@ function GuestBars() {
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, user, login } = useAuthStore();
+  const { isAuthenticated, user, login, hasCheckedSession: sessionChecked, markSessionChecked } = useAuthStore();
   // Persisted stores only exist in the browser, so the frame waits for hydration.
   const mounted = useHydrated();
-  const [sessionChecked, setSessionChecked] = useState(false);
   const destination = accountPageFor(user?.role, pathname);
 
   useEffect(() => {
@@ -77,12 +76,12 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       })
       .catch(() => {})
       .finally(() => {
-        if (active) setSessionChecked(true);
+        if (active) markSessionChecked();
       });
     return () => {
       active = false;
     };
-  }, [login, mounted]);
+  }, [login, markSessionChecked, mounted]);
 
   useEffect(() => {
     if (!mounted || !sessionChecked || !isAuthenticated || !user || pathname === destination) return;

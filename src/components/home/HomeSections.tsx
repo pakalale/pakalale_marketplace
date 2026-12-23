@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { joinPageMemory, useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import { categoryIcon } from "@/components/discover/shared";
 import { designOf, itemSummary, paymentPlan, stepOf, stepsOf } from "@/components/orders/buyerShared";
@@ -20,6 +21,7 @@ import { savedItemFrom, useWishlistStore } from "@/store/wishlistStore";
 // One request per address for the whole page: several sections read the same
 // lists (markets show on the phone strip and the desktop rail).
 const requests = new Map<string, Promise<unknown>>();
+joinPageMemory({ forget: () => requests.clear(), refresh: () => requests.clear() });
 
 function load<T>(url: string): Promise<T | null> {
   let request = requests.get(url);
@@ -34,16 +36,17 @@ function load<T>(url: string): Promise<T | null> {
 
 /** undefined while loading, null when it failed. */
 function useHomeData<T>(url: string | null): T | null | undefined {
-  const [state, setState] = useState<{ url: string | null; data: T | null | undefined }>({ url, data: undefined });
+  const [data, setData] = useKept<T | null | undefined>(`home:${url ?? ""}`, undefined);
   useEffect(() => {
     if (!url) return;
     let active = true;
-    void load<T>(url).then((data) => active && setState({ url, data }));
+    // A refresh that fails leaves what is already showing.
+    void load<T>(url).then((fresh) => active && setData((old) => fresh ?? old ?? null));
     return () => {
       active = false;
     };
-  }, [url]);
-  return state.url === url ? state.data : undefined;
+  }, [url, setData]);
+  return url ? data : undefined;
 }
 
 export interface HomeMarket {
@@ -464,33 +467,4 @@ export function FeedEnd({ text, action }: { text: string; action: ReactNode }) {
       <div className="mt-2">{action}</div>
     </div>
   );
-}
-
-/**
- * On phones the top bar slides away while reading down the feed and comes back
- * on the way up; the feed tabs follow it (CSS reads data-bar-hidden).
- */
-export function useBarHidesOnScroll() {
-  useEffect(() => {
-    const root = document.documentElement;
-    let last = window.scrollY;
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const y = window.scrollY;
-        // A few pixels of give, so a shaky thumb doesn't flicker the bar.
-        if (Math.abs(y - last) < 8) return;
-        if (y > last && y > 120) root.dataset.barHidden = "";
-        else delete root.dataset.barHidden;
-        last = y;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(frame);
-      delete root.dataset.barHidden;
-    };
-  }, []);
 }

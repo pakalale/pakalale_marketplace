@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DesktopBar, useMessageShop } from "@/components/discover/shared";
 import { DiscoverProductGrid } from "@/components/discover/ProductBrowser";
 import { Icons } from "@/components/icons";
@@ -512,7 +513,7 @@ function PageSkeleton() {
 export function OrderView({ orderId }: { orderId: string }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [order, setOrder] = useState<BuyerOrder | null | undefined>(undefined);
+  const [order, setOrder] = useKept<BuyerOrder | null | undefined>(`order:${orderId}`, undefined);
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -534,11 +535,11 @@ export function OrderView({ orderId }: { orderId: string }) {
         const data: { order: BuyerOrder } = await r.json();
         if (active) setOrder(data.order);
       })
-      .catch(() => active && setOrder(null));
+      .catch(() => active && setOrder((old) => old ?? null));
     return () => {
       active = false;
     };
-  }, [orderId, attempt]);
+  }, [orderId, attempt, setOrder]);
 
   const reload = () => setAttempt((n) => n + 1);
   const title = `Order ${shortOrderId(orderId)}`;

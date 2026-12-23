@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DesktopBar } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
 import { Banner, Button, IconButton, OrderStatusPill, OrderTimeline, Skeleton, toDesignStatus } from "@/components/pk";
@@ -38,7 +39,7 @@ function collectDayText(date: string) {
 export function PlacedView() {
   const router = useRouter();
   const ids = (useSearchParams().get("orders") ?? "").split(",").filter(Boolean).slice(0, 20).join(",");
-  const [result, setResult] = useState<{ ids: string; orders: PlacedOrder[] | null } | null>(null);
+  const [result, setResult] = useKept<{ ids: string; orders: PlacedOrder[] | null } | null>(`placed:${ids}`, null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -47,11 +48,11 @@ export function PlacedView() {
     fetch(`/api/orders?ids=${ids}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data: { orders: PlacedOrder[] }) => active && setResult({ ids, orders: data.orders.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) }))
-      .catch(() => active && setResult({ ids, orders: null }));
+      .catch(() => active && setResult((old) => (old?.orders ? old : { ids, orders: null })));
     return () => {
       active = false;
     };
-  }, [ids, attempt]);
+  }, [ids, attempt, setResult]);
 
   const orders = result?.ids === ids ? result.orders : undefined;
   const count = orders?.length ?? 0;

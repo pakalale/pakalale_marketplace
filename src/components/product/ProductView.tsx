@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
+import { appScroller } from "@/lib/appScroll";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -213,7 +215,7 @@ function PhoneBar({ title, showTitle, actions }: { title: string; showTitle: boo
  * shop. Phones pin Message and Add to cart at the bottom.
  */
 export function ProductView({ productKey }: { productKey: string }) {
-  const [data, setData] = useState<{ key: string; detail: ProductDetail } | null>(null);
+  const [data, setData] = useKept<{ key: string; detail: ProductDetail } | null>(`product:${productKey}`, null);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -226,7 +228,7 @@ export function ProductView({ productKey }: { productKey: string }) {
     return () => {
       active = false;
     };
-  }, [productKey, attempt]);
+  }, [productKey, attempt, setData]);
 
   const detail = data?.key === productKey ? data.detail : null;
 
@@ -303,7 +305,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   useEffect(() => {
     const node = heading.current;
     if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => setHeadingGone(!entry.isIntersecting && entry.boundingClientRect.top < 0), { rootMargin: "-56px 0px 0px 0px" });
+    const observer = new IntersectionObserver(([entry]) => setHeadingGone(!entry.isIntersecting && entry.boundingClientRect.top < 56), { root: appScroller(), rootMargin: "-56px 0px 0px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);

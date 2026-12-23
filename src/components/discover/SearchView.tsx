@@ -4,6 +4,7 @@ import Link from "next/link";
 import { History, TrendingUp, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DesktopActions } from "@/components/app/TopActions";
 import { LookingForSheet } from "@/components/home/LookingForComposer";
 import { Icons } from "@/components/icons";
@@ -119,9 +120,9 @@ function SearchInput({ value, onSubmit, autoFocus, className }: { value: string;
 }
 
 function StartView({ signedIn, onPick }: { signedIn: boolean; onPick: (q: string) => void }) {
-  const [recent, setRecent] = useState<string[] | null>(null);
-  const [popular, setPopular] = useState<string[] | null>(null);
-  const [categories, setCategories] = useState<{ name: string; slug: string; productCount: number }[] | null>(null);
+  const [recent, setRecent] = useKept<string[] | null>("search:recent", null);
+  const [popular, setPopular] = useKept<string[] | null>("search:popular", null);
+  const [categories, setCategories] = useKept<{ name: string; slug: string; productCount: number }[] | null>("search:categories", null);
 
   useEffect(() => {
     let active = true;
@@ -136,19 +137,19 @@ function StartView({ signedIn, onPick }: { signedIn: boolean; onPick: (q: string
               .slice(0, 5);
           })
       : Promise.resolve(localRecent().slice(0, 5));
-    recentReq.then((list) => active && setRecent(list)).catch(() => active && setRecent([]));
+    recentReq.then((list) => active && setRecent(list)).catch(() => active && setRecent((old) => old ?? []));
     fetch("/api/search/trending?limit=6")
       .then((r) => (r.ok ? r.json() : { trending: [] }))
       .then((d) => active && setPopular(((d.trending ?? []) as { query: string }[]).map((t) => t.query)))
-      .catch(() => active && setPopular([]));
+      .catch(() => active && setPopular((old) => old ?? []));
     fetch("/api/discover/categories")
       .then((r) => (r.ok ? r.json() : { categories: [] }))
       .then((d) => active && setCategories(d.categories ?? []))
-      .catch(() => active && setCategories([]));
+      .catch(() => active && setCategories((old) => old ?? []));
     return () => {
       active = false;
     };
-  }, [signedIn]);
+  }, [signedIn, setRecent, setPopular, setCategories]);
 
   const remove = async (q: string) => {
     setRecent((list) => list?.filter((x) => x !== q) ?? null);
@@ -253,8 +254,8 @@ export function SearchView() {
   const signedIn = useSignedInCustomer();
   const askToSignIn = useSignInPrompt((s) => s.open);
 
-  const [result, setResult] = useState<BrowseResult | null>(null);
-  const [hits, setHits] = useState<{ q: string; shops: ShopHit[]; markets: MarketHit[] } | null>(null);
+  const [result, setResult] = useKept<BrowseResult | null>(`search:result:${q}`, null, { carry: true });
+  const [hits, setHits] = useKept<{ q: string; shops: ShopHit[]; markets: MarketHit[] } | null>(`search:hits:${q}`, null);
   const follow = useFollowShops();
   const [lookingFor, setLookingFor] = useState(false);
   const recorded = useRef<string | null>(null);
@@ -275,13 +276,13 @@ export function SearchView() {
     if (!q) return;
     let active = true;
     fetch(`/api/discover/search?q=${encodeURIComponent(q)}`)
-      .then((r) => (r.ok ? r.json() : { shops: [], markets: [] }))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => active && setHits({ q, shops: d.shops ?? [], markets: d.markets ?? [] }))
-      .catch(() => active && setHits({ q, shops: [], markets: [] }));
+      .catch(() => active && setHits((old) => old ?? { q, shops: [], markets: [] }));
     return () => {
       active = false;
     };
-  }, [q]);
+  }, [q, setHits]);
 
   const onResult = useCallback(
     (r: BrowseResult) => {
@@ -296,7 +297,7 @@ export function SearchView() {
         }).catch(() => {});
       }
     },
-    [q, signedIn]
+    [q, signedIn, setResult]
   );
 
   const setTab = (next: Tab) => {

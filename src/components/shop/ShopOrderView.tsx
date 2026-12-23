@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -46,8 +47,8 @@ export function ShopOrderView({ orderId }: { orderId: string }) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [order, setOrder] = useState<ShopOrder | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "missing">("loading");
+  const [order, setOrder] = useKept<ShopOrder | null>(`shop-order:${orderId}`, null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "missing">(order ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [declining, setDeclining] = useState(false);
   const [, setTick] = useState(0);
@@ -77,7 +78,7 @@ export function ShopOrderView({ orderId }: { orderId: string }) {
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("order-status-changed", onShow);
     };
-  }, [orderId, attempt]);
+  }, [orderId, attempt, setOrder]);
 
   // The reply countdown moves while the page is open.
   const waiting = order?.status === "order_placed";

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -277,9 +278,9 @@ export function PostView({ postId }: { postId: string }) {
   const signedIn = Boolean(isAuthenticated && user);
   const askToSignIn = useSignInPrompt((s) => s.open);
 
-  const [post, setPost] = useState<PostState | null>(null);
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "gone" | "error">("loading");
+  const [post, setPost] = useKept<PostState | null>(`post:${postId}`, null);
+  const [detail, setDetail] = useKept<Detail | null>(`post-detail:${postId}`, null);
+  const [state, setState] = useState<"loading" | "ready" | "gone" | "error">(post && detail ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [replyingTo, setReplyingTo] = useState<Target | null>(null);
   const [deleting, setDeleting] = useState<Comment | null>(null);
@@ -309,11 +310,11 @@ export function PostView({ postId }: { postId: string }) {
         setDetail(full.post);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [postId, attempt, user?.id]);
+  }, [postId, attempt, user?.id, setPost, setDetail]);
 
   // From a notification: bring that comment into view and light it briefly.
   useEffect(() => {

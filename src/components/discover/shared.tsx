@@ -3,6 +3,7 @@
 import { BookOpen, Car, Dumbbell, Shapes, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ElementType, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
 import { Banner, Button, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
@@ -124,7 +125,8 @@ export function directionsUrl(lat: number, lng: number) {
 export function useFollowShops() {
   const signedIn = useSignedInCustomer();
   const askToSignIn = useSignInPrompt((s) => s.open);
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  // Remembered across pages, so a list opened again agrees with what was just tapped.
+  const [overrides, setOverrides] = useKept<Record<string, boolean>>("follows", {});
   const isFollowing = useCallback((shop: { id: string; following?: boolean }) => overrides[shop.id] ?? Boolean(shop.following), [overrides]);
   const toggle = async (shop: { id: string; name: string; following?: boolean }) => {
     if (!signedIn) {
@@ -187,7 +189,7 @@ interface LiveBanner {
  * top of the home feed. Nothing shows when no banner is live.
  */
 export function AdminBanner({ category, className }: { category?: string; className?: string }) {
-  const [banner, setBanner] = useState<LiveBanner | null>(null);
+  const [banner, setBanner] = useKept<LiveBanner | null>(`banner:${category ?? ""}`, null);
   useEffect(() => {
     let active = true;
     fetch(`/api/discover/banner${category ? `?category=${encodeURIComponent(category)}` : ""}`)
@@ -197,7 +199,7 @@ export function AdminBanner({ category, className }: { category?: string; classN
     return () => {
       active = false;
     };
-  }, [category]);
+  }, [category, setBanner]);
   if (!banner) return null;
   return (
     <Banner tone="brand" icon={Icons.featured} title={banner.title} className={className}>

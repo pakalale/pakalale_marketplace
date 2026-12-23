@@ -3,6 +3,8 @@
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { appScroller, pageScrollTop } from "@/lib/appScroll";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import {
   Banner,
@@ -216,14 +218,22 @@ function FilterPanel({ filters, setFilters, markets }: { filters: Filters; setFi
   );
 }
 
+/** The most the products API gives in one answer. */
+const MAX_LIMIT = 48;
+
+/** What one list is showing: every page loaded so far. */
+interface Loaded {
+  products: DiscoverProduct[];
+  result: BrowseResult | null;
+  page: number;
+  totalPages: number;
+}
+const NOTHING_YET: Loaded = { products: [], result: null, page: 1, totalPages: 0 };
+
 export function ProductBrowser({ base, sorts, summary, head, chips, filterChips = true, columns = 4, empty, bareWhenEmpty = false, onResult }: ProductBrowserProps) {
   const { filters, setFilters } = useUrlFilters();
 
-  const [products, setProducts] = useState<DiscoverProduct[]>([]);
-  const [result, setResult] = useState<BrowseResult | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<Filters>(filters);
@@ -248,40 +258,60 @@ export function ProductBrowser({ base, sorts, summary, head, chips, filterChips 
     [base.q, base.category, base.deals, base.endingSoon, base.shop, base.market]
   );
 
+  // Kept between visits, one per search and filters. New filters leave the old
+  // products up until the new ones arrive.
+  const [list, setList, known] = useKept<Loaded>(`products:${query(filters, 1)}`, NOTHING_YET, { carry: true });
+  const { products, result, page, totalPages } = list;
+  const loading = busy || (!known && !error);
+
+  // "quiet" checks what is already on screen without showing that it is loading.
   const load = useCallback(
-    async (pageNo: number) => {
+    async (pageNo: number, quietPages = 0) => {
       const id = ++requestId.current;
-      setLoading(true);
+      if (!quietPages) setBusy(true);
       setError(false);
       try {
-        const res = await fetch(query(filters, pageNo));
+        const limit = Math.min(MAX_LIMIT, Math.max(1, quietPages) * PAGE);
+        const res = await fetch(query(filters, pageNo, limit));
         if (!res.ok) throw new Error("products");
         const data = (await res.json()) as BrowseResult & { products: DiscoverProduct[]; totalPages: number };
         if (id !== requestId.current) return;
-        setProducts((list) => (pageNo === 1 ? data.products : [...list, ...data.products.filter((p) => !list.some((x) => x.id === p.id))]));
-        setPage(pageNo);
-        setTotalPages(data.totalPages);
-        setResult(data);
+        // Someone who has scrolled down keeps their place and gets today's prices and stock.
+        const keepPlace = quietPages > 0 && pageScrollTop() >= 200;
+        setList((l) => {
+          if (keepPlace && l.products.length > 0) {
+            const now = new Map(data.products.map((p) => [p.id, p]));
+            return { ...l, products: l.products.map((p) => now.get(p.id) ?? p), result: data };
+          }
+          const pages = { result: data, totalPages: Math.ceil(data.total / PAGE) };
+          if (pageNo === 1) return { ...pages, products: data.products, page: Math.ceil(limit / PAGE) };
+          return { ...pages, products: [...l.products, ...data.products.filter((p) => !l.products.some((x) => x.id === p.id))], page: pageNo };
+        });
         onResult?.(data);
       } catch {
-        if (id === requestId.current) setError(true);
+        // A quiet check that fails leaves the list as it was.
+        if (id === requestId.current && !quietPages) setError(true);
       } finally {
-        if (id === requestId.current) setLoading(false);
+        if (id === requestId.current) setBusy(false);
       }
     },
-    [filters, onResult, query]
+    [filters, onResult, query, setList]
   );
 
+  const atStart = useRef({ known, page });
   useEffect(() => {
-    // New filters or a new search: start again from the first page.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the fetch that follows
-    void load(1);
+    atStart.current = { known, page };
+  });
+  useEffect(() => {
+    // Seen before: it is on screen already and only gets checked. New filters or
+    // a new search start from the first page.
+    void load(1, atStart.current.known ? atStart.current.page : 0);
   }, [load]);
 
   useEffect(() => {
     const node = sentinel.current;
     if (!node || loading || error || page >= totalPages) return;
-    const observer = new IntersectionObserver((entries) => entries[0]?.isIntersecting && void load(page + 1), { rootMargin: "800px 0px" });
+    const observer = new IntersectionObserver((entries) => entries[0]?.isIntersecting && void load(page + 1), { root: appScroller(), rootMargin: "800px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
   }, [error, load, loading, page, totalPages]);

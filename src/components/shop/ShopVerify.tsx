@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Camera, Check, Clock3, FileText, Lock, Upload } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
+import { scrollPageTo } from "@/lib/appScroll";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, IconButton, RailSection, ShellColumns, Skeleton, VerifiedTick, showToast } from "@/components/pk";
 import { formatDateTime } from "@/lib/format";
@@ -138,7 +140,7 @@ function UploadForm({ view, onView, info }: { view: View; onView: (v: View) => v
     setSending(false);
     if (r?.ok && d) {
       onView(d);
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
       showToast("Sent. We'll let you know when we've checked.");
     } else setError(d?.error ?? "Couldn't send. Check your connection and try again.");
   };
@@ -291,8 +293,8 @@ export function ShopVerify() {
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
   const setup = useSetup();
-  const [view, setView] = useState<View | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [view, setView] = useKept<View | null>("shop-verify", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(view ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [redoing, setRedoing] = useState(false);
 
@@ -310,11 +312,11 @@ export function ShopVerify() {
         setView(d);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setView]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const { reload: reloadSetup } = setup;
   const onView = useCallback(
@@ -325,7 +327,7 @@ export function ShopVerify() {
         reloadSetup();
       }
     },
-    [reloadSetup],
+    [reloadSetup, setView],
   );
 
   const uploading = view && (view.state === "not_started" || view.state === "editing" || view.state === "info_requested" || (view.state === "rejected" && redoing));

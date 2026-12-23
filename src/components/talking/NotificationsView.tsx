@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ElementType } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DesktopBar } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
 import { Banner, Button, Chip, ChipRow, EmptyState, ListRowSkeleton, TopBar } from "@/components/pk";
@@ -117,8 +118,8 @@ function Row({ n, onOpen }: { n: Item; onOpen: (n: Item) => void }) {
 /** Notifications (Phase 4b): orders, replies and saved-item news, newest first. Shops use it too (9d). */
 export function NotificationsView({ scope = "buyer" }: { scope?: keyof typeof SCOPES }) {
   const words = SCOPES[scope];
-  const [items, setItems] = useState<Item[] | null | undefined>(undefined);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [items, setItems] = useKept<Item[] | null | undefined>(`notifications:${scope}`, undefined);
+  const [filter, setFilter] = useKept<Filter>(`notifications:${scope}:filter`, "all");
   const [attempt, setAttempt] = useState(0);
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
 
@@ -136,7 +137,7 @@ export function NotificationsView({ scope = "buyer" }: { scope?: keyof typeof SC
     return () => {
       active = false;
     };
-  }, [attempt, setUnreadCount]);
+  }, [attempt, setItems, setUnreadCount]);
 
   // New ones arrive while the page is open.
   useEffect(() => {

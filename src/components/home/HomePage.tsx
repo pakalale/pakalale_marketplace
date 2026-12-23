@@ -21,7 +21,6 @@ import {
   OrderCard,
   SaveForLater,
   WelcomeCard,
-  useBarHidesOnScroll,
   useCustomerHome,
 } from "./HomeSections";
 
@@ -38,7 +37,6 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
   const unread = useNotificationStore((s) => s.unreadCount);
   const home = useCustomerHome(signedIn);
   const [refreshKey, setRefreshKey] = useState(0);
-  useBarHidesOnScroll();
 
   const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
   const order = home?.order ?? null;
@@ -78,7 +76,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
 
   return (
     <>
-      <TopBar actions={phoneActions} className="pk-topbar-hides" />
+      <TopBar actions={phoneActions} />
       <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" />} actions={<DesktopActions signedIn={signedIn} />} />
       <ShellColumns className="lg:pt-6" rail={rail}>
         <div className="flex flex-col gap-1.5 pt-1.5 lg:gap-5 lg:pt-0">

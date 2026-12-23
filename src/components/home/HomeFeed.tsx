@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { appScroller, pageScrollTop, scrollPageTo } from "@/lib/appScroll";
+import { updateKept, useKept } from "@/lib/pageMemory";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import {
@@ -68,6 +70,18 @@ export interface PostState extends ApiPost {
 }
 
 const PAGE_SIZE = 10;
+/** The most the feed API gives in one answer. */
+const MAX_LIMIT = 60;
+
+/** What one feed is showing: every page loaded so far. */
+interface Feed {
+  posts: PostState[];
+  page: number;
+  hasMore: boolean;
+  needsLocation: boolean;
+}
+const BAR_HEIGHT = 56;
+const EMPTY_FEED: Feed = { posts: [], page: 1, hasMore: true, needsLocation: false };
 
 const FILTERS: { value: FeedFilter; label: string; signedIn?: boolean }[] = [
   { value: "for_you", label: "For you" },
@@ -150,17 +164,19 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const userId = useAuthStore((s) => s.user?.id);
   const askToSignIn = useSignInPrompt((s) => s.open);
 
-  const [filter, setFilter] = useState<FeedFilter>("for_you");
+  const [filter, setFilter] = useKept<FeedFilter>(scope ? "feed-filter:scoped" : "feed-filter", "for_you");
   // Plain values, so a new scope object each render doesn't reload the feed.
   const scoped = Boolean(scope);
   const scopeLocation = scope?.locationId;
   const scopeAuthor = scope?.authorId;
-  const [posts, setPosts] = useState<PostState[]>([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);
+  // Kept between visits, one per filter, so coming back shows the same posts at once.
+  const [feed, setFeed, known] = useKept<Feed>(`feed:${userId ?? ""}:${scopeLocation ?? ""}:${scopeAuthor ?? ""}:${filter}`, EMPTY_FEED);
+  const { posts, page, hasMore, needsLocation } = feed;
+  const setPosts = useCallback((change: (list: PostState[]) => PostState[]) => setFeed((f) => (f === EMPTY_FEED ? f : { ...f, posts: change(f.posts) })), [setFeed]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [needsLocation, setNeedsLocation] = useState(false);
+  const loading = busy || (!known && !error);
+  const top = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ post: PostState; index: number } | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -186,7 +202,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
           void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "feed_view", targetId: id }) }).catch(() => {});
         }
       },
-      { threshold: 0.5 },
+      { root: appScroller(), threshold: 0.5 },
     );
     ids.forEach((_, node) => observer.observe(node));
     return () => observer.disconnect();
@@ -194,13 +210,15 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   // Answers that arrive after the filter changed belong to the old filter.
   const requestId = useRef(0);
 
+  // "quiet" checks what is already on screen without showing that it is loading.
   const load = useCallback(
-    async (nextPage: number, replace: boolean) => {
+    async (nextPage: number, how: "replace" | "more" | "quiet", loadedPages = 1) => {
       const id = ++requestId.current;
-      setLoading(true);
+      if (how !== "quiet") setBusy(true);
       setError(false);
       try {
-        const query = new URLSearchParams({ view: "home", page: String(nextPage), limit: String(PAGE_SIZE) });
+        const limit = how === "quiet" ? Math.min(MAX_LIMIT, loadedPages * PAGE_SIZE) : PAGE_SIZE;
+        const query = new URLSearchParams({ view: "home", page: String(nextPage), limit: String(limit) });
         if (scoped) {
           query.set("sort", "new");
           if (scopeLocation) query.set("locationId", scopeLocation);
@@ -211,29 +229,43 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
         const data = (await res.json()) as { posts: ApiPost[]; totalPages: number; needsLocation?: boolean };
         if (id !== requestId.current) return;
         const fresh = data.posts.map((p) => ({ ...p, liked: Boolean(userId && p.likedBy.includes(userId)) }));
-        setPosts((current) => {
-          if (replace) return fresh;
-          const seen = new Set(current.map((p) => p.id));
-          return [...current, ...fresh.filter((p) => !seen.has(p.id))];
+        // Someone who has scrolled down keeps their place: their posts get today's
+        // likes, prices and stock, and new posts wait until they are at the top.
+        const keepPlace = how === "quiet" && pageScrollTop() >= 200;
+        setFeed((f) => {
+          const needsLocation = Boolean(data.needsLocation);
+          if (keepPlace && f.posts.length > 0) {
+            const now = new Map(fresh.map((p) => [p.id, p]));
+            return { ...f, posts: f.posts.map((p) => now.get(p.id) ?? p), needsLocation };
+          }
+          if (how === "more") {
+            const seen = new Set(f.posts.map((p) => p.id));
+            return { posts: [...f.posts, ...fresh.filter((p) => !seen.has(p.id))], page: nextPage, hasMore: nextPage < data.totalPages, needsLocation };
+          }
+          return { posts: fresh, page: Math.ceil(limit / PAGE_SIZE), hasMore: data.totalPages > 1, needsLocation };
         });
-        setPage(nextPage);
-        setHasMore(nextPage < data.totalPages);
-        setNeedsLocation(Boolean(data.needsLocation));
       } catch {
-        if (id === requestId.current) setError(true);
+        // A quiet check that fails leaves the feed as it was.
+        if (id === requestId.current && how !== "quiet") setError(true);
       } finally {
-        if (id === requestId.current) setLoading(false);
+        if (id === requestId.current) setBusy(false);
       }
     },
-    [filter, userId, scoped, scopeLocation, scopeAuthor]
+    [filter, userId, scoped, scopeLocation, scopeAuthor, setFeed]
   );
 
+  // A feed seen before is on screen already and only gets checked. A new one, or
+  // one that just got a new post, loads from the first page.
+  const atStart = useRef({ known, page });
   useEffect(() => {
-    // A new filter (or a new post) starts the list again from the top.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the fetch that follows
-    setPosts([]);
-    setHasMore(true);
-    void load(1, true);
+    atStart.current = { known, page };
+  });
+  const loadedFor = useRef(refreshKey);
+  useEffect(() => {
+    const posted = loadedFor.current !== refreshKey;
+    loadedFor.current = refreshKey;
+    if (atStart.current.known && !posted) void load(1, "quiet", atStart.current.page);
+    else void load(1, "replace");
   }, [load, refreshKey]);
 
   // Live changes from other people. Every like and comment sends this event too,
@@ -243,11 +275,11 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     const onFeedUpdated = (event: Event) => {
       const { type, postId } = (event as CustomEvent<{ type?: string; postId?: string } | undefined>).detail ?? {};
       if (type === "post_deleted") setPosts((list) => list.filter((p) => p.id !== postId));
-      else if ((type === "post_created" || type === "post_updated") && window.scrollY < 200) void load(1, true);
+      else if ((type === "post_created" || type === "post_updated") && pageScrollTop() < 200) void load(1, "quiet");
     };
     window.addEventListener("feed-updated", onFeedUpdated);
     return () => window.removeEventListener("feed-updated", onFeedUpdated);
-  }, [load]);
+  }, [load, setPosts]);
 
   // Load the next page as the end of the list comes into view.
   useEffect(() => {
@@ -255,15 +287,23 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     if (!node || !hasMore || loading || error) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) void load(page + 1, false);
+        if (entries[0]?.isIntersecting) void load(page + 1, "more");
       },
-      { rootMargin: "600px 0px" }
+      // The margin only counts when the root is the area that scrolls.
+      { root: appScroller(), rootMargin: "600px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
   }, [error, hasMore, load, loading, page]);
 
   const patch = (id: string, change: Partial<PostState>) => setPosts((list) => list.map((p) => (p.id === id ? { ...p, ...change } : p)));
+
+  // Another filter starts at its first post, just under the top bar.
+  const changeFilter = (next: FeedFilter) => {
+    setFilter(next);
+    const above = top.current?.getBoundingClientRect().top ?? 0;
+    if (above < BAR_HEIGHT) scrollPageTo(Math.max(0, pageScrollTop() + above - BAR_HEIGHT));
+  };
 
   const comment = (p: PostState) => {
     if (!signedIn) {
@@ -284,11 +324,11 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   });
 
   return (
-    <div className="flex flex-col gap-3 lg:gap-4">
+    <div ref={top} className="flex flex-col gap-3 lg:gap-4">
       {!scope && (
         // Stays under the top bar as the feed scrolls.
         <div className="pk-feed-tabs">
-          <SegmentedControl label="Show" value={filter} onChange={setFilter} options={filters.map((f) => ({ value: f.value, label: f.label }))} />
+          <SegmentedControl label="Show" value={filter} onChange={changeFilter} options={filters.map((f) => ({ value: f.value, label: f.label }))} />
         </div>
       )}
 
@@ -297,7 +337,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
           tone="danger"
           title="The feed didn't load"
           actions={
-            <Button size="sm" onClick={() => void load(1, true)}>
+            <Button size="sm" onClick={() => void load(1, "replace")}>
               Try again
             </Button>
           }
@@ -372,7 +412,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       )}
       {error && posts.length > 0 && (
         <div className="flex justify-center py-4">
-          <Button onClick={() => void load(page + 1, false)}>Load more posts</Button>
+          <Button onClick={() => void load(page + 1, "more")}>Load more posts</Button>
         </div>
       )}
       {!hasMore && posts.length > 0 && (end ?? <p className="m-0 py-6 text-center text-caption text-ink-muted">You&rsquo;re all caught up</p>)}
@@ -488,6 +528,8 @@ export function usePostActions({
     try {
       const res = await fetch(`/api/feed/${p.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete");
+      // It goes from every feed remembered from earlier too, not only the one on screen.
+      updateKept<Feed>("feed:", (f) => ({ ...f, posts: f.posts.filter((x) => x.id !== p.id) }));
       onDeleted(p.id);
       showToast("Post deleted");
     } catch {

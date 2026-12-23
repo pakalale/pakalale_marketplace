@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Eye, Package, Search, Tag } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, IconButton, ShellColumns, Skeleton } from "@/components/pk";
 import { cn } from "@/lib/utils";
@@ -80,8 +81,8 @@ const LOADED_AT = typeof window === "undefined" ? 0 : Date.now();
 export function SmartProducts() {
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [ideas, setIdeas] = useState<Idea[] | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [ideas, setIdeas] = useKept<Idea[] | null>("smart-products", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(ideas ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const hidden = useHidden();
 
@@ -99,11 +100,11 @@ export function SmartProducts() {
         setIdeas(d.ideas);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setIdeas]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   const shown = (ideas ?? []).filter((i) => !isHidden(hidden, i.id, LOADED_AT));

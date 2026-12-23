@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, ExternalLink, EyeOff, Lightbulb } from "lucide-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { scrollPageTo } from "@/lib/appScroll";
 import { Icons } from "@/components/icons";
 import {
   Banner,
@@ -282,7 +283,7 @@ export function ProductForm({ productId }: { productId?: string }) {
     setErrors(e);
     if (Object.keys(e).length) return;
     setStep((s) => (s === 1 ? 2 : 3));
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
   };
 
   const submit = async () => {

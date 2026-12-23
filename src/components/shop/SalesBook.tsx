@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useKept } from "@/lib/pageMemory";
 import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -360,15 +361,12 @@ function DatesSheet({ initial, today, onClose, onPick }: { initial: { from: stri
 export function SalesBook() {
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [range, setRange] = useState<RangeKey>("today");
-  const [dates, setDates] = useState<{ from: string; to: string } | null>(null);
-  const [source, setSource] = useState<Source>("all");
-  const [book, setBook] = useState<Book | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [range, setRange] = useKept<RangeKey>("sales:range", "today");
+  const [dates, setDates] = useKept<{ from: string; to: string } | null>("sales:dates", null);
+  const [source, setSource] = useKept<Source>("sales:source", "all");
   const [attempt, setAttempt] = useState(0);
   const [recording, setRecording] = useState(false);
   const [pickingDates, setPickingDates] = useState(false);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const params = useMemo(() => {
     const q = new URLSearchParams({ range, source });
@@ -378,6 +376,8 @@ export function SalesBook() {
     }
     return q.toString();
   }, [range, dates, source]);
+  const [book, setBook, loaded] = useKept<Book | null>(`sales:${params}`, null, { carry: true });
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(book ? "ready" : "loading");
 
   useEffect(() => {
     let active = true;
@@ -391,14 +391,13 @@ export function SalesBook() {
         if (!active) return;
         if (d === "none") return setState("none");
         setBook(d);
-        setLoadedKey(params);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [params, attempt]);
+  }, [params, attempt, setBook]);
   const reload = useCallback(() => setAttempt((x) => x + 1), []);
 
   const undo = useCallback(
@@ -410,7 +409,7 @@ export function SalesBook() {
       if (r?.ok) setBook((b) => (b ? { ...b, entries: b.entries.filter((e) => e.id !== id) } : b));
       reload();
     },
-    [reload],
+    [reload, setBook],
   );
 
   const saved = (sale: { id: string; name: string; total: number }) => {
@@ -464,7 +463,7 @@ export function SalesBook() {
       Walk-in sales you record and collected Pakalale orders show here.
     </EmptyState>
   );
-  const stale = loadedKey !== params;
+  const stale = !loaded;
 
   if (state === "none") {
     return (

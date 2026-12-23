@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -23,6 +23,7 @@ import {
   TopBar,
   detectNetwork,
 } from "@/components/pk";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import ImageViewerModal from "@/components/ImageViewerModal";
 import { SettingsFrame, SettingsScopeProvider, type SettingsScope } from "@/components/account/AccountSettings";
@@ -153,19 +154,30 @@ export function ShopSettingsScope({ children }: { children: ReactNode }) {
 /* ------------------------------------------------------------- data */
 
 function useShopSettings() {
-  const [data, setData] = useState<Settings | null>(null);
+  const [data, setData] = useKept<Settings | null>("shop-settings", null);
+  // Goes up when the server's answer differs from what was remembered, so a form
+  // that already opened starts again from the current values, not the old ones.
+  const [version, setVersion] = useState(0);
+  const shown = useRef(data);
+  useEffect(() => {
+    shown.current = data;
+  }, [data]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     fetch("/api/shop/settings")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => live && setData(d))
+      .then((d: Settings) => {
+        if (!live) return;
+        if (shown.current && JSON.stringify(shown.current) !== JSON.stringify(d)) setVersion((n) => n + 1);
+        setData(d);
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
   const retry = () => {
     setFailed(false);
     setAttempt((n) => n + 1);
@@ -181,8 +193,8 @@ function useShopSettings() {
     } catch {
       return { ok: false, error: "No connection. Try again." };
     }
-  }, []);
-  return { data, setData, failed, retry, save };
+  }, [setData]);
+  return { data, setData, failed: failed && !data, retry, save, version };
 }
 
 function Loading() {
@@ -195,7 +207,7 @@ function Loading() {
   );
 }
 
-function States({ failed, retry, data, children }: { failed: boolean; retry: () => void; data: Settings | null; children: (shop: ShopData, categories: string[]) => ReactNode }) {
+function States({ failed, retry, data, version, children }: { failed: boolean; retry: () => void; data: Settings | null; version: number; children: (shop: ShopData, categories: string[]) => ReactNode }) {
   if (failed)
     return (
       <EmptyState icon={Icons.error} title="This didn't load" action={<Button variant="primary" onClick={retry}>Try again</Button>}>
@@ -209,7 +221,7 @@ function States({ failed, retry, data, children }: { failed: boolean; retry: () 
         Shop settings come after your shop is open.
       </EmptyState>
     );
-  return <>{children(data.shop, data.categories)}</>;
+  return <Fragment key={version}>{children(data.shop, data.categories)}</Fragment>;
 }
 
 function Group({ title, children }: { title?: string; children: ReactNode }) {
@@ -234,7 +246,7 @@ function SaveButton({ busy, onClick, label = "Save" }: { busy: boolean; onClick:
 export function ShopSettingsHome() {
   const router = useRouter();
   const { logout } = useAuthStore();
-  const { data, failed, retry } = useShopSettings();
+  const { data, failed, retry, version } = useShopSettings();
   const installMode = useInstallMode();
   const install = useInstallStore((s) => s.install);
   const user = useAuthStore((s) => s.user);
@@ -256,7 +268,7 @@ export function ShopSettingsHome() {
   return (
     <SettingsFrame title="Shop settings">
       <div className="flex flex-col gap-5 lg:max-w-[640px]">
-        <States failed={failed} retry={retry} data={data}>
+        <States failed={failed} retry={retry} data={data} version={version}>
           {(shop) => {
             const payments = shop.payments.filter((p) => p.active).map((p) => METHOD_NAME[p.method] ?? p.method);
             return (
@@ -304,9 +316,9 @@ export function ShopSettingsHome() {
 /* ------------------------------------------------------- shop profile */
 
 export function ShopProfileSettings() {
-  const { data, failed, retry, save } = useShopSettings();
+  const { data, failed, retry, save, version } = useShopSettings();
   return (
-    <States failed={failed} retry={retry} data={data}>
+    <States failed={failed} retry={retry} data={data} version={version}>
       {(shop, categories) => <ProfileForm key={shop.id} shop={shop} categories={categories} save={save} />}
     </States>
   );
@@ -443,16 +455,16 @@ interface Market {
 }
 
 export function LocationSettings() {
-  const { data, failed, retry, save } = useShopSettings();
+  const { data, failed, retry, save, version } = useShopSettings();
   return (
-    <States failed={failed} retry={retry} data={data}>
+    <States failed={failed} retry={retry} data={data} version={version}>
       {(shop) => <LocationForm key={shop.id} shop={shop} save={save} />}
     </States>
   );
 }
 
 function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof useShopSettings>["save"] }) {
-  const [markets, setMarkets] = useState<Market[] | null>(null);
+  const [markets, setMarkets] = useKept<Market[] | null>("market-pins", null);
   const [marketId, setMarketId] = useState(shop.marketId ?? "");
   const [stall, setStall] = useState(shop.stall);
   const [directions, setDirections] = useState(shop.directions);
@@ -466,11 +478,11 @@ function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof 
     fetch("/api/discover/markets")
       .then((r) => r.json())
       .then((d) => live && setMarkets((Array.isArray(d.markets) ? d.markets : []).map((m: Market) => ({ id: m.id, name: m.name, lat: m.lat, lng: m.lng })).sort((a: Market, b: Market) => a.name.localeCompare(b.name))))
-      .catch(() => live && setMarkets([]));
+      .catch(() => live && setMarkets((old) => old ?? []));
     return () => {
       live = false;
     };
-  }, []);
+  }, [setMarkets]);
 
   const market = markets?.find((m) => m.id === marketId) ?? null;
   const center: Pin = pin ?? (market?.lat != null && market?.lng != null ? { lat: market.lat, lng: market.lng } : FALLBACK_CENTER);
@@ -557,9 +569,9 @@ function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof 
 /* --------------------------------------------------------------- hours */
 
 export function HoursSettings() {
-  const { data, setData, failed, retry, save } = useShopSettings();
+  const { data, setData, failed, retry, save, version } = useShopSettings();
   return (
-    <States failed={failed} retry={retry} data={data}>
+    <States failed={failed} retry={retry} data={data} version={version}>
       {(shop) => <HoursForm key={shop.id} shop={shop} save={save} onSpecialDays={(next) => setData(next)} />}
     </States>
   );
@@ -745,9 +757,9 @@ function SpecialDayDialog({ open, onClose, onAdded }: { open: boolean; onClose: 
 /* ------------------------------------------------------------ payments */
 
 export function PaymentSettings() {
-  const { data, failed, retry, save } = useShopSettings();
+  const { data, failed, retry, save, version } = useShopSettings();
   return (
-    <States failed={failed} retry={retry} data={data}>
+    <States failed={failed} retry={retry} data={data} version={version}>
       {(shop) => <PaymentsForm key={shop.id} shop={shop} save={save} />}
     </States>
   );

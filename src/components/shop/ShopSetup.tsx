@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, IconButton, ShellColumns, Skeleton, StatusPill } from "@/components/pk";
 import { cn } from "@/lib/utils";
@@ -46,8 +47,8 @@ function stepText(s: SetupStep) {
 
 /** Load the checklist; the setup page and the verify page's rail share it. */
 export function useSetup() {
-  const [data, setData] = useState<SetupData | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [data, setData] = useKept<SetupData | null>("shop-setup", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(data ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
@@ -63,11 +64,11 @@ export function useSetup() {
         setData(d);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   return { data, state, setState, reload };
 }

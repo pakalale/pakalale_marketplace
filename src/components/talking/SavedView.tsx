@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DiscoverProductGrid } from "@/components/discover/ProductBrowser";
 import { DesktopBar, useFollowShops, useSignedInCustomer } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
@@ -107,7 +108,7 @@ export function SavedView() {
   const mounted = useHydrated();
   const hearts = useWishlistStore((s) => s.items);
   const { isFollowing, toggle } = useFollowShops();
-  const [data, setData] = useState<{ products: DiscoverProduct[]; shops: SavedShop[]; posts: SavedPost[] } | null | undefined>(undefined);
+  const [data, setData] = useKept<{ products: DiscoverProduct[]; shops: SavedShop[]; posts: SavedPost[] } | null | undefined>("saved", undefined);
   const [removedPosts, setRemovedPosts] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
 
@@ -121,7 +122,7 @@ export function SavedView() {
     return () => {
       active = false;
     };
-  }, [signedIn, attempt]);
+  }, [signedIn, attempt, setData]);
 
   // Unhearting a card takes it off the page at once; the account follows.
   const heartIds = useMemo(() => new Set(hearts.map((h) => h.id)), [hearts]);
@@ -143,7 +144,10 @@ export function SavedView() {
     if (!res?.ok) {
       setRemovedPosts((r) => r.filter((x) => x !== id));
       showToast("Couldn't update. Try again.");
-    } else showToast("Removed from Saved");
+    } else {
+      setData((d) => (d ? { ...d, posts: d.posts.filter((p) => p.id !== id) } : d));
+      showToast("Removed from Saved");
+    }
   };
 
   const signInPrompt = (what: string) => (
@@ -204,7 +208,7 @@ export function SavedView() {
   ) : !data ? (
     <Skeleton className="h-40 rounded-[var(--radius-lg)]" />
   ) : posts.length === 0 ? (
-    <EmptyState icon={Icons.savePost} title="No saved posts" action={<Button variant="primary" href="/">Open the feed</Button>} className="pt-16">
+    <EmptyState icon={Icons.savePost} title="No saved posts" action={<Button variant="primary" href="/customer">Open the feed</Button>} className="pt-16">
       Tap the bookmark on a post to keep it here.
     </EmptyState>
   ) : (

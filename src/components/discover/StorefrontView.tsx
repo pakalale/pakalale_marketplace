@@ -15,6 +15,8 @@ import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 import { ProductBrowser } from "./ProductBrowser";
 import { Reviews } from "./Reviews";
+import { SearchInput } from "./SearchInput";
+import { ShopSearchMiss } from "./ShopSearchMiss";
 import { DesktopBar, directionsUrl, shareLink, useFollowShops, useMessageShop, useSignedInCustomer } from "./shared";
 
 interface Shop {
@@ -96,6 +98,12 @@ function About({ shop }: { shop: Shop }) {
   );
 }
 
+/** Focus straight from the tap, so phones open the keyboard. */
+function focusBox(box: HTMLInputElement | null) {
+  box?.focus({ preventScroll: true });
+  box?.scrollIntoView({ block: "center" });
+}
+
 export function StorefrontView({ shopId }: { shopId: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -117,6 +125,9 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const asked: Tab = (["products", "posts", "reviews", "about"] as Tab[]).includes(requested as Tab) ? (requested as Tab) : "products";
   const tab: Tab = asked === "about" && desktop ? "products" : asked;
   const category = params.get("category") ?? "";
+  const q = (params.get("q") ?? "").trim();
+  const searchBox = useRef<HTMLInputElement>(null);
+  const [wantsSearch, setWantsSearch] = useState(false);
   const setParam = (key: string, value: string | null) => {
     const q = new URLSearchParams(params.toString());
     if (value) q.set(key, value);
@@ -124,6 +135,30 @@ export function StorefrontView({ shopId }: { shopId: string }) {
     const s = q.toString();
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
   };
+
+  // A search looks through everything the shop sells, so it drops the category.
+  // The first one is a step Back can undo; changing the words is not another step.
+  const search = (words: string) => {
+    if (words === q) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete("category");
+    next.delete("tab");
+    next.delete("sort");
+    if (words) next.set("q", words);
+    else next.delete("q");
+    const s = next.toString();
+    router[words && !q ? "push" : "replace"](s ? `${pathname}?${s}` : pathname, { scroll: false });
+  };
+  const openSearch = () => {
+    if (tab === "products") return focusBox(searchBox.current);
+    setWantsSearch(true);
+    setParam("tab", null);
+  };
+  useEffect(() => {
+    if (!wantsSearch || tab !== "products" || !searchBox.current) return;
+    focusBox(searchBox.current);
+    setWantsSearch(false);
+  }, [tab, wantsSearch]);
 
   useEffect(() => {
     let active = true;
@@ -240,7 +275,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   );
 
   const chips =
-    data && data.categories.length > 1 ? (
+    data && !q && data.categories.length > 1 ? (
       <ChipRow label="Categories in this shop" className="px-4 lg:px-0">
         <Chip selected={!category} onClick={() => setParam("category", null)}>
           All
@@ -260,7 +295,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
         backHref="/markets"
         actions={
           <>
-            <IconButton icon={Icons.search} label="Search" href="/search" />
+            {shop && shop.productCount > 0 ? <IconButton icon={Icons.search} label="Search in this shop" onClick={openSearch} /> : <IconButton icon={Icons.search} label="Search" href="/search" />}
             {shop && <IconButton icon={Icons.share} label="Share shop" onClick={() => void shareLink(shop.name, `/s/${shop.id}`)} />}
           </>
         }
@@ -294,13 +329,25 @@ export function StorefrontView({ shopId }: { shopId: string }) {
                     ...(desktop ? [] : [{ value: "about" as Tab, label: "About" }]),
                   ]}
                 />
+                {tab === "products" && shop.productCount > 0 && (
+                  <SearchInput
+                    value={q}
+                    onSubmit={search}
+                    clearSubmits
+                    inputRef={searchBox}
+                    label={`Search in ${shop.name}`}
+                    placeholder={`Search in ${shop.name}`}
+                    className="flex px-4 lg:px-0"
+                  />
+                )}
                 {tab === "products" && (
                   <ProductBrowser
-                    base={{ shop: shop.id, category: category || undefined }}
-                    sorts={["newest", "price_asc", "price_desc"]}
+                    base={{ shop: shop.id, category: category || undefined, q: q || undefined }}
+                    sorts={q ? ["best", "newest", "price_asc", "price_desc"] : ["newest", "price_asc", "price_desc"]}
                     filterChips={false}
                     columns={3}
-                    summary={(r) => plural(r.total, "product")}
+                    summary={(r) => (q ? `${plural(r.total, "product")} for "${q}"` : plural(r.total, "product"))}
+                    bareWhenEmpty={Boolean(q)}
                     chips={chips}
                     head={({ summary, sort }) => (
                       <div className="hidden items-center justify-between lg:flex">
@@ -308,11 +355,13 @@ export function StorefrontView({ shopId }: { shopId: string }) {
                         {sort}
                       </div>
                     )}
-                    empty={
+                    empty={q ? (
+                      <ShopSearchMiss key={q} shop={shop} q={q} />
+                    ) : (
                       <EmptyState icon={Icons.products} title={category ? "Nothing in this category" : "Nothing listed yet"}>
                         {category ? "Try All to see everything this shop sells." : `When ${shop.name} adds products, they show up here.`}
                       </EmptyState>
-                    }
+                    )}
                   />
                 )}
                 {tab === "posts" && (

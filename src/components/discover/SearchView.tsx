@@ -23,6 +23,7 @@ import {
 import { plural } from "@/lib/format";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 import { ProductBrowser, type BrowseResult } from "./ProductBrowser";
+import { SearchInput } from "./SearchInput";
 import { PageHead, categoryIcon, useSignedInCustomer, useFollowShops } from "./shared";
 
 type Tab = "products" | "shops" | "markets";
@@ -69,54 +70,6 @@ function shorterSearches(q: string) {
   if (words.length < 2) return [];
   const out = [words.slice(0, -1).join(" "), ...words.filter((w) => w.length >= 3)];
   return [...new Set(out.map((s) => s.toLowerCase()))].filter((s) => s !== q.toLowerCase()).slice(0, 3);
-}
-
-function SearchInput({ value, onSubmit, autoFocus, className }: { value: string; onSubmit: (q: string) => void; autoFocus?: boolean; className?: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <form
-      role="search"
-      className={className}
-      onSubmit={(e) => {
-        e.preventDefault();
-        input.current?.blur();
-        onSubmit(text.trim());
-      }}
-    >
-      <label className="pk-search min-w-0 flex-1">
-        <Icons.search className="pk-ico flex-none" aria-hidden />
-        <input
-          ref={input}
-          type="search"
-          enterKeyHint="search"
-          aria-label="Search products, shops and markets"
-          placeholder="Search products, shops, markets"
-          value={text}
-          autoFocus={autoFocus}
-          onChange={(e) => setText(e.target.value)}
-        />
-        {text && (
-          <button
-            type="button"
-            className="grid size-8 flex-none place-items-center rounded-full text-ink-muted hover:text-ink"
-            aria-label="Clear search"
-            onClick={() => {
-              setText("");
-              input.current?.focus();
-            }}
-          >
-            <X className="pk-ico-sm" aria-hidden />
-          </button>
-        )}
-      </label>
-    </form>
-  );
 }
 
 function StartView({ signedIn, onPick }: { signedIn: boolean; onPick: (q: string) => void }) {

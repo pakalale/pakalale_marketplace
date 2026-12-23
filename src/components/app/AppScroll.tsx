@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * in the root layout, so every page gets it: the document never moves, the end of
  * a page doesn't stretch, and each page keeps its own scroll position.
  */
-export function AppScroll({ children }: { children: ReactNode }) {
+export function AppScroll({ children, floating }: { children: ReactNode; floating?: ReactNode }) {
   const area = useRef<HTMLDivElement>(null);
   const [round, setRound] = useState(0);
   // Pages start again from what they were showing (pageMemory) and load fresh data.
@@ -25,6 +25,8 @@ export function AppScroll({ children }: { children: ReactNode }) {
       <PullToRefresh area={area} onRefresh={refresh} />
       <div id={APP_SCROLL_ID} ref={area} className="app-scroll">
         <Fragment key={round}>{children}</Fragment>
+        {/* Cards over the page sit inside the area, so a swipe that starts on one still scrolls. */}
+        <div className="app-float">{floating}</div>
       </div>
       {/* After the page, so its effect runs after Next's own scroll to the top. */}
       <Suspense fallback={null}>

@@ -71,9 +71,7 @@ export default function RootLayout({
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
           <ServiceWorkerRegister />
-          {MAINTENANCE ? <MaintenanceView until={MAINTENANCE_UNTIL} /> : <AppScroll>{children}</AppScroll>}
-          <InstallPrompt />
-          <PushPrompt />
+          {MAINTENANCE ? <MaintenanceView until={MAINTENANCE_UNTIL} /> : <AppScroll floating={<><InstallPrompt /><PushPrompt /></>}>{children}</AppScroll>}
           <Toaster
             // Bottom centre as in the design, lifted clear of the phone's bottom bar.
             position="bottom-center"

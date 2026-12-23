@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { appUrl } from "@/lib/email";
-import { GOOGLE_STATE_COOKIE, type GoogleProfile, type GoogleState, exchangeGoogleCode, googleConfig } from "@/lib/google";
+import { GOOGLE_STATE_COOKIE, type GoogleProfile, type GoogleState, exchangeGoogleCode, googleConfig, isPreloadCopy } from "@/lib/google";
 import { cookieOptions, setSessionCookie } from "@/lib/session";
 import { normalizeEmail } from "@/lib/authTokens";
 
@@ -64,6 +64,7 @@ async function accountFor(profile: GoogleProfile, intent: GoogleState["intent"])
 }
 
 export async function GET(request: NextRequest) {
+  if (isPreloadCopy(request)) return new NextResponse(null, { status: 204 });
   const base = appUrl(request);
   const params = request.nextUrl.searchParams;
   const state = readState(request);

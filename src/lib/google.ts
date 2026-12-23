@@ -16,6 +16,15 @@ export function googleRedirectUri(request: NextRequest) {
   return `${appUrl(request)}/api/auth/google/callback`;
 }
 
+/**
+ * True for the early copy of a page request that browsers send while our service worker starts.
+ * The worker leaves /api/ pages alone, so the browser then asks again for real. Answering both
+ * would spend Google's one-time code on the copy, and the real request would fail.
+ */
+export function isPreloadCopy(request: NextRequest) {
+  return request.headers.has("service-worker-navigation-preload");
+}
+
 const random = () => randomBytes(32).toString("base64url");
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 

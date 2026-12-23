@@ -154,9 +154,20 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
    A Pakalale-navy band opened by the logo's speed lines (yellow, then two
    fading white), used at most once per page. The design draws it navy with
    white text in both themes, so the colours are fixed here on purpose. */
-
-.pk-cover { position: relative; }
-.pk-cover::before { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 100%); pointer-events: none; }
+.pk-cover { background: #002583; color: #ffffff; padding: 28px var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+@media (min-width: 1024px) { .pk-cover { border-radius: var(--radius-xl); padding: var(--space-12); } }
+.pk-cover-lines { display: flex; gap: 6px; }
+.pk-cover-lines span { display: block; height: 8px; border-radius: var(--radius-xs); }
+.pk-cover-lines span:nth-child(1) { width: 56px; background: #ffb800; }
+.pk-cover-lines span:nth-child(2) { width: 32px; background: rgba(255, 255, 255, 0.55); }
+.pk-cover-lines span:nth-child(3) { width: 18px; background: rgba(255, 255, 255, 0.35); }
+.pk-cover-title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; max-width: 640px; }
+@media (min-width: 1024px) { .pk-cover-title { font-size: 40px; line-height: 48px; } }
+.pk-cover-text { margin: 0; font-size: 16px; line-height: 24px; color: rgba(255, 255, 255, 0.85); max-width: 560px; }
+.pk-cover-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pk-cover-note { margin: 0; font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.75); }
+.pk-cover .pk-btn-on-cover { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.5); }
+.pk-cover .pk-btn-on-cover:hover { background: rgba(255, 255, 255, 0.08); }
 .pk-cover :focus-visible { outline-color: #ffb800; }
 
 /* ---------- Count badge change ---------- */

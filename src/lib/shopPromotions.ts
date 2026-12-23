@@ -59,7 +59,7 @@ export async function shopPromotionList(ownerId: string): Promise<{ shop: { id: 
   return { shop: { id: shop.id, name: shop.name }, promotions };
 }
 
-/** Stops a promotion early by id. Returns the promotion row. */
+/** Stops one of the shop's promotions early; null when it isn't theirs. */
 export async function stopPromotion(ownerId: string, promotionId: string) {
   const shop = await ownShop(ownerId);
   if (!shop) return null;

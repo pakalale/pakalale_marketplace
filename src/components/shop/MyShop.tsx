@@ -139,16 +139,16 @@ export function MyShop() {
             )}
           </div>
           <div className="relative z-10 mx-4 mb-3 rounded-lg bg-surface overflow-hidden">
-            <div className="flex items-start gap-3 px-4 pb-3">
+            <div className="flex items-start gap-3 p-3">
               <Avatar name={s.name} src={s.logo} kind="shop" size="xl" className="flex-none border-2 border-surface" />
-              <div className="flex flex-col gap-1 min-w-0">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate text-title text-ink pk-shadow-soft">{s.name}</span>
                 <span className="text-body-sm text-ink-muted">{[s.category, s.marketName].filter(Boolean).join(" · ") || "Add your market in settings"}</span>
               </div>
+              <Button size="sm" icon={Icons.edit} href="/shop/settings/profile" className="flex-none">
+                Edit
+              </Button>
             </div>
-            <Button size="sm" icon={Icons.edit} href="/shop/settings/profile" className="absolute top-2 right-2">
-              Edit
-            </Button>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 px-4">

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** POST /api/shop/promotions/:id/stop — stop a promotion early */
+/** POST /api/shop/promotions { id } — stop a promotion early */
 export async function POST(request: NextRequest) {
   try {
     const user = await getSessionUser(request);
@@ -26,8 +26,9 @@ export async function POST(request: NextRequest) {
     const { id } = await request.json();
     if (!id) return NextResponse.json({ error: "Promotion id required" }, { status: 400 });
     const result = await stopPromotion(user.id, id);
-    if (result?.alreadyStopped) return NextResponse.json({ error: "This promotion is already stopped" }, { status: 409 });
-    return NextResponse.json({ success: true, alreadyStopped: result?.alreadyStopped });
+    if (!result) return NextResponse.json({ error: "Promotion not found" }, { status: 404 });
+    if (result.alreadyStopped) return NextResponse.json({ error: "This promotion is already stopped" }, { status: 409 });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Shop promotions POST stop error:", error);
     return NextResponse.json({ error: "Couldn't stop promotion" }, { status: 500 });

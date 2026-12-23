@@ -120,6 +120,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             {kind.label}
           </StatusPill>
         )}
+        {menu}
       </header>
 
       {p.text && (

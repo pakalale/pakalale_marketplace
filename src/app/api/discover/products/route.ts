@@ -25,6 +25,7 @@ import {
 const CANDIDATES = 600;
 const SORTS = ["best", "newest", "price_asc", "price_desc", "ending"] as const;
 type Sort = (typeof SORTS)[number];
+const UUID = /^[0-9a-f-]{36}$/i;
 
 const LUSAKA_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lusaka" });
 
@@ -51,7 +52,10 @@ export async function GET(request: NextRequest) {
     const words = searchWords(q);
     const categorySlug = params.get("category");
     // One shop's products (its storefront).
-    const shopId = params.get("shop");
+    const shopParam = params.get("shop") ?? "";
+    const shopId = UUID.test(shopParam) ? shopParam : null;
+    // Everyone else's, after a search inside this shop found nothing.
+    const notShop = params.get("notShop") ?? "";
     const markets = (params.get("markets") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const min = num(params.get("min"));
     const max = num(params.get("max"));
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
     const onSale = params.get("onSale") === "1";
     const dealsOnly = params.get("deals") === "1";
     // Particular products, in the order given (the empty cart's "You looked at these").
-    const ids = (params.get("ids") ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 12);
+    const ids = (params.get("ids") ?? "").split(",").filter((id) => UUID.test(id)).slice(0, 12);
     // Deals' "Ending soon": promotions that end within two days.
     const endingSoon = params.get("endingSoon") === "1";
     const requestedSort = params.get("sort") as Sort | null;
@@ -74,7 +78,7 @@ export async function GET(request: NextRequest) {
     const where: Prisma.ProductWhereInput = {
       isAvailable: true,
       shop: { ...LIVE_SHOP, ...(verified ? { status: "Verified" } : {}) },
-      ...(shopId && /^[0-9a-f-]{36}$/i.test(shopId) ? { shopId } : {}),
+      ...(shopId ? { shopId } : UUID.test(notShop) ? { shopId: { not: notShop } } : {}),
       ...(ids.length ? { id: { in: ids } } : {}),
       // Deals filter by category after counting deals per category (below), so
       // the chips keep every category with deals while one is picked.
@@ -88,7 +92,8 @@ export async function GET(request: NextRequest) {
                 { brand: { contains: w, mode: "insensitive" } },
                 { category: { contains: w, mode: "insensitive" } },
                 { tags: { has: w } },
-                { shop: { name: { contains: w, mode: "insensitive" } } },
+                // Inside one shop its name would match everything it sells.
+                ...(shopId ? [] : [{ shop: { name: { contains: w, mode: "insensitive" as const } } }]),
                 { categoryRef: { OR: [{ name: { contains: w, mode: "insensitive" } }, { searchWords: { has: w } }] } },
               ],
             })),

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, Download, KeyRound, Lock, LogOut, Palette, User as UserIcon } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
 import { Avatar, Button, Dialog, TextArea, ListRow, ListRowSkeleton, PhoneField, SelectField, Skeleton, Switch, TextField, TopBar, EmptyState } from "@/components/pk";
 import ImageViewerModal from "@/components/ImageViewerModal";
 import { Icons } from "@/components/icons";
@@ -109,7 +110,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** One fetch of what the settings pages show; each page patches it after a save. */
 function useSummary() {
-  const [data, setData] = useState<Summary | null>(null);
+  const [data, setData] = useKept<Summary | null>("account", null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -121,12 +122,12 @@ function useSummary() {
     return () => {
       live = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
   const retry = () => {
     setFailed(false);
     setAttempt((n) => n + 1);
   };
-  return { data, setData, failed, retry };
+  return { data, setData, failed: failed && !data, retry };
 }
 
 function LoadFailed({ onRetry }: { onRetry: () => void }) {
@@ -295,7 +296,7 @@ export function ProfileEdit() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [bio, setBio] = useState(user?.bio ?? "");
   const [market, setMarket] = useState<string | null>(null);
-  const [markets, setMarkets] = useState<Market[] | null>(null);
+  const [markets, setMarkets] = useKept<Market[] | null>("market-names", null);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; photo?: string }>({});
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -306,11 +307,11 @@ export function ProfileEdit() {
     fetch("/api/discover/markets")
       .then((r) => r.json())
       .then((d) => live && setMarkets((Array.isArray(d.markets) ? d.markets : []).map((m: Market) => ({ slug: m.slug, name: m.name })).sort((a: Market, b: Market) => a.name.localeCompare(b.name))))
-      .catch(() => live && setMarkets([]));
+      .catch(() => live && setMarkets((old) => old ?? []));
     return () => {
       live = false;
     };
-  }, []);
+  }, [setMarkets]);
 
   // Until the person picks, show what's saved.
   const marketValue = market ?? data?.market?.slug ?? "";

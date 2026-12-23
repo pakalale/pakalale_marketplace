@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, Chip, ChipRow, EmptyState, IconButton, MarketCard, SearchField, SheetOrDialog, Skeleton, showToast } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { plural } from "@/lib/format";
@@ -47,13 +48,14 @@ export function MarketsView() {
   const router = useRouter();
   const signedIn = useSignedInCustomer();
   const isGuest = useAuthStore((s) => !s.isAuthenticated);
-  const [data, setData] = useState<{ markets: Market[]; viewerMarket: string | null } | null>(null);
+  const [data, setData] = useKept<{ markets: Market[]; viewerMarket: string | null } | null>("markets", null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState<Sort | null>(null);
-  const [openOnly, setOpenOnly] = useState(false);
-  const [device, setDevice] = useState<Origin | null>(null);
+  // Kept with the list, so coming back shows it the way it was left.
+  const [q, setQ] = useKept("markets:q", "");
+  const [sort, setSort] = useKept<Sort | null>("markets:sort", null);
+  const [openOnly, setOpenOnly] = useKept("markets:open", false);
+  const [device, setDevice] = useKept<Origin | null>("markets:near", null);
   const [locating, setLocating] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
 
@@ -70,7 +72,7 @@ export function MarketsView() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
 
   // Nearest is measured from where the visitor let us see them, else from their own market.
   const origin: Origin | null = useMemo(() => {

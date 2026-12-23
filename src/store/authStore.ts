@@ -15,6 +15,8 @@ interface AuthState {
   setLoading: (loading: boolean) => void;
   updateUser: (userData: Partial<User>) => void;
   validateSession: () => Promise<boolean>;
+  /** The public pages asked the server who this is; no need to hold the next page back for it. */
+  markSessionChecked: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -41,6 +43,8 @@ export const useAuthStore = create<AuthState>()(
         void disablePush();
         set({ user: null, isAuthenticated: false, isLoading: false, hasCheckedSession: true });
       },
+
+      markSessionChecked: () => set({ isLoading: false, hasCheckedSession: true }),
 
       setLoading: (loading: boolean) => {
         set({ isLoading: loading });

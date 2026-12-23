@@ -4,6 +4,7 @@ import { Clock3 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -36,11 +37,11 @@ export function ShopOrders() {
   const params = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [orders, setOrders] = useState<ShopOrder[] | null>(null);
-  const [replyMinutes, setReplyMinutes] = useState(60);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [orders, setOrders] = useKept<ShopOrder[] | null>("shop-orders", null);
+  const [replyMinutes, setReplyMinutes] = useKept("shop-orders:reply", 60);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(orders ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<PhoneTab>("open");
+  const [tab, setTab] = useKept<PhoneTab>("shop-orders:tab", "open");
   const [filter, setFilter] = useState<DeskFilter>("all");
   const [query, setQuery] = useState(params.get("search") ?? "");
   const [declining, setDeclining] = useState<ShopOrder | null>(null);
@@ -83,7 +84,7 @@ export function ShopOrders() {
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("order-status-changed", onShow);
     };
-  }, [attempt]);
+  }, [attempt, setOrders, setReplyMinutes]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const { busy, confirm, markReady } = useOrderSteps((id, to) => {

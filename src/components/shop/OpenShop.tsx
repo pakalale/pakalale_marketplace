@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, Check, ChevronRight, X } from "lucide-react";
+import { scrollPageTo } from "@/lib/appScroll";
 import { Button, EmptyState, IconButton, LogoSlot, PhoneField, SelectField, Skeleton, Switch, TextArea, TextField, detectNetwork } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import Logo from "@/components/brand/Logo";
@@ -217,7 +218,7 @@ export function OpenShop() {
     setProblem(null);
     setStep(n);
     top.current?.scrollIntoView({ block: "start" });
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
   };
 
   const check = (n: Step) => {
@@ -286,7 +287,7 @@ export function OpenShop() {
       }
       if (user?.id) localStorage.removeItem(draftKey(user.id));
       setOpened({ name: result.shop.name, market: result.shop.market });
-      window.scrollTo({ top: 0 });
+      scrollPageTo(0);
     } catch {
       setProblem("No connection. Your details are saved here; try again when you're back online.");
     } finally {

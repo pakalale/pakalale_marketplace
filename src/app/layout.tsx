@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import { Toaster } from "react-hot-toast";
+import { AppScroll } from "@/components/app/AppScroll";
 import SuppressExtensionErrors from "@/components/SuppressExtensionErrors";
 import ContextMenuBlocker from "@/components/ContextMenuBlocker";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
@@ -70,7 +71,7 @@ export default function RootLayout({
           <SuppressExtensionErrors />
           <ContextMenuBlocker />
           <ServiceWorkerRegister />
-          {MAINTENANCE ? <MaintenanceView until={MAINTENANCE_UNTIL} /> : children}
+          {MAINTENANCE ? <MaintenanceView until={MAINTENANCE_UNTIL} /> : <AppScroll>{children}</AppScroll>}
           <InstallPrompt />
           <PushPrompt />
           <Toaster

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Avatar, Button, Meta, Picture, RailSection, Skeleton, VerifiedTick, showToast } from "@/components/pk";
 import { plural } from "@/lib/format";
 
@@ -35,8 +36,8 @@ interface HomeRailProps {
 
 /** The desktop right rail on Home: markets near you, then shops to follow or "Sell on Pakalale". */
 export function HomeRail({ signedIn, marketsHref, marketHref, shopHref, markets = true }: HomeRailProps) {
-  const [data, setData] = useState<{ markets: RailMarket[]; shops: RailShop[] } | null>(null);
-  const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const [data, setData] = useKept<{ markets: RailMarket[]; shops: RailShop[] } | null>("rail", null);
+  const [following, setFollowing] = useKept<Record<string, boolean>>("follows", {});
 
   useEffect(() => {
     let active = true;
@@ -49,7 +50,7 @@ export function HomeRail({ signedIn, marketsHref, marketHref, shopHref, markets 
     return () => {
       active = false;
     };
-  }, [signedIn]);
+  }, [signedIn, setData]);
 
   const toggleFollow = async (shop: RailShop) => {
     const now = !following[shop.id];

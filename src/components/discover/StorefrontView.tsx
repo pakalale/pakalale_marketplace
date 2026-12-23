@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useKept } from "@/lib/pageMemory";
 import { cdnLoader } from "@/lib/cdnImage";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -103,7 +104,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const userId = useAuthStore((s) => s.user?.id);
   const askToSignIn = useSignInPrompt((s) => s.open);
   const follow = useFollowShops();
-  const [data, setData] = useState<{ shop: Shop; categories: { slug: string; name: string; count: number }[] } | null>(null);
+  const [data, setData] = useKept<{ shop: Shop; categories: { slug: string; name: string; count: number }[] } | null>(`shop:${shopId}`, null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { messaging, message } = useMessageShop();
@@ -138,7 +139,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
       active = false;
     };
     // Signing in changes what the shop answer holds (phone, following).
-  }, [shopId, attempt, userId]);
+  }, [shopId, attempt, userId, setData]);
 
   useEffect(() => {
     if (!data || tracked.current) return;

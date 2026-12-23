@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import {
   Avatar,
@@ -65,7 +66,7 @@ export interface LookingDetail {
 
 /** The request behind a Looking-for post; null when the post has none (older posts). */
 export function useLooking(postId: string, enabled: boolean, viewerId: string | undefined) {
-  const [looking, setLooking] = useState<LookingDetail | null>(null);
+  const [looking, setLooking] = useKept<LookingDetail | null>(`looking:${postId}`, null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!enabled) return;
@@ -73,11 +74,11 @@ export function useLooking(postId: string, enabled: boolean, viewerId: string | 
     fetch(`/api/looking/${postId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { looking: LookingDetail } | null) => active && setLooking(d?.looking ?? null))
-      .catch(() => active && setLooking(null));
+      .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [postId, enabled, viewerId, version]);
+  }, [postId, enabled, viewerId, version, setLooking]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { looking, reload };
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, ChevronRight, Info, RotateCcw, Share2, ThumbsDown, ThumbsUp, Wallet, X } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, EmptyState, SearchField, SelectField, Skeleton, TextArea, TopBar } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { DesktopBar } from "@/components/discover/shared";
@@ -57,7 +58,7 @@ function ArticleLinks({ slugs, title }: { slugs: string[]; title?: string }) {
 
 /** The support number, once an admin sets it in Settings; nothing shows until then. */
 function useSupportPhone() {
-  const [phone, setPhone] = useState<string | null>(null);
+  const [phone, setPhone] = useKept<string | null>("support-phone", null);
   useEffect(() => {
     let live = true;
     fetch("/api/help/support")
@@ -67,7 +68,7 @@ function useSupportPhone() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [setPhone]);
   return phone;
 }
 

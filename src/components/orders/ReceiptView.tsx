@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useKept } from "@/lib/pageMemory";
 import Logo from "@/components/brand/Logo";
 import { Icons } from "@/components/icons";
 import { Banner, Button, Skeleton, TopBar } from "@/components/pk";
@@ -13,7 +14,7 @@ import { designOf, itemCount, paidLine, type BuyerOrder } from "./buyerShared";
  * "Save as PDF" comes from the browser, so nothing is generated on the server.
  */
 export function ReceiptView({ orderId }: { orderId: string }) {
-  const [order, setOrder] = useState<BuyerOrder | null | undefined>(undefined);
+  const [order, setOrder] = useKept<BuyerOrder | null | undefined>(`order:${orderId}`, undefined);
   const orderHref = `/customer/orders/${orderId}`;
 
   useEffect(() => {
@@ -21,11 +22,11 @@ export function ReceiptView({ orderId }: { orderId: string }) {
     fetch(`/api/customer/orders/${orderId}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data: { order: BuyerOrder }) => active && setOrder(data.order))
-      .catch(() => active && setOrder(null));
+      .catch(() => active && setOrder((old) => old ?? null));
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [orderId, setOrder]);
 
   const collected = order && (designOf(order) === "collected" || designOf(order) === "delivered");
 

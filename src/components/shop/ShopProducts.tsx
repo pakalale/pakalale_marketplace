@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import ProductReviewsDialog from "@/components/ProductReviewsDialog";
 import { Icons } from "@/components/icons";
 import {
@@ -80,11 +81,11 @@ export function ShopProducts() {
   const params = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [data, setData] = useState<ListData | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [data, setData] = useKept<ListData | null>("shop-products", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(data ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState(params.get("search") ?? "");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useKept<Filter>("shop-products:filter", "all");
   const [stockFor, setStockFor] = useState<ProductRow | null>(null);
   const [deleting, setDeleting] = useState<ProductRow | null>(null);
   const [reviewsFor, setReviewsFor] = useState<ProductRow | null>(null);
@@ -113,11 +114,11 @@ export function ShopProducts() {
           setState("ready");
         }
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 

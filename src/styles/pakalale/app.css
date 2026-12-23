@@ -172,3 +172,23 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 
 /* ---------- Count badge change ---------- */
 .pk-count[data-changed] { animation: pk-pulse-once 320ms var(--ease-out); }
+
+/* ---------- The one scrolling area on phones and tablets ----------
+   The document stays exactly one screen tall, so the browser's address bar has
+   nothing to hide for and top and bottom bars never move. The outer box clips on
+   purpose: without it Chrome treats a full-screen scrolling area like the page
+   itself and moves the address bar again. Paper prints the whole page as before. */
+.app-pull { display: none; }
+@media screen and (max-width: 1023.98px) {
+  html { overscroll-behavior: none; }
+  .app-scroll-clip { position: relative; height: 100dvh; overflow: hidden; }
+  .app-scroll { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
+  .app-pull {
+    position: absolute; left: 50%; top: -44px; z-index: calc(var(--z-nav) + 2); display: grid; place-items: center;
+    width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink-brand);
+    box-shadow: var(--shadow-md); pointer-events: none; transition: transform var(--motion-base) var(--ease-out), opacity var(--motion-base) var(--ease-out);
+  }
+  .app-pull[data-pulling] { transition: none; }
+}
+/* A page opened again shows as it was left: nothing floats in a second time. */
+.app-scroll[data-revisit] :is(.pk-anim-rise, .pk-anim-fade, .pk-stagger > *) { animation: none; }

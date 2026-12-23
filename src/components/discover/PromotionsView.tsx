@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, Chip, ChipRow, EmptyState } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { plural } from "@/lib/format";
@@ -22,15 +23,15 @@ export function PromotionsView() {
 
   const category = params.get("category") ?? "";
   const endingSoon = params.get("endingSoon") === "1";
-  const [result, setResult] = useState<BrowseResult | null>(null);
+  const [result, setResult] = useKept<BrowseResult | null>("promotions", null);
   // Kept from the last answer that had them, so the chips don't flicker while loading.
-  const [categories, setCategories] = useState<DealCategory[]>([]);
-  const [markets, setMarkets] = useState<BrowseResult["markets"]>([]);
+  const [categories, setCategories] = useKept<DealCategory[]>("promotions:groups", []);
+  const [markets, setMarkets] = useKept<BrowseResult["markets"]>("promotions:markets", []);
   const onResult = useCallback((r: BrowseResult) => {
     setResult(r);
     if (r.dealCategories) setCategories(r.dealCategories);
     setMarkets(r.markets);
-  }, []);
+  }, [setResult, setCategories, setMarkets]);
 
   // "Near me" is the customer's own market, shown only when it has deals.
   const loc = userLocation?.trim().toLowerCase();

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useKept } from "@/lib/pageMemory";
 import { cdnLoader } from "@/lib/cdnImage";
 import { useCallback, useEffect, useState } from "react";
 import { Icons } from "@/components/icons";
@@ -276,12 +277,11 @@ const RANGE_OPTIONS = [
 export function ShopAnalytics() {
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [days, setDays] = useState<Range>("7");
-  const [data, setData] = useState<Analytics | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
-  const [attempt, setAttempt] = useState(0);
+  const [days, setDays] = useKept<Range>("shop-analytics:days", "7");
   // Switching range keeps the old numbers dimmed until the new ones arrive.
-  const [loaded, setLoaded] = useState<Range | null>(null);
+  const [data, setData, loaded] = useKept<Analytics | null>(`shop-analytics:${days}`, null, { carry: true });
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(data ? "ready" : "loading");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -295,14 +295,13 @@ export function ShopAnalytics() {
         if (!active) return;
         if (d === "none") return setState("none");
         setData(d);
-        setLoaded(days);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [days, attempt]);
+  }, [days, attempt, setData]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   const versus = days === "7" ? "vs last week" : `vs the ${days} days before`;
@@ -346,7 +345,7 @@ export function ShopAnalytics() {
       </span>
     );
     body = (
-      <div className={cn("flex flex-col gap-3 transition-opacity lg:gap-4", loaded !== days && "opacity-60")} aria-busy={loaded !== days}>
+      <div className={cn("flex flex-col gap-3 transition-opacity lg:gap-4", !loaded && "opacity-60")} aria-busy={!loaded}>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
           <Stat label="Sales" value={formatMoney(data.sales.total)} sub={<Change value={data.sales.change} suffix={data.sales.change === null ? "online and walk-in" : versus} />} href="/shop/sales" />
           <Stat label="Orders" value={formatNumber(data.orders.count)} sub={ordersSub} href="/shop/orders" />

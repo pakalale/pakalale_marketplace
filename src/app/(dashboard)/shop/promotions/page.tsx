@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, EmptyState } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
@@ -21,9 +22,9 @@ interface PromotionRow {
 }
 
 export default function ShopPromotionsPage() {
-  const [promotions, setPromotions] = useState<PromotionRow[]>([]);
+  const [promotions, setPromotions, known] = useKept<PromotionRow[]>("shop-promotions", []);
   // When the list was read, for "ends in N days".
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useKept("shop-promotions:read", 0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export default function ShopPromotionsPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the fetch that follows
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
 
   const stop = async (id: string) => {
@@ -68,7 +70,7 @@ export default function ShopPromotionsPage() {
     }
   };
 
-  if (loading) {
+  if (loading && !known) {
     return (
       <Banner tone="info" title="Loading your promotions" className="mx-4 sm:mx-0">
         Please wait…
@@ -76,7 +78,7 @@ export default function ShopPromotionsPage() {
     );
   }
 
-  if (error) {
+  if (error && !known) {
     return (
       <Banner tone="danger" title="Couldn't load promotions" className="mx-4 sm:mx-0" actions={<Button size="sm" onClick={() => void load()}>Try again</Button>}>
         {error}

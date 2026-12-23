@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { CartButton } from "@/components/app/TopActions";
 import { DesktopBar, useMessageShop } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
@@ -141,7 +142,7 @@ function ListSkeleton() {
 export function OrdersView() {
   const params = useSearchParams();
   const router = useRouter();
-  const [orders, setOrders] = useState<BuyerOrder[] | null | undefined>(undefined);
+  const [orders, setOrders] = useKept<BuyerOrder[] | null | undefined>("orders", undefined);
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Tab>(params.get("tab") === "past" ? "past" : "active");
   const { message, messaging } = useMessageShop();
@@ -152,11 +153,11 @@ export function OrdersView() {
     fetch("/api/customer/orders", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data: { orders: BuyerOrder[] }) => active && setOrders(data.orders))
-      .catch(() => active && setOrders(null));
+      .catch(() => active && setOrders((old) => old ?? null));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setOrders]);
 
   const activeOrders = orders?.filter((o) => !isPast(o)) ?? [];
   const pastOrders = orders?.filter(isPast) ?? [];

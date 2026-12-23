@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { joinPageMemory } from "@/lib/pageMemory";
 
 export interface OwnShopInfo {
   id: string;
@@ -31,6 +32,9 @@ export function refreshOwnShop() {
   cached = undefined;
   request = null;
 }
+
+// Without this the next person to sign in on this phone saw the last one's shop.
+joinPageMemory({ forget: refreshOwnShop, refresh: () => (request = null) });
 
 /** The signed-in owner's shop: undefined while loading, null when there is none. */
 export function useOwnShop(userId: string | undefined) {

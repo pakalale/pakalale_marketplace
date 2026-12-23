@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { joinPageMemory, useKept } from "@/lib/pageMemory";
 
 // ── Client-side cache with stale-while-revalidate ──
 const clientCache = new Map<string, { data: unknown; timestamp: number }>();
@@ -9,13 +10,8 @@ const CACHE_MAX = 200; // Max cached entries
 
 function getCachedData<T>(key: string): T | null {
   const entry = clientCache.get(key);
-  if (!entry) return null;
-  if (Date.now() - entry.timestamp > STALE_TIME * 5) {
-    // Expired after 5x stale time
-    clientCache.delete(key);
-    return null;
-  }
-  return entry.data as T;
+  // Old answers still show while a fresh one loads (isStale decides that).
+  return entry ? (entry.data as T) : null;
 }
 
 function setCachedData(key: string, data: unknown): void {
@@ -33,6 +29,11 @@ function invalidateClientCache(prefix?: string): void {
     if (!prefix || key.startsWith(prefix)) clientCache.delete(key);
   }
 }
+
+joinPageMemory({
+  forget: () => clientCache.clear(),
+  refresh: () => clientCache.forEach((entry) => (entry.timestamp = 0)),
+});
 
 function isStale(key: string): boolean {
   const entry = clientCache.get(key);
@@ -382,7 +383,7 @@ export interface FeedPostDetailData {
 /** Full post with comments, reactions and share records for the post page. */
 export function useFeedPostDetail(postId: string | null) {
   const url = postId ? `/api/feed/${encodeURIComponent(postId)}` : null;
-  const [post, setPost] = useState<FeedPostDetailData | null>(null);
+  const [post, setPost, known] = useKept<FeedPostDetailData | null>(`people:${postId ?? ""}`, null);
   const [error, setError] = useState<string | null>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
@@ -409,10 +410,10 @@ export function useFeedPostDetail(postId: string | null) {
       });
 
     return () => { cancelled = true; };
-  }, [url]);
+  }, [url, setPost]);
 
-  const loading = Boolean(url) && loadedUrl !== url;
-  return { post, setPost, loading, error };
+  const loading = Boolean(url) && loadedUrl !== url && !known;
+  return { post, setPost, loading, error: known ? null : error };
 }
 
 export async function addFeedComment(

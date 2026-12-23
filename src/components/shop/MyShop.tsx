@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/pageMemory";
 import { cdnUrl } from "@/lib/cdnImage";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ElementType } from "react";
@@ -62,8 +63,8 @@ function Row({ icon: Icon, title, text, href, pill, first }: { icon: ElementType
 export function MyShop() {
   const user = useAuthStore((s) => s.user);
   const shop = useOwnShop(user?.id);
-  const [data, setData] = useState<MyShopData | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [data, setData] = useKept<MyShopData | null>("my-shop", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(data ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -80,11 +81,11 @@ export function MyShop() {
         setData(d);
         setState("ready");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   const share = data ? () => void shareLink(data.shop.name, `/s/${data.shop.id}`) : undefined;

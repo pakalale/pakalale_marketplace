@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppFrame } from "@/components/app/AppFrame";
 import { Skeleton } from "@/components/pk";
@@ -18,8 +18,9 @@ import { useAuthStore } from "@/store/authStore";
 export default function DiscoverLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const mounted = useHydrated();
-  const { user, isAuthenticated, login, logout } = useAuthStore();
-  const [checked, setChecked] = useState(false);
+  // Checked once while the app is open: coming here from another tab shows the
+  // page at once, and the check below runs again behind it.
+  const { user, isAuthenticated, login, logout, hasCheckedSession: checked, markSessionChecked } = useAuthStore();
   useGlobalSocket(isAuthenticated && user?.role === "customer" ? user.id : undefined);
 
   useEffect(() => {
@@ -36,12 +37,12 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
       })
       .catch(() => {})
       .finally(() => {
-        if (active) setChecked(true);
+        if (active) markSessionChecked();
       });
     return () => {
       active = false;
     };
-  }, [login, logout, mounted]);
+  }, [login, logout, markSessionChecked, mounted]);
 
   const pathname = usePathname();
   const role = user?.role;

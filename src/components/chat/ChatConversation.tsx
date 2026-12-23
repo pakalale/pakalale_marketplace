@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetKept, useKept } from "@/lib/pageMemory";
 import { cdnUrl } from "@/lib/cdnImage";
 import { Copy, Mic } from "lucide-react";
 import Link from "next/link";
@@ -85,6 +86,7 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
       const r = await fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) });
       if (!r.ok) throw new Error();
       onChanged();
+      forgetKept(`chat:${chatId}`);
       showToast("Conversation deleted");
       router.replace(backHref);
     } catch {
@@ -242,7 +244,7 @@ function actionsFor(m: ThreadMessage, viewerId?: string) {
 
 export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBase = "/customer/orders", profileBase = "/customer/profile" }: Props) {
   const router = useRouter();
-  const [thread, setThread] = useState<Thread | undefined | null>(undefined);
+  const [thread, setThread] = useKept<Thread | undefined | null>(`chat:${chatId}`, undefined);
   const [pending, setPending] = useState<ThreadMessage[]>([]);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);
@@ -273,18 +275,18 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         setPending((p) => p.filter((m) => !d.messages.some((s) => s.content === m.content && s.senderId === m.senderId && Math.abs(new Date(s.timestamp).getTime() - new Date(m.timestamp).getTime()) < 60_000)));
       })
       .catch(() => setThread((t) => (t ? t : null)));
-  }, [chatId]);
+  }, [chatId, setThread]);
 
   useEffect(() => {
     let active = true;
     fetch(`/api/chat/${chatId}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: Thread) => active && setThread(d))
-      .catch(() => active && setThread(null));
+      .catch(() => active && setThread((t) => t ?? null));
     return () => {
       active = false;
     };
-  }, [chatId]);
+  }, [chatId, setThread]);
 
   // Realtime keeps it live; a slow poll covers a dropped connection.
   const { startTyping, stopTyping } = useSocket({

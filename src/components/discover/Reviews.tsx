@@ -2,6 +2,7 @@
 
 import { Star } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Avatar, ListRowSkeleton } from "@/components/pk";
 import { formatDate } from "@/lib/format";
 
@@ -43,7 +44,7 @@ export function Reviews({
   /** What shows when there are none yet. */
   empty?: ReactNode;
 }) {
-  const [data, setData] = useState<{ reviews: Review[]; total: number } | null>(null);
+  const [data, setData] = useKept<{ reviews: Review[]; total: number } | null>(`reviews:${shopId ?? ""}:${productId ?? ""}:${limit}`, null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
@@ -57,9 +58,9 @@ export function Reviews({
     return () => {
       active = false;
     };
-  }, [shopId, productId, limit]);
+  }, [shopId, productId, limit, setData]);
 
-  if (failed) return <p className="m-0 text-body-sm text-ink-muted">Reviews didn&rsquo;t load. Try again later.</p>;
+  if (failed && !data) return <p className="m-0 text-body-sm text-ink-muted">Reviews didn&rsquo;t load. Try again later.</p>;
   if (!data)
     return (
       <div aria-busy>

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, IconButton, ShellColumns, Skeleton, TopBar, TopBarDesktop } from "@/components/pk";
 import { HomeFeed } from "@/components/home/HomeFeed";
-import { FeedEnd, useBarHidesOnScroll } from "@/components/home/HomeSections";
+import { FeedEnd } from "@/components/home/HomeSections";
 import { AdminBanner } from "@/components/discover/shared";
 import { useHydrated } from "@/hooks/useHydrated";
 import { formatDate } from "@/lib/format";
@@ -110,12 +111,11 @@ export function ShopHome() {
   const shop = useOwnShop(user?.id);
   const mounted = useHydrated();
   const unread = useNotificationStore((s) => s.unreadCount);
-  const [data, setData] = useState<ShopHomeData | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error" | "none">("loading");
+  const [data, setData] = useKept<ShopHomeData | null>("shop-home", null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "none">(data ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [feedKey, setFeedKey] = useState(0);
   const [composer, setComposer] = useState<ComposeKind | "choose" | null>(null);
-  useBarHidesOnScroll();
 
   useEffect(() => {
     let active = true;
@@ -130,11 +130,11 @@ export function ShopHome() {
         setData(d);
         setState(d ? "ready" : "none");
       })
-      .catch(() => active && setState("error"));
+      .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, setData]);
 
   // Links such as the setup checklist's "Make your first promotion" open the composer.
   const asked = params.get("post");
@@ -166,7 +166,6 @@ export function ShopHome() {
 
   const phoneBar = (
     <TopBar
-      className="pk-topbar-hides"
       actions={
         <div className="flex items-center gap-2">
           <IconButton icon={Icons.search} label="Search" href="/search" variant="filled" />

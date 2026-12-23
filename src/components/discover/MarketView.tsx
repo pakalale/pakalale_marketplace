@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useKept } from "@/lib/pageMemory";
 import { cdnLoader } from "@/lib/cdnImage";
 import { marketImage } from "@/lib/marketImages";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -75,7 +76,7 @@ export function MarketView({ slug }: { slug: string }) {
   const signedIn = useSignedInCustomer();
   const isGuest = useAuthStore((s) => !s.isAuthenticated);
   const follow = useFollowShops();
-  const [data, setData] = useState<MarketData | null>(null);
+  const [data, setData] = useKept<MarketData | null>(`market:${slug}`, null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
@@ -109,7 +110,7 @@ export function MarketView({ slug }: { slug: string }) {
     return () => {
       active = false;
     };
-  }, [slug, attempt]);
+  }, [slug, attempt, setData]);
 
   const back = () => (window.history.length > 1 ? router.back() : router.replace("/markets"));
   const m = data?.market;

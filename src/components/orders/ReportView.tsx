@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { DesktopBar } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
 import { Banner, Button, IconButton, Meta, Picture, Radio, Skeleton, TextArea, TopBar, showToast } from "@/components/pk";
@@ -24,7 +25,7 @@ const MAX_PHOTOS = 4;
  */
 export function ReportView({ orderId }: { orderId: string }) {
   const router = useRouter();
-  const [order, setOrder] = useState<BuyerOrder | null | undefined>(undefined);
+  const [order, setOrder] = useKept<BuyerOrder | null | undefined>(`order:${orderId}`, undefined);
   const [attempt, setAttempt] = useState(0);
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
@@ -41,11 +42,11 @@ export function ReportView({ orderId }: { orderId: string }) {
     fetch(`/api/customer/orders/${orderId}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((data: { order: BuyerOrder }) => active && setOrder(data.order))
-      .catch(() => active && setOrder(null));
+      .catch(() => active && setOrder((old) => old ?? null));
     return () => {
       active = false;
     };
-  }, [orderId, attempt]);
+  }, [orderId, attempt, setOrder]);
 
   const addPhoto = async (file: File | undefined) => {
     if (!file) return;

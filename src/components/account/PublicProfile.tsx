@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Eye, Lock, Star } from "lucide-react";
+import { useKept } from "@/lib/pageMemory";
 import { Avatar, Button, EmptyState, ListRowSkeleton, ShellColumns, Skeleton, TopBar } from "@/components/pk";
 import ImageViewerModal from "@/components/ImageViewerModal";
 import { Icons } from "@/components/icons";
@@ -49,8 +50,8 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
   const router = useRouter();
   const me = useAuthStore((s) => s.user);
   const own = useOwnShop(area === "shop" ? me?.id : undefined);
-  const [data, setData] = useState<Profile | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
+  const [data, setData] = useKept<Profile | null>(`person:${userId}`, null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">(data ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [starting, setStarting] = useState(false);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
@@ -70,11 +71,11 @@ export function PublicProfile({ userId, area }: { userId: string; area: "custome
         setData(d);
         setState("ready");
       })
-      .catch(() => live && setState("failed"));
+      .catch(() => live && setState((s) => (s === "ready" ? s : "failed")));
     return () => {
       live = false;
     };
-  }, [userId, attempt, router]);
+  }, [userId, attempt, router, setData]);
 
   const settings = area === "shop" ? "/shop/settings" : "/customer/settings";
   const editHref = area === "shop" ? "/shop/settings/me" : "/customer/settings/profile";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, EmptyState, SearchField, ShopCard, Skeleton, showToast } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import type { ShopHit } from "@/lib/shopCards";
@@ -23,8 +24,8 @@ async function fetchShops(q: string, page: number): Promise<Omit<Listing, "q" | 
 export function ShopsView() {
   const signedIn = useSignedInCustomer();
   const follow = useFollowShops();
-  const [q, setQ] = useState("");
-  const [list, setList] = useState<Listing | null>(null);
+  const [q, setQ] = useKept("shops:q", "");
+  const [list, setList] = useKept<Listing | null>("shops", null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -37,7 +38,15 @@ export function ShopsView() {
         fetchShops(term, 1)
           .then((d) => {
             if (!active) return;
-            setList({ ...d, q: term, page: 1 });
+            setList((l) => {
+              // Coming back to a longer list: refresh what is there and leave the reader's place alone.
+              if (l && l.q === term && l.page > 1) {
+                const fresh = new Map([...d.following, ...d.shops].map((s) => [s.id, s]));
+                const followed = new Set(d.following.map((s) => s.id));
+                return { ...l, following: d.following, shops: l.shops.filter((s) => !followed.has(s.id)).map((s) => fresh.get(s.id) ?? s) };
+              }
+              return { ...d, q: term, page: 1 };
+            });
             setFailed(false);
           })
           .catch(() => active && setFailed(true));
@@ -48,7 +57,7 @@ export function ShopsView() {
       active = false;
       clearTimeout(t);
     };
-  }, [term, attempt]);
+  }, [term, attempt, setList]);
 
   const more = async () => {
     if (!list) return;

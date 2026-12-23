@@ -5,7 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Icons } from "@/components/icons";
-import { useNavScrollVisibility } from "@/hooks/useNavScrollVisibility";
+import { useHydrated } from "@/hooks/useHydrated";
+import { homeForRole } from "@/lib/authRedirect";
+import { useAuthStore } from "@/store/authStore";
 import Logo from "@/components/brand/Logo";
 import { CountBadge, IconButton } from "./Button";
 import { Avatar } from "./Identity";
@@ -69,11 +71,10 @@ function isActive(item: NavItem, pathname: string, homeHref: string) {
 export function BottomNav({ items, className }: { items: NavItem[]; className?: string }) {
   const pathname = usePathname() ?? "/";
   const home = items[0]?.href ?? "/";
-  const navVisible = useNavScrollVisibility();
   return (
-    <div className={cn("pk-bottomnav-wrap", className, !navVisible && "pk-bottomnav-hidden")}>
-      <div className="pk-bottomnav-spacer" aria-hidden style={navVisible ? undefined : { height: 0 }} />
-      <nav className={cn("pk-bottomnav transition-transform duration-300", !navVisible && "translate-y-full")} aria-label="Main" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div className={cn("pk-bottomnav-wrap", className)}>
+      <div className="pk-bottomnav-spacer" aria-hidden />
+      <nav className="pk-bottomnav" aria-label="Main" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const active = isActive(item, pathname, home);
           const Icon = item.icon;
@@ -118,6 +119,9 @@ export function TopBar({ title, backHref, search, actions, className }: TopBarPr
     if (window.history.length > 1) router.back();
     else router.replace(backHref ?? "/");
   };
+  // The logo opens this person's own home. "/" would send them there too, but by way of a blank page.
+  const role = useAuthStore((s) => (s.isAuthenticated ? s.user?.role : undefined));
+  const home = useHydrated() && role ? homeForRole(role) : "/";
   return (
     <header className={cn("pk-topbar pk-shell-mobile-only", title && "pk-topbar-back", className)}>
       {title ? (
@@ -127,7 +131,7 @@ export function TopBar({ title, backHref, search, actions, className }: TopBarPr
         </>
       ) : (
         <>
-          <Link href="/" aria-label="Pakalale home" className="flex flex-none items-center">
+          <Link href={home} aria-label="Pakalale home" className="flex flex-none items-center">
             <Logo height={28} />
           </Link>
           {search ?? <span className="flex-1" />}

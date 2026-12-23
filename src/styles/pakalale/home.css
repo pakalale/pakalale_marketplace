@@ -95,16 +95,11 @@
 .pk-follow-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 600; }
 
 /* ---------- Feed tabs: stay under the top bar ---------- */
-.pk-feed-tabs { position: sticky; top: var(--topbar-h); z-index: calc(var(--z-sticky) - 1); padding: 6px; background: var(--bg); transition: top var(--motion-base) var(--ease-out); }
+.pk-feed-tabs { position: sticky; top: var(--topbar-h); z-index: calc(var(--z-sticky) - 1); padding: 6px; background: var(--bg); }
 .pk-feed-tabs .pk-seg-item { height: 42px; font-size: 14px; border-radius: 10px; }
-[data-bar-hidden] .pk-feed-tabs { top: 0; }
 @media (min-width: 1024px) {
-  .pk-feed-tabs, [data-bar-hidden] .pk-feed-tabs { top: var(--topbar-h-desktop); padding: var(--space-2) 0; margin: calc(-1 * var(--space-2)) 0; }
+  .pk-feed-tabs { top: var(--topbar-h-desktop); padding: var(--space-2) 0; margin: calc(-1 * var(--space-2)) 0; }
 }
-
-/* ---------- Phone top bar that slides away while reading down ---------- */
-.pk-topbar-hides { transition: transform var(--motion-base) var(--ease-out); }
-[data-bar-hidden] .pk-topbar-hides { transform: translateY(-100%); }
 
 /* ---------- Sidebar: the smaller category rows ---------- */
 .pk-side-item.pk-side-item-sm { height: 40px; font-size: 14px; font-weight: 500; }

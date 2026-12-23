@@ -19,7 +19,7 @@ export default function PromptCard({ icon, title, description, onClose, classNam
       role="dialog"
       aria-labelledby="app-prompt-title"
       className={cn(
-        "fixed inset-x-3 bottom-20 z-45 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl animate-in fade-in slide-in-from-bottom-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96",
+        "absolute inset-x-3 bottom-20 z-45 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl animate-in fade-in slide-in-from-bottom-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 lg:fixed",
         className
       )}
     >

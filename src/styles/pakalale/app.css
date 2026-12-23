@@ -183,6 +183,8 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
   html { overscroll-behavior: none; }
   .app-scroll-clip { position: relative; height: 100dvh; overflow: hidden; }
   .app-scroll { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; }
+  /* Not fixed: a finger on a fixed element can't scroll the area it is in. */
+  .app-float { position: sticky; bottom: 0; z-index: 45; height: 0; }
   .app-pull {
     position: absolute; left: 50%; top: -44px; z-index: calc(var(--z-nav) + 2); display: grid; place-items: center;
     width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink-brand);

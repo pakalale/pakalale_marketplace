@@ -346,7 +346,7 @@ export async function replyToLooking(args: { postId: string; ownerId: string; pr
       out.push(m);
     }
     const last = out[out.length - 1];
-    await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: last.id, lastMessageAt: last.createdAt, archivedBy: { deleteMany: {} } } });
+    await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: last.id, lastMessageAt: last.createdAt } });
     return out;
   });
   await linkChat({ id: chatId }, { productId: product.id }, { customerId: record.customerId, shopOwnerId: args.ownerId }).catch((error) => console.error("Looking-for chat link failed:", error));

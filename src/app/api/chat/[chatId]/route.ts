@@ -20,6 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       select: {
         id: true,
         ...ABOUT_SELECT,
+        archivedBy: { where: { userId: session.id }, select: { archivedAt: true } },
         participants: { select: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, phone: true, lastActiveAt: true } } } },
       },
     });
@@ -30,7 +31,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const shop = other ? shops.get(other.id) ?? null : null;
 
     const rows = await prisma.message.findMany({
-      where: { chatId },
+      // Someone who deleted this chat only sees what came after.
+      where: { chatId, ...(chat.archivedBy[0] ? { createdAt: { gt: chat.archivedBy[0].archivedAt } } : {}) },
       orderBy: { createdAt: "desc" },
       take: PAGE,
       include: { reads: { select: { userId: true } } },

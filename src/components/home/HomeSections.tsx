@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Icons } from "@/components/icons";
 import { categoryIcon } from "@/components/discover/shared";
 import { designOf, itemSummary, paymentPlan, stepOf, stepsOf } from "@/components/orders/buyerShared";
-import { Avatar, Button, IconButton, Picture, RailSection, Skeleton, colourFor, discountLabel, orderStatusLabel } from "@/components/pk";
+import { Avatar, Button, IconButton, Picture, RailSection, Skeleton, colourFor, discountLabel, orderStatusLabel, showToast } from "@/components/pk";
 import type { BuyerOrder } from "@/lib/buyerOrders";
 import type { DiscoverProduct } from "@/lib/discover";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
@@ -13,6 +13,7 @@ import { marketImage } from "@/lib/marketImages";
 import { photoLook } from "@/lib/photoShape";
 import { productHref } from "@/lib/productLink";
 import { cn } from "@/lib/utils";
+import { savedItemFrom, useWishlistStore } from "@/store/wishlistStore";
 
 /* ---------------------------------------------------------------- Data */
 
@@ -256,19 +257,37 @@ function SeeAll({ href }: { href: string }) {
 
 /* ---------------------------------------------------------------- Deals */
 
+/** Saves a promotion without opening it. Sits beside the card's link, not inside it. */
+function SaveHeart({ d, variant, className }: { d: DiscoverProduct; variant?: "float"; className?: string }) {
+  const saved = useWishlistStore((s) => s.items.some((item) => item.id === d.id));
+  const toggle = useWishlistStore((s) => s.toggle);
+  return (
+    <IconButton
+      icon={Icons.saveProduct}
+      variant={variant}
+      label={saved ? `Remove ${d.name} from saved` : `Save ${d.name}`}
+      pressed={saved}
+      onClick={() => showToast(toggle(savedItemFrom(d)) ? "Saved" : "Removed from Saved")}
+      className={className}
+    />
+  );
+}
+
 /** Phones, in the feed: promotions ending first, as a sideways strip with auto-scroll. */
 export function PromotionsStrip() {
   const deals = usePromotions();
   const stripRef = useRef<HTMLDivElement>(null);
   const [isScrolling, setIsScrolling] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setTimeout(() => setIsScrolling(true), 5000);
     return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (!isScrolling || !stripRef.current) return;
+    if (!isScrolling || touched || !stripRef.current) return;
     const scrollStep = 220;
     let target = stripRef.current.scrollLeft;
     const step = () => {
@@ -283,22 +302,26 @@ export function PromotionsStrip() {
     };
     const id = setInterval(step, 3000);
     return () => clearInterval(id);
-  }, [isScrolling]);
+  }, [isScrolling, touched]);
 
   if (!deals?.length) return null;
   return (
     <section aria-labelledby="deals-strip" className="pk-feed-insert flex flex-col gap-3 py-4">
       <Heading id="deals-strip" title="Promotions ending soon" icon={<img src="/promo.gif" alt="Promotions" className="pk-ico-sm text-primary" aria-hidden />} href="/promotions" />
-      <div className="pk-hscroll" ref={stripRef}>
+      {/* Once someone touches the strip it stops moving, so a heart never slides from under a thumb. */}
+      <div className="pk-hscroll" ref={stripRef} onPointerDown={() => setTouched(true)} onFocus={() => setTouched(true)}>
         {deals.map((d) => (
-          <Link key={d.id} href={productHref(d)} className="pk-deal-card">
-            <span className="relative block">
-              <Picture src={d.photo} alt={d.name} sizes="150px" className="pk-deal-photo" {...photoLook(d.photoDetails?.[0], "15:13")} />
-              {d.wasPrice && <span className="pk-pill pk-pill-sale absolute left-2 top-2">{discountLabel(d.price, d.wasPrice)}</span>}
-            </span>
-            <span className="truncate text-label-sm text-ink">{d.name}</span>
-            <DealPrice d={d} />
-          </Link>
+          <div key={d.id} className="relative">
+            <Link href={productHref(d)} className="pk-deal-card">
+              <span className="relative block">
+                <Picture src={d.photo} alt={d.name} sizes="150px" className="pk-deal-photo" {...photoLook(d.photoDetails?.[0], "15:13")} />
+                {d.wasPrice && <span className="pk-pill pk-pill-sale absolute left-2 top-2">{discountLabel(d.price, d.wasPrice)}</span>}
+              </span>
+              <span className="truncate text-label-sm text-ink">{d.name}</span>
+              <DealPrice d={d} />
+            </Link>
+            <SaveHeart d={d} variant="float" className="absolute right-2 top-2" />
+          </div>
         ))}
       </div>
     </section>
@@ -327,8 +350,8 @@ export function PromotionsList() {
     <RailSection title="Promotions ending soon" icon={<img src="/promo.gif" alt="Promotions" className="pk-ico-sm text-primary" aria-hidden />} action={<SeeAll href="/promotions" />}>
       <ul className="pk-rail-list">
         {deals.slice(0, 4).map((d) => (
-          <li key={d.id}>
-            <Link href={productHref(d)} className="pk-rail-row">
+          <li key={d.id} className="flex items-center gap-1">
+            <Link href={productHref(d)} className="pk-rail-row min-w-0 flex-1">
               <Picture src={d.photo} alt="" sizes="44px" className="pk-rail-thumb" {...photoLook(d.photoDetails?.[0], "1:1")} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body-sm text-ink">{d.name}</span>
@@ -336,6 +359,7 @@ export function PromotionsList() {
               </span>
               {d.endsAt && <span className="pk-pill flex-none">{formatEndsAt(d.endsAt)}</span>}
             </Link>
+            <SaveHeart d={d} className="-mr-2 flex-none" />
           </li>
         ))}
       </ul>
@@ -393,7 +417,7 @@ export function FollowingRow({ shops }: { shops: { id: string; name: string; log
   if (shops.length === 0) return null;
   return (
     <section className="pk-home-card flex flex-col gap-3 px-0" aria-labelledby="following-row">
-      <Heading id="following-row" title="Shops you follow" href="/markets" />
+      <Heading id="following-row" title="Shops you follow" href="/shops" />
       <div className="pk-hscroll">
         {shops.map((s) => (
           <Link key={s.id} href={`/s/${s.id}`} className="pk-follow" aria-label={s.hasNew ? `${s.name}, new posts` : s.name}>

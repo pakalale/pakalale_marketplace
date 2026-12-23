@@ -34,13 +34,14 @@ import { calendarDaysBetween, formatDate, formatMoney } from "@/lib/format";
 import { productHref } from "@/lib/productLink";
 import { useCartStore } from "@/store/cartStore";
 import { usePushStore } from "@/store/pushStore";
+import { MAX_VIDEO_MB, uploadVideo } from "@/lib/uploadVideo";
 import { cn } from "@/lib/utils";
 import { AttachSheet, OrderPicker, type AttachChoice } from "./ChatPickers";
+import { MediaTray, type PickedMedia } from "./MediaTray";
 import { mapsUrl, orderLineText, productSubtitle, type ChatAbout, type Thread, type ThreadMessage } from "./chatShared";
 
 const SAFETY = "Pay only when you collect. Pakalale and shops never ask you to send money first.";
-/** Vercel refuses request bodies over 4.5 MB, and videos can't be shrunk on the phone. */
-const MAX_VIDEO = 4 * 1024 * 1024;
+const MAX_MEDIA = 10;
 const QUICK_REPLIES = ["Where is the shop?", "Is the price final?"];
 
 interface Props {
@@ -76,6 +77,21 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
   const otherPhone = (other as { phone?: string } | null)?.phone ?? shop?.phone ?? null;
   const phone = otherPhone ? `tel:${otherPhone.replace(/[^\d+]/g, "")}` : null;
   const [viewingAvatar, setViewingAvatar] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      const r = await fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) });
+      if (!r.ok) throw new Error();
+      onChanged();
+      showToast("Conversation deleted");
+      router.replace(backHref);
+    } catch {
+      showToast("Couldn't delete the conversation. Try again.");
+      setDeleting(false);
+    }
+  };
   return (
     <>
     <header className="flex min-h-[var(--topbar-h)] shrink-0 items-center gap-2 border-b border-line bg-surface px-1 lg:min-h-[68px] lg:px-4">
@@ -114,16 +130,7 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
               items={[
                 ...(shop ? [{ label: "View shop", icon: Icons.shop, onSelect: () => router.push(`/s/${shop.id}`) }] : []),
                 ...(other?.role === "customer" ? [{ label: "View profile", icon: Icons.account, onSelect: () => router.push(`${profileBase}/${other.id}`) }] : []),
-                { label: "Delete conversation", icon: Icons.delete, danger: true, onSelect: () => {
-                  fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) })
-                    .then((r) => {
-                      if (!r.ok) throw new Error();
-                      onChanged();
-                      showToast("Conversation deleted.");
-                      router.replace(backHref);
-                    })
-                    .catch(() => showToast("Couldn't delete the conversation. Try again."));
-                } },
+                { label: "Delete conversation", icon: Icons.delete, danger: true, onSelect: () => setConfirming(true) },
               ]}
             />
           </div>
@@ -133,6 +140,20 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
     {viewingAvatar && (
       <ImageViewerModal isOpen onClose={() => setViewingAvatar(null)} images={[viewingAvatar]} alt={name || "Profile picture"} />
     )}
+      <Dialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Delete this conversation?"
+        description={`Its messages are removed from your account for good. ${name || "The other person"} keeps their copy, and can still message you.`}
+        actions={
+          <>
+            <Button onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button variant="danger" loading={deleting} onClick={() => void remove()}>
+              Delete
+            </Button>
+          </>
+        }
+      />
     </>
   );
 }
@@ -238,13 +259,11 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-  const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
+  const [media, setMedia] = useState<PickedMedia[]>([]);
   const [mediaUploading, setMediaUploading] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const pinnedToBottom = useRef(true);
   const { upload, uploading } = useUpload({ folder: "pakalale/chat", type: "image" });
-  const { upload: uploadVideo } = useUpload({ folder: "pakalale/chat", type: "video" });
 
   const load = useCallback(() => {
     return fetch(`/api/chat/${chatId}`)
@@ -388,49 +407,46 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
     }
   };
 
-  const sendPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return showToast("Choose a photo.");
-    const tempId = `pending-photo-${Date.now()}`;
-    const blobUrl = URL.createObjectURL(file);
-    setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "image", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
-    pinnedToBottom.current = true;
-          try {
-        const result = await upload(file);
-        if (!result) throw new Error("Upload failed");
-        await post({ content: result.url, type: "image" });
-        setPending((p) => p.filter((m) => m.id !== tempId));
-      } catch (error) {
-        setPending((p) => p.filter((m) => m.id !== tempId));
-        showToast(error instanceof Error ? error.message : "Couldn't send the photo. Try again.");
-      }
+  /** Adds to the tray; nothing is sent until the person has seen it there. */
+  const pickMedia = (files: File[]) => {
+    const usable = files.filter((f) => f.type.startsWith("image/") || (f.type.startsWith("video/") && f.size <= MAX_VIDEO_MB * 1024 * 1024));
+    const room = MAX_MEDIA - media.length;
+    if (usable.length < files.length) {
+      showToast(files.some((f) => f.type.startsWith("video/") && !usable.includes(f)) ? `Videos can be up to ${MAX_VIDEO_MB} MB.` : "Choose photos or videos.");
+    } else if (usable.length > room) showToast(`You can send ${MAX_MEDIA} at a time.`);
+    const picked = usable.slice(0, room).map((file) => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file), video: file.type.startsWith("video/") }));
+    if (picked.length) setMedia((m) => [...m, ...picked]);
   };
 
-  const sendSelectedMedia = async () => {
-    if (mediaFiles.length === 0) return;
-    const files = mediaFiles.filter((f) => !f.type.startsWith("video/") || f.size <= MAX_VIDEO);
-    if (files.length < mediaFiles.length) showToast("Videos can be up to 4 MB. Longer ones weren't sent.");
-    setMediaPreviewOpen(false);
-    setMediaFiles([]);
+  const dropMedia = (items: PickedMedia[]) => {
+    items.forEach((item) => URL.revokeObjectURL(item.url));
+    setMedia((m) => m.filter((item) => !items.includes(item)));
+  };
+
+  const sendMedia = async () => {
+    const items = media;
+    if (!items.length) return;
+    setMedia([]);
     setMediaUploading(true);
-    for (const file of files) {
-      const isVideo = file.type.startsWith("video/");
-      const tempId = `pending-media-${file.lastModified}-${Math.random().toString(36).slice(2)}`;
-      const blobUrl = URL.createObjectURL(file);
-      setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: isVideo ? "file" : "image", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
-      pinnedToBottom.current = true;
+    pinnedToBottom.current = true;
+    const at = new Date().toISOString();
+    setPending((p) => [...p, ...items.map((item): ThreadMessage => ({ id: item.id, chatId, senderId: viewer.id, senderName: viewer.name, content: item.url, type: item.video ? "file" : "image", isRead: false, readBy: [], meta: null, card: null, timestamp: at, pending: true }))]);
+    let failed = 0;
+    // One at a time, so they arrive in the order they were picked.
+    for (const item of items) {
       try {
-        // Photos shrink first: full-size phone photos are over the server's limit.
-        const sent = await (isVideo ? uploadVideo(file) : upload(file));
-        if (!sent) throw new Error();
-        await post({ content: sent.url, type: isVideo ? "file" : "image" });
-        setPending((p) => p.filter((m) => m.id !== tempId));
+        // Photos shrink first; videos can't, so they go straight to Cloudinary.
+        const url = item.video ? await uploadVideo(item.file) : (await upload(item.file))?.url;
+        if (!url) throw new Error();
+        await post({ content: url, type: item.video ? "file" : "image" });
       } catch {
-        setPending((p) => p.filter((m) => m.id !== tempId));
-        showToast("Couldn't send some media. Try again.");
+        failed += 1;
       }
+      setPending((p) => p.filter((m) => m.id !== item.id));
+      URL.revokeObjectURL(item.url);
     }
     setMediaUploading(false);
+    if (failed) showToast(failed === items.length ? "Couldn't send. Check your connection and try again." : `${failed} of ${items.length} couldn't be sent. Try those again.`);
   };
 
   const shareLocation = () => {
@@ -538,8 +554,9 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
     }
     if (m.type === "voice") return <VoiceMessage audioSrc={m.content} isOwn={mine} />;
     if (m.type === "file") {
-      if (/\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(m.content) || m.content.includes("/video/")) {
-        return <video src={m.content} controls className="max-h-72 w-full rounded-[var(--radius-md)]" />;
+      // A video still being sent plays from the phone's own copy (blob:).
+      if (/\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(m.content) || m.content.includes("/video/") || m.content.startsWith("blob:")) {
+        return <video src={m.content} controls playsInline preload="metadata" className="max-h-72 w-full rounded-[var(--radius-md)]" />;
       }
       return (
         <a href={m.content} target="_blank" rel="noreferrer" className="underline">
@@ -659,18 +676,23 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
                     const isPendingAny = imageGroup.some((m) => m.pending);
                     blocks.push(
                       <div key={msg.id} className={cn("flex max-w-full flex-col", mine ? "items-end" : "items-start", isPendingAny && "opacity-70")}>
-                        <div className="flex gap-1 w-64 overflow-hidden rounded-[var(--radius-md)]">
-                          <div className="relative flex-1 cursor-pointer" onClick={() => !isPendingAny && (setViewingImages(imageGroup.map(m => m.content)), setViewingIndex(0))}>
-                            <img src={cdnUrl(imageGroup[0].content, 400)} alt="Photo" className="block h-32 w-full object-cover" loading="lazy" decoding="async" />
-                          </div>
-                          <div className="relative flex-1 cursor-pointer" onClick={() => !isPendingAny && (setViewingImages(imageGroup.map(m => m.content)), setViewingIndex(1))}>
-                            <img src={cdnUrl(imageGroup[1].content, 400)} alt="Photo" className="block h-32 w-full object-cover" loading="lazy" decoding="async" />
-                            {imageGroup.length > 2 && (
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-2xl font-bold">
-                                +{imageGroup.length - 2}
-                              </div>
-                            )}
-                          </div>
+                        <div className="flex w-64 gap-1 overflow-hidden rounded-[var(--radius-md)]">
+                          {imageGroup.slice(0, 2).map((m, at) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              disabled={isPendingAny}
+                              aria-label={`View photo ${at + 1} of ${imageGroup.length}`}
+                              onClick={() => { setViewingImages(imageGroup.map((g) => g.content)); setViewingIndex(at); }}
+                              className="relative min-w-0 flex-1"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element -- chat photos come from any Cloudinary size */}
+                              <img src={cdnUrl(m.content, 400)} alt="" className="block h-32 w-full object-cover" loading="lazy" decoding="async" />
+                              {at === 1 && imageGroup.length > 2 && (
+                                <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-2xl font-bold text-white">+{imageGroup.length - 2}</span>
+                              )}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     );
@@ -726,7 +748,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
             void sendText(text);
           }}
         >
-          <IconButton icon={Icons.add} label="Send a photo, product, order or location" onClick={() => setSheet("attach")} disabled={!thread || busy || uploading} />
+          <IconButton icon={Icons.add} label="Send photos, videos, an order or your location" onClick={() => setSheet("attach")} disabled={!thread || busy || uploading || mediaUploading} />
           <label className="sr-only" htmlFor={`chat-input-${chatId}`}>
             Message {other?.name}
           </label>
@@ -766,34 +788,10 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         </form>
       </div>
 
-      {viewingImages.length > 0 && (
-        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center" onClick={() => setViewingImages([])}>
-          <button className="absolute top-4 right-4 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={e => { e.stopPropagation(); setViewingImages([]); }} aria-label="Close" type="button">
-            <Icons.close aria-hidden />
-          </button>
-          {viewingImages.length > 1 && (
-            <>
-              <button className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white" onClick={e => { e.stopPropagation(); setViewingIndex(i => (i - 1 + viewingImages.length) % viewingImages.length); }} aria-label="Previous" type="button">
-                <Icons.back aria-hidden />
-              </button>
-              <button className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/10 p-2 hover:bg-white/20 text-white" onClick={e => { e.stopPropagation(); setViewingIndex(i => (i + 1) % viewingImages.length); }} aria-label="Next" type="button">
-                <Icons.open aria-hidden />
-              </button>
-            </>
-          )}
-          <div className="flex items-center justify-center w-full h-full p-4 md:p-8" onClick={e => e.stopPropagation()}>
-            <img src={viewingImages[viewingIndex]} alt="" className="max-w-full max-h-full object-contain" decoding="async" />
-          </div>
-          {viewingImages.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-sm bg-white/10 px-3 py-1 rounded-full">
-              {viewingIndex + 1} / {viewingImages.length}
-            </div>
-          )}
-        </div>
-      )}
+      <ImageViewerModal isOpen={viewingImages.length > 0} onClose={() => setViewingImages([])} images={viewingImages} initialIndex={viewingIndex} alt="Photo" />
 
-      <input ref={photoRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) { setMediaFiles(files); setMediaPreviewOpen(true); } e.target.value = ""; }} />
-      <input ref={cameraRef} type="file" accept="image/*,video/*" capture="environment" multiple hidden onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) { setMediaFiles(files); setMediaPreviewOpen(true); } e.target.value = ""; }} />
+      <input ref={photoRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { pickMedia(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*,video/*" capture="environment" multiple hidden onChange={(e) => { pickMedia(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
 
       <AttachSheet
         open={sheet === "attach"}
@@ -808,30 +806,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         }}
       />
       {other && shop && <OrderPicker open={sheet === "order"} onOpenChange={(o) => setSheet(o ? "order" : null)} shopOwnerId={other.id} onPick={(id) => void sendCard({ kind: "order", orderId: id })} />}
-      <Dialog open={mediaPreviewOpen} onOpenChange={(o) => { if (o) setMediaPreviewOpen(true); else { setMediaPreviewOpen(false); setMediaFiles([]); } }} title="Send media" description="Preview selected media before sending" actions={<><Button onClick={() => { setMediaPreviewOpen(false); setMediaFiles([]); }}>Cancel</Button><Button variant="brand" onClick={sendSelectedMedia} disabled={mediaUploading}>Send {mediaFiles.length}</Button></>}>
-        {mediaFiles.length <= 2 ? (
-          <div className="flex gap-2">
-            {mediaFiles.map((file, i) => (
-              <div key={i} className="relative flex-1">
-                {file.type.startsWith("video/") ? <video src={URL.createObjectURL(file)} className="h-40 w-full rounded object-cover" /> : <img src={URL.createObjectURL(file)} alt="" className="h-40 w-full rounded object-cover" />}
-                <button type="button" onClick={() => setMediaFiles((prev) => prev.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 rounded-full bg-black/60 px-1 text-xs text-white">×</button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex gap-2">
-            {mediaFiles.slice(0, 2).map((file, i) => (
-              <div key={i} className="relative flex-1">
-                {file.type.startsWith("video/") ? <video src={URL.createObjectURL(file)} className="h-40 w-full rounded object-cover" /> : <img src={URL.createObjectURL(file)} alt="" className="h-40 w-full rounded object-cover" />}
-                {i === 1 && mediaFiles.length > 2 && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-white text-2xl font-bold">+{mediaFiles.length - 2}</div>
-                )}
-                <button type="button" onClick={() => setMediaFiles((prev) => prev.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 rounded-full bg-black/60 px-1 text-xs text-white">×</button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Dialog>
+      <MediaTray items={media} max={MAX_MEDIA} onRemove={(item) => dropMedia([item])} onCancel={() => dropMedia(media)} onAdd={() => photoRef.current?.click()} onSend={() => void sendMedia()} />
       <Dialog
         open={sheet === "location"}
         onOpenChange={(o) => setSheet(o ? "location" : null)}

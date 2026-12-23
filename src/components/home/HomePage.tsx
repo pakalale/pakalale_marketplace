@@ -107,7 +107,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
             afterSecond={<div className="lg:hidden flex flex-col gap-4"><CategoryRow /><MarketStrip />{signedIn ? <PromotionsStrip /> : <SaveForLater />}</div>}
             end={
               signedIn ? (
-                <FeedEnd text="Follow more shops to see more of what they post." action={<Button href="/markets" variant="primary">Browse markets</Button>} />
+                <FeedEnd text="Follow more shops to see more of what they post." action={<Button href="/shops" variant="primary">Find shops</Button>} />
               ) : (
                 <FeedEnd text="Create an account to follow shops and get their new stock first." action={<Button href="/signup" variant="primary">Create account</Button>} />
               )

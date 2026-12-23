@@ -185,7 +185,6 @@ export function LookingForSheet({ open, onOpenChange, initialText = "", onPosted
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        </BaseDialog.Portal>
         <BaseDialog.Popup className="pk-anim-fade fixed inset-0 z-[var(--z-sheet)] flex flex-col overflow-y-auto bg-bg outline-none w-full max-w-full">
           <header className="sticky top-0 z-10 flex h-14 flex-none items-center gap-2 border-b border-line bg-surface px-2">
             <BaseDialog.Close className="pk-iconbtn" aria-label="Close">
@@ -207,7 +206,8 @@ export function LookingForSheet({ open, onOpenChange, initialText = "", onPosted
             {fields}
           </div>
         </BaseDialog.Popup>
-      </BaseDialog.Root>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
   );
 }
 

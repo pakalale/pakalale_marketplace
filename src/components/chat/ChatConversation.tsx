@@ -39,6 +39,8 @@ import { AttachSheet, OrderPicker, type AttachChoice } from "./ChatPickers";
 import { mapsUrl, orderLineText, productSubtitle, type ChatAbout, type Thread, type ThreadMessage } from "./chatShared";
 
 const SAFETY = "Pay only when you collect. Pakalale and shops never ask you to send money first.";
+/** Vercel refuses request bodies over 4.5 MB, and videos can't be shrunk on the phone. */
+const MAX_VIDEO = 4 * 1024 * 1024;
 const QUICK_REPLIES = ["Where is the shop?", "Is the price final?"];
 
 interface Props {
@@ -242,6 +244,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const recorderRef = useRef<MediaRecorder | null>(null);
   const pinnedToBottom = useRef(true);
   const { upload, uploading } = useUpload({ folder: "pakalale/chat", type: "image" });
+  const { upload: uploadVideo } = useUpload({ folder: "pakalale/chat", type: "video" });
 
   const load = useCallback(() => {
     return fetch(`/api/chat/${chatId}`)
@@ -405,7 +408,8 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
 
   const sendSelectedMedia = async () => {
     if (mediaFiles.length === 0) return;
-    const files = [...mediaFiles];
+    const files = mediaFiles.filter((f) => !f.type.startsWith("video/") || f.size <= MAX_VIDEO);
+    if (files.length < mediaFiles.length) showToast("Videos can be up to 4 MB. Longer ones weren't sent.");
     setMediaPreviewOpen(false);
     setMediaFiles([]);
     setMediaUploading(true);
@@ -416,14 +420,10 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: isVideo ? "file" : "image", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
       pinnedToBottom.current = true;
       try {
-        const form = new FormData();
-        form.append("file", file);
-        form.append("folder", "pakalale/chat");
-        form.append("type", isVideo ? "video" : "image");
-        const res = await fetch("/api/upload", { method: "POST", body: form });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        await post({ content: data.url, type: isVideo ? "file" : "image" });
+        // Photos shrink first: full-size phone photos are over the server's limit.
+        const sent = await (isVideo ? uploadVideo(file) : upload(file));
+        if (!sent) throw new Error();
+        await post({ content: sent.url, type: isVideo ? "file" : "image" });
         setPending((p) => p.filter((m) => m.id !== tempId));
       } catch {
         setPending((p) => p.filter((m) => m.id !== tempId));

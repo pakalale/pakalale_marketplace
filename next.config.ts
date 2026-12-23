@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
       { source: "/customer/cart", destination: "/cart", permanent: false },
       // Redesign: the public feed is the home page now.
       { source: "/feed", destination: "/", permanent: false },
+      // Deals became Promotions; the query string is carried over.
+      { source: "/deals", destination: "/promotions", permanent: false },
       // Markets and storefronts are public now. A market link that named a shop
       // (notifications still carry these) opens that shop's storefront.
       { source: "/customer/locations", destination: "/markets", permanent: false },

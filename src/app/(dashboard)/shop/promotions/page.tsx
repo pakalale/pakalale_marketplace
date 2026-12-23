@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Banner, Button, EmptyState } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
-import { useAuthStore } from "@/store/authStore";
 
 interface PromotionRow {
   id: string;
@@ -22,8 +21,9 @@ interface PromotionRow {
 }
 
 export default function ShopPromotionsPage() {
-  const user = useAuthStore((s) => s.user);
   const [promotions, setPromotions] = useState<PromotionRow[]>([]);
+  // When the list was read, for "ends in N days".
+  const [now, setNow] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
@@ -36,6 +36,7 @@ export default function ShopPromotionsPage() {
       if (!r.ok) throw new Error("promotions");
       const d = await r.json();
       setPromotions(d.promotions ?? []);
+      setNow(Date.now());
     } catch {
       setError("Couldn't load your promotions.");
     } finally {
@@ -44,6 +45,7 @@ export default function ShopPromotionsPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state for the fetch that follows
     void load();
   }, []);
 
@@ -81,8 +83,6 @@ export default function ShopPromotionsPage() {
       </Banner>
     );
   }
-
-  const now = Date.now();
 
   return (
     <>

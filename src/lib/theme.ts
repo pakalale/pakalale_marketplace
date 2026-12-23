@@ -28,7 +28,7 @@ export const themeInitScript = `
 (function () {
   try {
     var pref = localStorage.getItem("${THEME_STORAGE_KEY}");
-    if (pref !== "light" && pref !== "dark") pref = "light";
+    if (pref !== "light" && pref !== "dark" && pref !== "system") pref = "light";
     var theme = pref === "system"
       ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : pref;

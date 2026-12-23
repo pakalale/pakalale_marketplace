@@ -50,3 +50,6 @@ node_modules/
 
 # Redesign screenshots (scripts/redesign/shoot.ts), local only
 /.redesign-shots/
+
+# Local review notes
+/FIXES_REVIEW.md

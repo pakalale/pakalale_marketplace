@@ -82,7 +82,7 @@ export function ErrorView({ digest, onRetry }: { digest?: string; onRetry: () =>
   useEffect(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      const dark = saved === "dark" || ((saved === "system" || !saved) && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const dark = saved === "dark" || (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       applyTheme(dark ? "dark" : "light");
     } catch {
       /* storage blocked: stay light */

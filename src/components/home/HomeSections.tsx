@@ -158,7 +158,7 @@ export function CategoryRow() {
         ? categories.map((c) => {
             const Icon = categoryIcon(c.slug);
             return (
-              <Link key={c.slug} href={`/c/${c.slug}`} className="pk-cat">
+              <Link key={c.slug} href={`/c/${c.slug}`} className="pk-cat" aria-label={c.name}>
                 <span className="pk-tile pk-tile-lg">
                   <Icon aria-hidden />
                 </span>

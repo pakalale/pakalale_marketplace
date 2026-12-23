@@ -49,7 +49,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               role: API_ROLES[other.role] ?? "customer",
               name: shop?.name ?? `${other.firstName} ${other.lastName}`.trim(),
               avatar: shop ? shop.logo : other.avatarUrl,
-              phone: shop?.phone || (other as { phone?: string | null }).phone || null,
+              // Shops can call their buyers; one buyer never sees another's number.
+              phone: shop?.phone || (session.role === "customer" ? null : other.phone) || null,
               lastActiveAt: other.lastActiveAt.toISOString(),
               shop,
             }

@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         content: post.content,
         images: post.imagesUrl,
         authorId: post.authorId,
-        author: { id: post.author.id, name: authorName || "Pakalale user", avatar: ownerShop?.profileImageUrl || null, role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(), shopId: ownerShop?.id || null, shopLocationId: ownerShop?.locationId || null, isShopVerified: ownerShop?.status === "Verified" },
+        author: { id: post.author.id, name: authorName || "Pakalale user", avatar: (post.author.role === "ShopOwner" ? ownerShop?.profileImageUrl : post.author.avatarUrl) || null, role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(), shopId: ownerShop?.id || null, shopLocationId: ownerShop?.locationId || null, isShopVerified: ownerShop?.status === "Verified" },
         locationId: post.location?.slug || post.locationId,
         likes: post._count.likes,
         likedBy: post.likes?.length && viewerId ? [viewerId] : [],

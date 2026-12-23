@@ -141,7 +141,8 @@ export async function GET(request: NextRequest) {
         author: {
           id: post.author.id,
           name: authorName || "Pakalale user",
-          avatar: shop?.profileImageUrl || null,
+          // A shop never falls back to its owner's own photo; buyers show theirs.
+          avatar: (post.author.role === "ShopOwner" ? shop?.profileImageUrl : post.author.avatarUrl) || null,
           role: post.author.role === "ShopOwner" ? "shop_owner" : post.author.role.toLowerCase(),
           shopId: shop?.id || null,
           shopLocationId: shop?.locationId || null,

@@ -158,7 +158,6 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const [posts, setPosts] = useState<PostState[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [localRefreshKey, setLocalRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [needsLocation, setNeedsLocation] = useState(false);
@@ -235,16 +234,20 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     setPosts([]);
     setHasMore(true);
     void load(1, true);
-  }, [load, localRefreshKey]);
+  }, [load, refreshKey]);
 
+  // Live changes from other people. Every like and comment sends this event too,
+  // so only new, edited and deleted posts count, and the list reloads only for
+  // someone still at the top: never under a reader who has scrolled down.
   useEffect(() => {
-    const handleFeedUpdate = (event: CustomEvent) => {
-      setLocalRefreshKey((k) => k + 1);
+    const onFeedUpdated = (event: Event) => {
+      const { type, postId } = (event as CustomEvent<{ type?: string; postId?: string } | undefined>).detail ?? {};
+      if (type === "post_deleted") setPosts((list) => list.filter((p) => p.id !== postId));
+      else if ((type === "post_created" || type === "post_updated") && window.scrollY < 200) void load(1, true);
     };
-    // Use any cast to bypass WindowEventMap type restriction
-    ;(window as any).addEventListener("feed-updated", handleFeedUpdate);
-    return () => {(window as any).removeEventListener("feed-updated", handleFeedUpdate);}
-  }, []);
+    window.addEventListener("feed-updated", onFeedUpdated);
+    return () => window.removeEventListener("feed-updated", onFeedUpdated);
+  }, [load]);
 
   // Load the next page as the end of the list comes into view.
   useEffect(() => {

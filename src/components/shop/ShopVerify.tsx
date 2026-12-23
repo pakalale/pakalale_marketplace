@@ -89,7 +89,7 @@ function PhotoSlot({ view, k, label, busy, onPick }: { view: View; k: DocKey; la
         ref={input}
         type="file"
         accept="image/*"
-        capture="environment"
+        
         className="sr-only"
         tabIndex={-1}
         aria-hidden

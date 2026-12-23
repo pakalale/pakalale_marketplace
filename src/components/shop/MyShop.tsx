@@ -138,17 +138,19 @@ export function MyShop() {
               <Icons.photos className="pk-ico size-7 text-ink-muted" aria-hidden />
             )}
           </div>
-          {/* Only the logo overlaps the cover; the name sits just under its edge. */}
-          <div className="flex items-start gap-3 px-4">
-            <Avatar name={s.name} src={s.logo} kind="shop" size="xl" className="-mt-8 flex-none border-2 border-surface" />
-            <div className="flex min-w-0 flex-1 flex-col pt-2">
-              <span className="truncate text-title text-ink">{s.name}</span>
-              <span className="truncate text-body-sm text-ink-muted">{[s.category, s.marketName].filter(Boolean).join(" · ") || "Add your market in settings"}</span>
+          <div className="relative z-10 mx-4 mb-3 rounded-lg bg-surface overflow-hidden">
+            <div className="flex items-start gap-3 px-4 pb-3">
+              <Avatar name={s.name} src={s.logo} kind="shop" size="xl" className="flex-none border-2 border-surface" />
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className="truncate text-title text-ink pk-shadow-soft">{s.name}</span>
+                <span className="text-body-sm text-ink-muted">{[s.category, s.marketName].filter(Boolean).join(" · ") || "Add your market in settings"}</span>
+              </div>
             </div>
-            <Button size="sm" icon={Icons.edit} href="/shop/settings/profile" className="mt-2 flex-none">
+            <Button size="sm" icon={Icons.edit} href="/shop/settings/profile" className="absolute top-2 right-2">
               Edit
             </Button>
           </div>
+
           <div className="mt-3 grid grid-cols-3 gap-2 px-4">
             <Stat label="Rating" value={data.rating === null ? "New" : data.rating.toFixed(1)} sub={data.reviews ? `${formatNumber(data.reviews)} review${data.reviews === 1 ? "" : "s"}` : "No reviews yet"} />
             <Stat label="Followers" value={formatNumber(data.followers)} sub=" " />

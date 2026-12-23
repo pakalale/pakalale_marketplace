@@ -558,7 +558,7 @@ function ComposeForm({
             ? "Graduation season. Book your photo shoot this week and get 4 prints free."
             : draft.kind === "post"
               ? "Open on the holiday from 09:00 to 14:00."
-              : "Just in: fresh stock, come and see."
+              : "New Stock"
         }
         value={draft.text}
         onChange={(e) => set({ text: e.target.value })}

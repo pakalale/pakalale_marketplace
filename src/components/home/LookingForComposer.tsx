@@ -185,7 +185,8 @@ export function LookingForSheet({ open, onOpenChange, initialText = "", onPosted
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Popup className="pk-anim-fade fixed inset-0 z-[var(--z-sheet)] flex flex-col overflow-y-auto bg-bg outline-none">
+        </BaseDialog.Portal>
+        <BaseDialog.Popup className="pk-anim-fade fixed inset-0 z-[var(--z-sheet)] flex flex-col overflow-y-auto bg-bg outline-none w-full max-w-full">
           <header className="sticky top-0 z-10 flex h-14 flex-none items-center gap-2 border-b border-line bg-surface px-2">
             <BaseDialog.Close className="pk-iconbtn" aria-label="Close">
               <Icons.close className="pk-ico" aria-hidden />
@@ -195,7 +196,7 @@ export function LookingForSheet({ open, onOpenChange, initialText = "", onPosted
               {editing ? "Save" : "Post"}
             </Button>
           </header>
-          <div className="flex flex-col gap-5 px-4 pb-8 pt-4">
+          <div className="flex flex-col gap-5 px-4 pb-8 pt-4 w-full max-w-full">
             <div className="flex items-center gap-3">
               <Avatar name={userName} src={user?.avatar} size="md" />
               <div className="flex min-w-0 flex-col">
@@ -206,8 +207,7 @@ export function LookingForSheet({ open, onOpenChange, initialText = "", onPosted
             {fields}
           </div>
         </BaseDialog.Popup>
-      </BaseDialog.Portal>
-    </BaseDialog.Root>
+      </BaseDialog.Root>
   );
 }
 
@@ -230,7 +230,7 @@ function LookingFields({
 }) {
   const categoryId = useId();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 w-full max-w-full">
       <TextArea
         label={wide ? "Describe it" : "What are you looking for?"}
         rows={4}
@@ -240,7 +240,7 @@ function LookingFields({
         onChange={(e) => set({ text: e.target.value })}
         // The counter only matters near the limit.
         help={values.text.length > MAX - 60 ? `${values.text.length} of ${MAX} characters` : ""}
-      />
+        className="w-full max-w-full" />
 
       {optionsFailed ? (
         <Banner tone="warning" title="Categories and markets didn't load" actions={<Button size="sm" onClick={onRetry}>Try again</Button>}>

@@ -84,7 +84,7 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
         <div className="flex flex-col gap-1.5 pt-1.5 lg:gap-5 lg:pt-0">
           {signedIn ? (
             <>
-              <div className="px-4 pt-2.5 lg:hidden">
+              <div className="pt-2.5 lg:hidden">
                 <LookingForComposer name={name || "there"} avatar={user?.avatar} onPosted={() => setRefreshKey((k) => k + 1)} />
               </div>
               {order && <OrderCard order={order} className="mx-1.5 lg:hidden" />}

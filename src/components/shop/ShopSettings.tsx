@@ -362,7 +362,7 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
         <div className="pk-field">
           <span className="pk-label">Cover and logo</span>
           <div className="relative">
-            <div className="relative h-36 overflow-hidden rounded-[var(--radius-md)] bg-fill-muted">
+            <div className="relative h-36 overflow-hidden rounded-[var(--radius-md)] bg-fill-muted px-3 pb-3">
               {cover ? (
                 <button type="button" className="h-full w-full" onClick={() => setViewing(cover)} aria-label="View cover image">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a Cloudinary upload, shown as picked */}
@@ -373,7 +373,7 @@ function ProfileForm({ shop, categories, save }: { shop: ShopData; categories: s
                   <Icons.photos className="h-8 w-8" aria-hidden />
                 </span>
               )}
-              <Button variant="secondary" size="sm" icon={Camera} loading={coverUp.uploading} onClick={() => coverRef.current?.click()} className="absolute bottom-3 right-3">
+              <Button variant="secondary" size="sm" icon={Camera} loading={coverUp.uploading} onClick={() => coverRef.current?.click()} className="absolute bottom-4 right-4 px-3 py-2 min-h-10 min-w-24 text-sm">
                 {cover ? "Change cover" : "Add a cover"}
               </Button>
             </div>

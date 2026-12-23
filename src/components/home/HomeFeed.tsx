@@ -236,6 +236,14 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     void load(1, true);
   }, [load, refreshKey]);
 
+  useEffect(() => {
+    const handleFeedUpdate = (event: CustomEvent) => {
+      setRefreshKey((k) => k + 1);
+    };
+    window.addEventListener("feed-updated", handleFeedUpdate);
+    return () => window.removeEventListener("feed-updated", handleFeedUpdate);
+  }, []);
+
   // Load the next page as the end of the list comes into view.
   useEffect(() => {
     const node = sentinel.current;

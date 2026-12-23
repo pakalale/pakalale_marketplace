@@ -11,7 +11,7 @@
 /* ---------- Sideways strips: 14px apart, the next item peeking in ---------- */
 /* position: relative keeps screen-reader-only labels (absolute) inside the
    strip; without it they escape the scroller and widen the whole page. */
-.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; }
+.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; overscroll-behavior: contain; }
 .pk-hscroll::-webkit-scrollbar { display: none; }
 .pk-hscroll > * { flex: none; scroll-snap-align: start; }
 
@@ -44,9 +44,10 @@
 }
 
 /* ---------- Category shortcuts (phones) ---------- */
-.pk-cats { gap: var(--space-3); }
-.pk-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; color: var(--ink); text-decoration: none; }
-.pk-cat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 600; }
+.pk-cats { gap: var(--space-3); background: transparent; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pk-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; color: var(--ink); text-decoration: none; background: transparent; }
+.pk-cat .pk-tile { filter: drop-shadow(0 0 0 var(--ink)); }
+.pk-cat-name { display: none !important; }
 .pk-cat:active .pk-tile { transform: scale(0.95); }
 .pk-cat .pk-tile { transition: transform var(--motion-fast) ease; }
 

@@ -253,7 +253,7 @@ export async function afterDecline(ownerId: string, orderId: string, input: { me
     await linkChat({ id: chatId }, { orderId: order.id }, { customerId: order.customerId, shopOwnerId: ownerId }).catch((error) => console.error("Decline chat link failed:", error));
     const m = await prisma.$transaction(async (tx) => {
       const created = await tx.message.create({ data: { chatId, senderId: ownerId, senderRole: "ShopOwner", senderName, content: text, type: "Text" } });
-      await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: created.id, lastMessageAt: created.createdAt, archivedBy: { deleteMany: {} } } });
+      await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: created.id, lastMessageAt: created.createdAt } });
       return created;
     });
     invalidateChatCaches(chatId, [order.customerId, ownerId]);

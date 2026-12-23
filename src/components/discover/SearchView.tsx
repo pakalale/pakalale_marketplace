@@ -423,7 +423,7 @@ export function SearchView() {
                     Try the shop&rsquo;s name, or what it sells.
                   </EmptyState>
                 ) : (
-                  <div className="pk-stagger grid gap-3 lg:grid-cols-2">
+                  <div className="pk-stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
                     {shops!.map((s, i) => (
                       <div key={s.id} style={{ ["--i" as string]: i }}>
                       <ShopCard
@@ -440,7 +440,7 @@ export function SearchView() {
                   Try the market&rsquo;s name or its area.
                 </EmptyState>
               ) : (
-                <div className="pk-stagger grid gap-3 lg:grid-cols-2">
+                <div className="pk-stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {markets!.map((m, i) => (
                     <div key={m.slug} style={{ ["--i" as string]: i }}>
                       <MarketCard market={{ name: m.name, photo: m.photo, shopCount: m.shopCount, productCount: m.productCount, href: marketHref(m) }} />

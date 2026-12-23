@@ -185,7 +185,7 @@ export function SavedView() {
   ) : !data ? (
     <Skeleton className="h-40 rounded-[var(--radius-lg)]" />
   ) : shops.length === 0 ? (
-    <EmptyState icon={Icons.shop} title="No shops followed yet" action={<Button variant="primary" href="/markets">Browse markets</Button>} className="pt-16">
+    <EmptyState icon={Icons.shop} title="No shops followed yet" action={<Button variant="primary" href="/shops">Find shops</Button>} className="pt-16">
       Follow a shop to see its new posts first in your feed.
     </EmptyState>
   ) : (

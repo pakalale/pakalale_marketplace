@@ -91,10 +91,12 @@ export async function GET(request: NextRequest) {
       if (!UUID_PATTERN.test(chatId)) return NextResponse.json({ error: "Invalid chatId" }, { status: 400 });
       const chat = await prisma.chat.findFirst({ where: { id: chatId, isActive: true, participants: { some: { userId: session.id } } }, select: { id: true } });
       if (!chat) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
-      const cacheKey = `chat:messages:${chatId}`;
+      const cleared = await prisma.chatArchive.findUnique({ where: { chatId_userId: { chatId, userId: session.id } }, select: { archivedAt: true } });
+      // Per person: someone who deleted the chat only sees what came after.
+      const cacheKey = `chat:messages:${chatId}:${cleared ? session.id : "all"}`;
       const cached = getCached(cacheKey);
       if (cached) return NextResponse.json(cached);
-      const messages = await prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "asc" }, include: { reads: { select: { userId: true } } } });
+      const messages = await prisma.message.findMany({ where: { chatId, ...(cleared ? { createdAt: { gt: cleared.archivedAt } } : {}) }, orderBy: { createdAt: "asc" }, include: { reads: { select: { userId: true } } } });
       const result = { messages: messages.map(messageDto) };
       setCache(cacheKey, result, 10_000);
       return NextResponse.json(result);
@@ -103,8 +105,8 @@ export async function GET(request: NextRequest) {
     const cacheKey = `chat:list:${session.id}`;
     const cached = getCached(cacheKey);
     if (cached) return NextResponse.json(cached);
-    const chats = await prisma.chat.findMany({
-      where: { isActive: true, participants: { some: { userId: session.id } }, archivedBy: { none: { userId: session.id } } },
+    const rows = await prisma.chat.findMany({
+      where: { isActive: true, participants: { some: { userId: session.id } } },
       orderBy: { lastMessageAt: "desc" },
       take: 100,
       include: {
@@ -112,8 +114,11 @@ export async function GET(request: NextRequest) {
         lastMessage: { include: { reads: { select: { userId: true } } } },
         ...ABOUT_SELECT,
         messages: { where: { senderId: { not: session.id }, isRead: false }, select: { id: true } },
+        archivedBy: { where: { userId: session.id }, select: { archivedAt: true } },
       },
     });
+    // A deleted chat stays away until something new is said in it.
+    const chats = rows.filter((chat) => !chat.archivedBy[0] || chat.lastMessageAt > chat.archivedBy[0].archivedAt);
     const ownerIds = [...new Set(chats.flatMap((chat) => chat.participants.filter(({ user }) => user.id !== session.id && user.role === "ShopOwner").map(({ user }) => user.id)))];
     const shops = await shopsOfOwners(ownerIds);
     const result = {
@@ -193,7 +198,7 @@ export async function POST(request: NextRequest) {
           replySenderName: reply?.senderName,
           ...(card ? { meta: card.meta as unknown as Prisma.InputJsonValue } : {}),
         }, include: { reads: { select: { userId: true } } } });
-        await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: message.id, lastMessageAt: message.createdAt, archivedBy: { deleteMany: {} } } });
+        await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: message.id, lastMessageAt: message.createdAt } });
         return message;
       });
       const participants = chat.participants.map((participant) => participant.userId);
@@ -236,7 +241,6 @@ export async function POST(request: NextRequest) {
       if (pair) await linkChat({ id: chatId }, about, pair).catch((error) => console.error("Chat link failed:", error));
     };
     if (existing) {
-      await prisma.chatArchive.deleteMany({ where: { chatId: existing.id, userId: session.id } });
       await pin(existing.id);
       invalidateChat(existing.id, participantIds);
       return NextResponse.json({ chat: { id: existing.id, type: existing.type, participants: participantIds, isActive: existing.isActive, createdAt: existing.createdAt, updatedAt: existing.updatedAt } });
@@ -304,7 +308,11 @@ export async function PUT(request: NextRequest) {
       if (body.userId && body.userId !== session.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       const chat = await prisma.chat.findFirst({ where: { id: chatId, participants: { some: { userId: session.id } }, isActive: true }, select: { id: true } });
       if (!chat) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
-      await prisma.chatArchive.upsert({ where: { chatId_userId: { chatId, userId: session.id } }, create: { chatId, userId: session.id }, update: {} });
+      // "Delete conversation": this person's copy is cleared up to now. The other
+      // person keeps theirs, and new messages start this person's copy afresh.
+      const archivedAt = new Date();
+      await prisma.chatArchive.upsert({ where: { chatId_userId: { chatId, userId: session.id } }, create: { chatId, userId: session.id, archivedAt }, update: { archivedAt } });
+      invalidateCache(`chat:messages:${chatId}`);
       invalidateCache(`chat:list:${session.id}`);
       return NextResponse.json({ success: true });
     }

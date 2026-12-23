@@ -49,6 +49,8 @@ function ImageViewerInner({
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
+    // Without this a plain tap is measured from where the last swipe ended.
+    touchEndX.current = touchStartX.current;
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {

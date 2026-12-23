@@ -126,7 +126,14 @@ export function HomeRail({ signedIn, marketsHref, marketHref, shopHref, markets 
       {signedIn
         ? data &&
           data.shops.length > 0 && (
-            <RailSection title="Shops to follow">
+            <RailSection
+              title="Shops to follow"
+              action={
+                <Link href="/shops" className="text-body-sm font-semibold text-ink-brand">
+                  See all
+                </Link>
+              }
+            >
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {data.shops.map((shop) => {
                   const href = shopHref(shop);

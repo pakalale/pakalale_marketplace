@@ -250,6 +250,7 @@ export function AccountHome() {
         <Group>
           <ListRow icon={Icons.ordersCustomer} title="My orders" subtitle={data ? (data.activeOrders ? `${data.activeOrders} active` : "None open") : undefined} href="/customer/orders" />
           <ListRow icon={Icons.saveProduct} title="Saved" subtitle={savedLine} href="/customer/saved" />
+          <ListRow icon={Icons.shop} title="Shops" subtitle={data?.followedShops ? `You follow ${data.followedShops}` : "Find shops to follow"} href="/shops" />
           {user && <ListRow icon={UserIcon} title="Public profile" subtitle="What shops see" href={`/customer/profile/${user.id}`} />}
         </Group>
 

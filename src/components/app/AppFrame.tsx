@@ -3,12 +3,13 @@
 import { useSavedSync } from "@/store/wishlistStore";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { AppShell, BottomNav, Button, Sidebar, navItems, type SidebarGroup } from "@/components/pk";
 import { SignInSheet } from "@/components/auth/SignInSheet";
 import { QuickView } from "@/components/product/QuickView";
 import { useHydrated } from "@/hooks/useHydrated";
+import { appScroller } from "@/lib/appScroll";
 import { useCountPolling } from "@/hooks/useCountPolling";
 import { useAuthStore } from "@/store/authStore";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
@@ -119,10 +120,48 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     : [];
   // Hearts follow the account: merge this browser's once, then show the account's.
   useSavedSync();
+  const pathname = usePathname();
+  const [navVisible, setNavVisible] = useState(true);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.classList.toggle("pk-navs-hidden", !navVisible);
+    return () => document.body.classList.remove("pk-navs-hidden");
+  }, [navVisible]);
+  const navVisibleRef = useRef(navVisible);
+  navVisibleRef.current = navVisible;
+  useEffect(() => {
+    const isHome = /^\/(customer|shop)?\/?$/.test(pathname ?? "/");
+    if (!isHome) {
+      setNavVisible(true);
+      return;
+    }
+    const scroller = appScroller();
+    const root = scroller ?? (typeof document !== "undefined" ? document.documentElement : null);
+    if (!root) return;
+    let lastTop = root.scrollTop;
+    let timeout: number | null = null;
+    const onScroll = () => {
+      const now = root.scrollTop;
+      const isHome = /^\/(customer|shop)?\/?$/.test(pathname ?? "/");
+      if (isHome && now > lastTop && navVisibleRef.current && now > 60) {
+        setNavVisible(false);
+      } else if (now < lastTop && !navVisibleRef.current) {
+        setNavVisible(true);
+      }
+      lastTop = now;
+      if (timeout) window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => setNavVisible(true), 1500);
+    };
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      if (timeout) window.clearTimeout(timeout);
+    };
+  }, [pathname]);
+
   // A product or a post pins its own buttons (Add to cart, Write a comment)
   // where the bottom nav would be, as the design shows; so do the cart and
   // checkout (Checkout, Place orders), one order's pages and an open chat, which go back to the list; Notifications and Saved open with a back arrow too.
-  const pathname = usePathname();
   // Remember each page so a product page can tell where the buyer came from.
   // A guest's page is also where closing sign-in goes back to.
   useEffect(() => {

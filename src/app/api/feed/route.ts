@@ -28,6 +28,8 @@ function scorePost(post: { createdAt: Date; likesCount: number; commentsCount: n
   if (post.productSnapshot) score += 3;
   const content = post.content.toLowerCase();
   score += Math.min(10, interests.filter((interest) => content.includes(interest.toLowerCase())).length * 3);
+  // A tiny random nudge breaks ties so the same posts don't line up the same way every time.
+  score += Math.random() * 2;
   return score;
 }
 

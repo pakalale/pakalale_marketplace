@@ -180,6 +180,8 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const top = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ post: PostState; index: number } | null>(null);
   const [editingPost, setEditingPost] = useState<PostState | null>(null);
+  const [hasNewPosts, setHasNewPosts] = useState(false);
+  const lastLoadAt = useRef(Date.now());
   const sentinel = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -230,7 +232,21 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
         if (!res.ok) throw new Error("feed");
         const data = (await res.json()) as { posts: ApiPost[]; totalPages: number; needsLocation?: boolean };
         if (id !== requestId.current) return;
-        const fresh = data.posts.map((p) => ({ ...p, liked: Boolean(userId && p.likedBy.includes(userId)) }));
+        // Don't show the same posts again right after a login or a refresh.
+        const recentKey = `recentSeen:${userId ?? "anon"}`;
+        const recentSeen: string[] = (() => { try { return JSON.parse(localStorage.getItem(recentKey) || "[]"); } catch { return []; } })();
+        let filtered = data.posts;
+        if (how === "replace" && nextPage === 1) {
+          filtered = data.posts.filter((p) => !recentSeen.includes(p.id));
+          if (filtered.length === 0) filtered = data.posts;
+        }
+        const fresh = filtered.map((p) => ({ ...p, liked: Boolean(userId && p.likedBy.includes(userId)) }));
+        // Remember what was shown so the next visit skips the repeats.
+        try {
+          const cur = JSON.parse(localStorage.getItem(recentKey) || "[]");
+          const next = [...new Set([...fresh.map((p) => p.id), ...cur])].slice(0, 20);
+          localStorage.setItem(recentKey, JSON.stringify(next));
+        } catch {}
         // Someone who has scrolled down keeps their place: their posts get today's
         // likes, prices and stock, and new posts wait until they are at the top.
         const keepPlace = how === "quiet" && pageScrollTop() >= 200;
@@ -246,6 +262,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
           }
           return { posts: fresh, page: Math.ceil(limit / PAGE_SIZE), hasMore: data.totalPages > 1, needsLocation };
         });
+      lastLoadAt.current = Date.now();
       } catch {
         // A quiet check that fails leaves the feed as it was.
         if (id === requestId.current && how !== "quiet") setError(true);
@@ -266,7 +283,8 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   useEffect(() => {
     const posted = loadedFor.current !== refreshKey;
     loadedFor.current = refreshKey;
-    if (atStart.current.known && !posted) void load(1, "quiet", atStart.current.page);
+    const stale = atStart.current.known && Date.now() - lastLoadAt.current > 5 * 60 * 1000;
+    if (atStart.current.known && !posted && !stale) void load(1, "quiet", atStart.current.page);
     else void load(1, "replace");
   }, [load, refreshKey]);
 
@@ -277,7 +295,8 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     const onFeedUpdated = (event: Event) => {
       const { type, postId } = (event as CustomEvent<{ type?: string; postId?: string } | undefined>).detail ?? {};
       if (type === "post_deleted") setPosts((list) => list.filter((p) => p.id !== postId));
-      else if ((type === "post_created" || type === "post_updated") && pageScrollTop() < 200) void load(1, "quiet");
+      else if ((type === "post_created" || type === "post_updated") && pageScrollTop() < 200) { setHasNewPosts(false); void load(1, "quiet"); }
+      else if (type === "post_created" || type === "post_updated") setHasNewPosts(true);
     };
     window.addEventListener("feed-updated", onFeedUpdated);
     return () => window.removeEventListener("feed-updated", onFeedUpdated);
@@ -335,6 +354,15 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
         </div>
       )}
 
+      {hasNewPosts && (
+        <button
+          type="button"
+          onClick={() => { setHasNewPosts(false); void load(1, "replace"); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white shadow"
+        >
+          New posts available — tap to load
+        </button>
+      )}
       {error && posts.length === 0 ? (
         <Banner
           tone="danger"

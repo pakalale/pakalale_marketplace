@@ -105,21 +105,8 @@ export default function ShopPromotionsPage() {
               const now = Date.now();
               const diffEnd = end - now;
               const diffStart = start - now;
-              const daysLeft = Math.ceil(diffEnd / 86_400_000);
               const ended = diffEnd < 0;
               const scheduled = diffStart > 0 && !ended;
-              let statusText: string;
-              if (p.status === "stopped") {
-                statusText = `Stopped on ${new Date(p.stoppedAt!).toLocaleDateString()}`;
-              } else if (ended) {
-                statusText = `Ended on ${new Date(p.endsAt).toLocaleDateString()}`;
-              } else if (scheduled) {
-                const hours = Math.floor(diffStart / 3_600_000);
-                const mins = Math.floor((diffStart % 3_600_000) / 60_000);
-                statusText = mins > 0 ? `Starts in ${hours}h ${mins}m` : `Starts in ${hours}h`;
-              } else {
-                statusText = daysLeft === 1 ? "Ends tomorrow" : `Ends in ${daysLeft} days`;
-              }
               return (
                 <div key={p.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
                   <div className="size-12 flex-none rounded-md bg-fill-muted" />

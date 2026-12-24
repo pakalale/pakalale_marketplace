@@ -31,6 +31,8 @@ function scorePost(post: {
     score += !userLocation || post.locationSlug === userLocation ? 60 : 25;
   }
   if (post.followed) score += 20;
+  // A tiny random nudge breaks ties so the same posts don't line up the same way every time.
+  score += Math.random() * 2;
   return score;
 }
 

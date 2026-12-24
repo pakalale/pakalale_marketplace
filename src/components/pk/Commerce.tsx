@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
 import { Icons } from "@/components/icons";
 import { Button, IconButton } from "./Button";
+import { Countdown } from "./Countdown";
 import { QuantityStepper } from "./Choice";
 import { Avatar, Meta, Price, Rating, VerifiedTick, discountLabel } from "./Identity";
 import { StatusPill, StockLabel } from "./StatusPill";
@@ -185,7 +186,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
             <div className="pk-product-sub">
               {/* Deals say when the price goes back; sold out still wins. */}
               {p.endsAt && (p.isService || p.stock > 0) ? (
-                <span className="pk-stock pk-stock-in">{formatEndsAt(p.endsAt)}</span>
+                <span className="pk-stock pk-stock-in"><Countdown endsAt={p.endsAt} /></span>
               ) : (
                 !p.isService && <StockLabel stock={p.stock} />
               )}

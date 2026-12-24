@@ -19,6 +19,7 @@ import {
   Skeleton,
   StockLabel,
   VerifiedTick,
+  Countdown,
   showToast,
 } from "@/components/pk";
 import { DesktopBar, shareLink, useMessageShop, useOtherRole } from "@/components/discover/shared";
@@ -377,7 +378,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
               <Price amount={price} was={variant ? null : p.wasPrice} large />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption">
                 {!p.isService && <StockLabel stock={stock} />}
-                {p.endsAt && <span className="text-ink-muted">Promo ends {formatDate(p.endsAt)}</span>}
+                {p.endsAt && <span className="text-ink-muted">Promo ends in <Countdown endsAt={p.endsAt} /></span>}
                 <Rating score={p.rating} count={p.reviewCount} />
               </div>
             </div>

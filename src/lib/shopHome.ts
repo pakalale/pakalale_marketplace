@@ -226,6 +226,8 @@ export interface ShopHomeData {
     viewsChange: number | null;
     salesWeek: number;
     salesWeekChange: number | null;
+    salesMonth: number;
+    salesMonthCount: number;
     /** Orders waiting for the shop to confirm: the same count as Needs you now and the Orders badge. */
     pendingOrders: number;
     products: number;
@@ -300,8 +302,11 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
   const tomorrow = new Date(today.getTime() + DAY);
   const weekStart = new Date(tomorrow.getTime() - 7 * DAY);
   const prevWeekStart = new Date(weekStart.getTime() - 7 * DAY);
+  // First day of the current month in Lusaka time.
+  const lusakaNow = new Date(now.getTime() + 2 * 3_600_000);
+  const monthStart = new Date(Date.UTC(lusakaNow.getUTCFullYear(), lusakaNow.getUTCMonth(), 1) - 2 * 3_600_000);
 
-  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, views, featured, days, trending] = await Promise.all([
+  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, monthSales, views, featured, days, trending] = await Promise.all([
     prisma.platformConfig.findFirst({ select: { orderReplyMinutes: true } }),
     prisma.shopSpecialDay.findMany({ where: { shopId: shop.id, date: { gte: new Date(today.getTime() - DAY), lte: tomorrow } } }),
     prisma.product.count({ where: { shopId: shop.id } }),
@@ -310,6 +315,7 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
     salesBetween(shop.id, today, tomorrow),
     salesBetween(shop.id, weekStart, tomorrow),
     salesBetween(shop.id, prevWeekStart, weekStart),
+    salesBetween(shop.id, monthStart, tomorrow),
     prisma.shopActivityEvent.findMany({ where: { shopId: shop.id, eventType: "ShopProfileView", createdAt: { gte: today, lt: tomorrow } }, select: { customerId: true, anonymousSessionId: true } }),
     featuredState(shop.id, ownerId),
     salesByDay(shop.id, weekStart, tomorrow),
@@ -342,6 +348,8 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
       viewsChange: change(uniqueCount, 0),
       salesWeek: weekTotal,
       salesWeekChange: change(weekTotal, prevTotal),
+      salesMonth: monthSales.online.total + monthSales.walkIn.total,
+      salesMonthCount: monthSales.online.count + monthSales.walkIn.count,
       pendingOrders: newOrders,
       products: productCount,
       averageOrder: week.online.count + week.walkIn.count > 0 ? Math.round(weekTotal / (week.online.count + week.walkIn.count)) : null,

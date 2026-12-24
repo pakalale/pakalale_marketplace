@@ -44,6 +44,8 @@ export interface ShopHomeData {
     viewsChange: number | null;
     salesWeek: number;
     salesWeekChange: number | null;
+    salesMonth: number;
+    salesMonthCount: number;
     pendingOrders: number;
     products: number;
     averageOrder: number | null;
@@ -140,8 +142,16 @@ export function SalesCard({ data, className }: { data: ShopHomeData; className?:
               <dd>{formatMoney(stats.salesToday)}</dd>
             </div>
             <div>
-              <dt>Online</dt>
-              <dd>{formatMoney(today.online.total)}</dd>
+              <dt>Sales</dt>
+              <dd>{formatNumber(today.online.count + today.walkIn.count)}</dd>
+            </div>
+            <div>
+              <dt>Month sales</dt>
+              <dd>{formatNumber(stats.salesMonthCount)}</dd>
+            </div>
+            <div>
+              <dt>Month rev</dt>
+              <dd>{formatMoney(stats.salesMonth)}</dd>
             </div>
           </dl>
         </>

@@ -161,7 +161,7 @@ const photoPosts: FeedPostData[] = [
 // Sample figures for the seller home cards: only for this page.
 const shopHome: ShopHomeData = {
   shop: { id: "s1", name: "Bed Rose", logo: null, verified: true, marketName: "Soweto Market", hours: { label: "Open until 18:00", tone: "success" }, ownerFirstName: "Davy" },
-  stats: { salesToday: 450, ordersToday: 2, newOrders: 1, views: 0, viewsChange: null, salesWeek: 2650, salesWeekChange: 18, pendingOrders: 1, products: 12, averageOrder: 331 },
+  stats: { salesToday: 450, ordersToday: 2, newOrders: 1, views: 0, viewsChange: null, salesWeek: 2650, salesWeekChange: 18, salesMonth: 8500, salesMonthCount: 18, pendingOrders: 1, products: 12, averageOrder: 331 },
   week: ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"].map((date, i) => ({ date, total: [200, 0, 350, 300, 900, 450, 450][i] })),
   trending: [
     { name: "Fashion", slug: "fashion", sold: 42, change: 18, mine: false },

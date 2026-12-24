@@ -140,17 +140,39 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
     if (!root) return;
     let lastTop = root.scrollTop;
     let timeout: number | null = null;
+    let lastDirection: "up" | "down" | null = null;
+    let hidePending = false;
     const onScroll = () => {
       const now = root.scrollTop;
+      const delta = now - lastTop;
       const isHome = /^\/(customer|shop)?\/?$/.test(pathname ?? "/");
-      if (isHome && now > lastTop && navVisibleRef.current && now > 60) {
-        setNavVisible(false);
-      } else if (now < lastTop && !navVisibleRef.current) {
+      // Only react to a clear direction change to avoid flicker on momentum scroll.
+      if (Math.abs(delta) < 4) {
+        lastTop = now;
+        return;
+      }
+      const direction = delta > 0 ? "down" : "up";
+      if (direction !== lastDirection) {
+        lastDirection = direction;
+      }
+      if (isHome && direction === "down" && navVisibleRef.current && now > 60) {
+        // Hide only once; don't re-trigger while already hiding.
+        if (!hidePending) {
+          hidePending = true;
+          requestAnimationFrame(() => {
+            setNavVisible(false);
+          });
+        }
+      } else if (direction === "up" && !navVisibleRef.current) {
         setNavVisible(true);
+        hidePending = false;
       }
       lastTop = now;
       if (timeout) window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => setNavVisible(true), 4000);
+      timeout = window.setTimeout(() => {
+        setNavVisible(true);
+        hidePending = false;
+      }, 4000);
     };
     root.addEventListener("scroll", onScroll, { passive: true });
     return () => {

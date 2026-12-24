@@ -268,7 +268,7 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       {o.status !== "cancelled" && o.method === "pickup" && <OrderTracker steps={PICKUP_STEPS} current={stepOf(o)} className="mt-1" />}
       {o.review && (
         <div className="flex flex-col gap-1 rounded-[var(--radius-md)] bg-fill-muted p-3">
-          <span className="text-body-sm font-semibold text-ink" aria-label={`${o.review.rating} out of 5 stars`}>
+          <span className="text-body-sm font-semibold text-amber-500" aria-label={`${o.review.rating} out of 5 stars`}>
             {"★".repeat(o.review.rating)}
             <span className="text-ink-disabled">{"★".repeat(5 - o.review.rating)}</span>
           </span>

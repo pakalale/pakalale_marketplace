@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
         type: "review",
         title: "New review on your shop",
         message: `${rating}/5 stars${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
-        actionUrl: `/s/${outcome.shopId}?tab=reviews`,
+        actionUrl: `/shop/orders/${orderId}`,
       });
       // Tell the shop owner's order page and shop home to refresh so the
       // rating and review show up without a manual reload.

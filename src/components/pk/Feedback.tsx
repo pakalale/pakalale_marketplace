@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { Icons } from "@/components/icons";
+import { useEffect } from "react";
 import type { CSSProperties, ElementType, ReactNode, TouchEvent } from "react";
 import toastApi from "react-hot-toast";
 import { cn } from "@/lib/utils";
@@ -70,6 +71,12 @@ interface ToastOptions {
 export function showToast(message: string, { action }: ToastOptions = {}) {
   return toastApi.custom(
     (t) => {
+      // Safety: force-dismiss after the duration so a stuck toast never stays forever.
+      useEffect(() => {
+        const ms = action ? 8000 : 4000;
+        const timer = window.setTimeout(() => toastApi.dismiss(t.id), ms);
+        return () => window.clearTimeout(timer);
+      }, [t.id]);
       // Swipe-to-dismiss: a right swipe past the threshold dismisses the toast.
       const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
@@ -110,6 +117,14 @@ export function showToast(message: string, { action }: ToastOptions = {}) {
           style={{ opacity: t.visible ? 1 : 0, transition: "opacity var(--motion-base) var(--ease-out)", touchAction: "pan-y" } as CSSProperties}
         >
           <span className="pk-toast-msg">{message}</span>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            className="pk-toast-close"
+            onClick={() => toastApi.dismiss(t.id)}
+          >
+            <X className="pk-ico-sm" aria-hidden />
+          </button>
           {action && (
             <button
               type="button"

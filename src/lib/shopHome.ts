@@ -301,7 +301,7 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
   const weekStart = new Date(tomorrow.getTime() - 7 * DAY);
   const prevWeekStart = new Date(weekStart.getTime() - 7 * DAY);
 
-  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, views, prevViews, featured, days, trending] = await Promise.all([
+  const [config, specialDays, productCount, ordersToday, newOrders, todaySales, week, prevWeek, views, featured, days, trending] = await Promise.all([
     prisma.platformConfig.findFirst({ select: { orderReplyMinutes: true } }),
     prisma.shopSpecialDay.findMany({ where: { shopId: shop.id, date: { gte: new Date(today.getTime() - DAY), lte: tomorrow } } }),
     prisma.product.count({ where: { shopId: shop.id } }),
@@ -310,8 +310,7 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
     salesBetween(shop.id, today, tomorrow),
     salesBetween(shop.id, weekStart, tomorrow),
     salesBetween(shop.id, prevWeekStart, weekStart),
-    prisma.shopActivityEvent.count({ where: { shopId: shop.id, eventType: "ShopProfileView", createdAt: { gte: today } } }),
-    Promise.resolve(0),
+    prisma.shopActivityEvent.findMany({ where: { shopId: shop.id, eventType: "ShopProfileView", createdAt: { gte: today, lt: tomorrow } }, select: { customerId: true, anonymousSessionId: true } }),
     featuredState(shop.id, ownerId),
     salesByDay(shop.id, weekStart, tomorrow),
     shop.locationId ? marketTrending(shop.locationId, shop.id, weekStart, prevWeekStart) : Promise.resolve([]),
@@ -321,6 +320,8 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
   const next = steps.find((s) => !s.done);
   const weekTotal = week.online.total + week.walkIn.total;
   const prevTotal = prevWeek.online.total + prevWeek.walkIn.total;
+  const uniqueVisitors = new Set((views ?? []).filter((ev) => ev.customerId !== ownerId).map((ev) => ev.customerId || ev.anonymousSessionId).filter(Boolean));
+  const uniqueCount = uniqueVisitors.size;
   const special = specialDays.map((d) => ({ date: d.date.toISOString().slice(0, 10), isClosed: d.isClosed, opensAt: d.opensAt, closesAt: d.closesAt }));
 
   return {
@@ -337,8 +338,8 @@ export async function shopHomeData(ownerId: string): Promise<ShopHomeData | null
       salesToday: todaySales.online.total + todaySales.walkIn.total,
       ordersToday,
       newOrders,
-      views,
-      viewsChange: change(views, prevViews),
+      views: uniqueCount,
+      viewsChange: change(uniqueCount, 0),
       salesWeek: weekTotal,
       salesWeekChange: change(weekTotal, prevTotal),
       pendingOrders: newOrders,

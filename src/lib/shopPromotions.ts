@@ -1,6 +1,8 @@
 import { invalidateCache } from "@/lib/cache";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ownShop } from "@/lib/shopHome";
+import { emitFeedUpdated } from "@/lib/feedRealtime";
 
 export interface ShopPromotionRow {
   id: string;
@@ -75,6 +77,30 @@ export async function stopPromotion(ownerId: string, promotionId: string) {
   // Also stop the feed post's promotion flag if any.
   if (promo.postId) {
     await prisma.feedPost.update({ where: { id: promo.postId }, data: { isPromotion: false } }).catch(() => {});
+    try { await emitFeedUpdated({ type: "post_updated", postId: promo.postId }); } catch {}
   }
   return { stopped: true as const };
+}
+
+/** Extends one of the shop's promotions by the given number of days. */
+export async function extendPromotion(ownerId: string, promotionId: string, days: number) {
+  const shop = await ownShop(ownerId);
+  if (!shop) return null;
+  const promo = await prisma.promotion.findFirst({ where: { id: promotionId, shopId: shop.id } });
+  if (!promo || promo.stoppedAt) return null;
+  const base = Math.max(promo.endsAt.getTime(), Date.now());
+  const newEnds = new Date(base + days * 86_400_000);
+  await prisma.promotion.update({ where: { id: promotionId }, data: { endsAt: newEnds } });
+  if (promo.postId) {
+    const post = await prisma.feedPost.findUnique({ where: { id: promo.postId }, select: { productSnapshot: true } });
+    const snapshot = post?.productSnapshot;
+    if (snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) {
+      const record = { ...(snapshot as Record<string, unknown>), endsAt: newEnds.toISOString() };
+      await prisma.feedPost.update({ where: { id: promo.postId }, data: { productSnapshot: record as Prisma.InputJsonValue } }).catch(() => {});
+    }
+    try { await emitFeedUpdated({ type: "post_updated", postId: promo.postId }); } catch {}
+  }
+  invalidateCache("discover:");
+  invalidateCache("feed:");
+  return { extended: true as const, endsAt: newEnds.toISOString() };
 }

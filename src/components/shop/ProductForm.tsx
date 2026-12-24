@@ -852,9 +852,6 @@ function PhotoGrid({ images, onChange, error }: { images: string[]; onChange: (i
         {room > 0 && (
           <>
             <li className="aspect-square">
-              <AddTile icon={Icons.takePhoto} label="Take photo" onClick={() => camera.current?.click()} />
-            </li>
-            <li className="aspect-square">
               <AddTile icon={Icons.photos} label="From gallery" onClick={() => gallery.current?.click()} />
             </li>
           </>

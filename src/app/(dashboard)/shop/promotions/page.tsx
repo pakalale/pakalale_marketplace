@@ -29,6 +29,7 @@ export default function ShopPromotionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
+  const [extending, setExtending] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -70,6 +71,25 @@ export default function ShopPromotionsPage() {
       }
     } finally {
       setStopping(null);
+    }
+  };
+
+  const extend = async (id: string) => {
+    setExtending(id);
+    try {
+      const r = await fetch("/api/shop/promotions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, action: "extend", days: 7 }),
+      });
+      if (r.ok) {
+        await load();
+      } else {
+        const d = await r.json().catch(() => null);
+        alert(d?.error ?? "Couldn't extend the promotion.");
+      }
+    } finally {
+      setExtending(null);
     }
   };
 
@@ -121,14 +141,24 @@ export default function ShopPromotionsPage() {
                     </p>
                   </div>
                   {p.status === "active" && !ended && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={stopping === p.id}
-                      onClick={() => void stop(p.id)}
-                    >
-                      Stop early
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={extending === p.id}
+                        onClick={() => void extend(p.id)}
+                      >
+                        Extend 7 days
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={stopping === p.id}
+                        onClick={() => void stop(p.id)}
+                      >
+                        Stop early
+                      </Button>
+                    </div>
                   )}
                 </div>
               );

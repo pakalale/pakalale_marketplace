@@ -525,19 +525,27 @@ export function OrderView({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/customer/orders/${orderId}`, { cache: "no-store" })
-      .then(async (r) => {
-        if (r.status === 404) {
-          if (active) setMissing(true);
-          return;
-        }
-        if (!r.ok) throw new Error();
-        const data: { order: BuyerOrder } = await r.json();
-        if (active) setOrder(data.order);
-      })
-      .catch(() => active && setOrder((old) => old ?? null));
+    const load = () =>
+      fetch(`/api/customer/orders/${orderId}`, { cache: "no-store" })
+        .then(async (r) => {
+          if (r.status === 404) {
+            if (active) setMissing(true);
+            return;
+          }
+          if (!r.ok) throw new Error();
+          const data: { order: BuyerOrder } = await r.json();
+          if (active) setOrder(data.order);
+        })
+        .catch(() => active && setOrder((old) => old ?? null));
+    void load();
+    const onStatusChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ orderId?: string }>).detail;
+      if (detail?.orderId === orderId) void load();
+    };
+    window.addEventListener("order-status-changed", onStatusChanged);
     return () => {
       active = false;
+      window.removeEventListener("order-status-changed", onStatusChanged);
     };
   }, [orderId, attempt, setOrder]);
 

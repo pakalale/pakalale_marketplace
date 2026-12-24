@@ -4,6 +4,8 @@ import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 import { fairRating } from "@/lib/rating";
+import { broadcastToUser } from "@/lib/realtime/server";
+import { userTopic } from "@/lib/realtime/topics";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -157,8 +159,20 @@ export async function POST(request: NextRequest) {
         type: "review",
         title: "New review on your shop",
         message: `${rating}/5 stars${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
-        actionUrl: "/shop",
+        actionUrl: `/s/${outcome.shopId}?tab=reviews`,
       });
+      // Tell the shop owner's order page and shop home to refresh so the
+      // rating and review show up without a manual reload.
+      try {
+        await broadcastToUser(shop.ownerId, "review_submitted", {
+          orderId,
+          shopId: outcome.shopId,
+          rating,
+          comment: typeof comment === "string" ? comment.trim() : null,
+        });
+      } catch (e) {
+        console.error("Review realtime broadcast failed:", e);
+      }
     }
     invalidateCache("shops:");
     invalidateCache("products:");

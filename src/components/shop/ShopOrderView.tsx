@@ -71,12 +71,18 @@ export function ShopOrderView({ orderId }: { orderId: string }) {
         .catch(() => active && setState((s) => (s === "ready" ? s : "error")));
     void load();
     const onShow = () => document.visibilityState === "visible" && void load();
+    const onReview = (e: Event) => {
+      const detail = (e as CustomEvent<{ orderId?: string }>).detail;
+      if (detail?.orderId === orderId) void load();
+    };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("order-status-changed", onShow);
+    window.addEventListener("review-submitted", onReview);
     return () => {
       active = false;
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("order-status-changed", onShow);
+      window.removeEventListener("review-submitted", onReview);
     };
   }, [orderId, attempt, setOrder]);
 

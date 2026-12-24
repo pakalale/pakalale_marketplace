@@ -150,7 +150,7 @@ export function AppFrame({ role, children }: { role: FrameRole; children: ReactN
       }
       lastTop = now;
       if (timeout) window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => setNavVisible(true), 1500);
+      timeout = window.setTimeout(() => setNavVisible(true), 4000);
     };
     root.addEventListener("scroll", onScroll, { passive: true });
     return () => {

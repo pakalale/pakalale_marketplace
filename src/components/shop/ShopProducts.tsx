@@ -49,15 +49,16 @@ export interface ProductRow {
   options: string[];
   reviews: number;
   rating: number | null;
+  onPromo: boolean;
 }
 
 interface ListData {
   shop: { id: string; name: string };
   products: ProductRow[];
-  counts: { all: number; low: number; out: number; hidden: number };
+  counts: { all: number; low: number; out: number; hidden: number; promo: number };
 }
 
-type Filter = "all" | "low" | "out" | "hidden";
+type Filter = "all" | "low" | "out" | "hidden" | "promo";
 
 /** The stock line, as the design shows it: a coloured dot and a few words. */
 export function StockLine({ p, className }: { p: Pick<ProductRow, "stockState" | "stock" | "serviceMode" | "visible">; className?: string }) {
@@ -74,7 +75,7 @@ export function StockLine({ p, className }: { p: Pick<ProductRow, "stockState" |
   return <span className={cn("pk-stock", `pk-stock-${tone}`, className)}>{label}</span>;
 }
 
-const matches = (p: ProductRow, f: Filter) => (f === "all" ? true : f === "hidden" ? !p.visible : p.stockState === f);
+const matches = (p: ProductRow, f: Filter) => (f === "all" ? true : f === "hidden" ? !p.visible : f === "promo" ? p.onPromo : p.stockState === f);
 
 export function ShopProducts() {
   const router = useRouter();
@@ -129,7 +130,7 @@ export function ShopProducts() {
       return {
         ...d,
         products,
-        counts: { all: products.length, low: products.filter((p) => p.stockState === "low").length, out: products.filter((p) => p.stockState === "out").length, hidden: products.filter((p) => !p.visible).length },
+        counts: { all: products.length, low: products.filter((p) => p.stockState === "low").length, out: products.filter((p) => p.stockState === "out").length, hidden: products.filter((p) => !p.visible).length, promo: products.filter((p) => p.onPromo).length },
       };
     });
 
@@ -178,6 +179,7 @@ export function ShopProducts() {
       {(
         [
           ["all", "All", counts.all],
+          ["promo", "On promo", counts.promo],
           ["low", "Low stock", counts.low],
           ["out", "Sold out", counts.out],
           ["hidden", "Hidden", counts.hidden],
@@ -222,7 +224,7 @@ export function ShopProducts() {
   } else if (shown.length === 0) {
     body = (
       <EmptyState icon={Icons.search} title={query ? "No products found" : "Nothing here"} action={<Button onClick={() => { setQuery(""); setFilter("all"); }}>Show all products</Button>}>
-        {query ? `Nothing matches “${query.trim()}”${filter !== "all" ? " in this list" : ""}.` : filter === "hidden" ? "Every product is in your shop." : filter === "out" ? "Nothing is sold out." : "No product is running low."}
+                  {query ? `Nothing matches “${query.trim()}”${filter !== "all" ? " in this list" : ""}.` : filter === "hidden" ? "Every product is in your shop." : filter === "out" ? "Nothing is sold out." : filter === "promo" ? "No product is on promotion." : "No product is running low."}
       </EmptyState>
     );
   } else {

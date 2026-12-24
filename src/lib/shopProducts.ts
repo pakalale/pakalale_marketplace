@@ -79,6 +79,7 @@ export interface ShopProductRow {
   options: string[];
   reviews: number;
   rating: number | null;
+  onPromo: boolean;
 }
 
 export interface ShopProductDetail extends ShopProductRow {
@@ -225,6 +226,7 @@ function toRow(p: RowSource, sold: Map<string, number>): ShopProductRow {
     options: p.optionNames,
     reviews: p.reviews,
     rating: p.rating === null ? null : Number(p.rating),
+    onPromo: p.originalPrice !== null,
   };
 }
 

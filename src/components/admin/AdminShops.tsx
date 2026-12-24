@@ -373,13 +373,21 @@ export function VerifyReview({ shopId }: { shopId: string }) {
         <section className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4 lg:p-5">
           <h2 className="m-0 text-title-sm text-ink">Papers and photos</h2>
           <div className="grid grid-cols-2 gap-3">
-            {data.photos.map((p) => (
+            {data.photos.map((p) => {
+              const isPdf = p.url ? p.url.toLowerCase().includes(".pdf") : false;
+              return (
               <figure key={p.key} className="m-0 flex flex-col gap-1.5">
                 {p.url ? (
-                  <a href={p.url} target="_blank" rel="noreferrer" className="block aspect-[4/3] overflow-hidden rounded-[var(--radius-md)] bg-fill-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- private papers through the documents proxy, never optimised or cached */}
-                    <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
-                  </a>
+                  isPdf ? (
+                    <a href={p.url} target="_blank" rel="noreferrer" className="flex aspect-[4/3] items-center justify-center rounded-[var(--radius-md)] bg-fill-muted text-body-sm font-semibold text-ink-brand">
+                      Open PDF
+                    </a>
+                  ) : (
+                    <a href={p.url} target="_blank" rel="noreferrer" className="block aspect-[4/3] overflow-hidden rounded-[var(--radius-md)] bg-fill-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private papers through the documents proxy, never optimised or cached */}
+                      <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
+                    </a>
+                  )
                 ) : (
                   <span className="flex aspect-[4/3] items-center justify-center rounded-[var(--radius-md)] bg-fill-muted text-body-sm text-ink-muted">Not sent</span>
                 )}
@@ -388,12 +396,13 @@ export function VerifyReview({ shopId }: { shopId: string }) {
                   {p.url && (
                     <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 font-semibold text-ink-brand">
                       <ZoomIn className="h-4 w-4" aria-hidden />
-                      Zoom
+                      {isPdf ? "Open" : "Zoom"}
                     </a>
                   )}
                 </figcaption>
               </figure>
-            ))}
+              );
+            })}
           </div>
           <p className="m-0 flex items-start gap-2 text-caption text-ink-muted">
             <Lock className="mt-0.5 h-4 w-4 flex-none" aria-hidden />

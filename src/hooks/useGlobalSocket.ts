@@ -144,6 +144,10 @@ export function useGlobalSocket(userId?: string) {
         const data = payload as { chatId: string; readerId: string; messageIds: string[] };
         window.dispatchEvent(new CustomEvent("chat-messages-read", { detail: data }));
       })
+      .on("broadcast", { event: "review_submitted" }, ({ payload }) => {
+        const data = payload as { orderId: string; shopId: string; rating: number; comment: string | null };
+        window.dispatchEvent(new CustomEvent("review-submitted", { detail: data }));
+      })
       .subscribe();
 
     return () => {

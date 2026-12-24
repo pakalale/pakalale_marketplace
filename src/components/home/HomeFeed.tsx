@@ -579,9 +579,31 @@ export function usePostActions({
     }
   };
 
+  const stopPromotion = async (p: PostState) => {
+    try {
+      const res = await fetch("/api/feed", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: p.id, action: "end_promotion" }),
+      });
+      if (!res.ok) throw new Error("stop");
+      const original = p.product?.originalPrice ?? p.product?.price ?? 0;
+      patch(p.id, {
+        kind: "post",
+        product: p.product ? { ...p.product, price: original, originalPrice: undefined, endsAt: null } : p.product,
+      });
+      showToast("Promotion ended");
+    } catch {
+      showToast("Couldn't stop the promotion. Try again.");
+    }
+  };
+
   const menuFor = (p: PostState, extra: MenuAction[] = []) => {
     const items: MenuAction[] = [{ label: "Share", icon: Icons.share, onSelect: () => void share(p) }, ...extra];
     if (userId && (p.authorId === userId || role === "admin")) {
+      if (p.kind === "promo") {
+        items.push({ label: "Stop promotion", icon: Icons.promo, onSelect: () => void stopPromotion(p) });
+      }
       items.push({ label: "Edit post", icon: Icons.edit, onSelect: () => onEdit?.(p) });
       items.push({ label: "Delete post", icon: Icons.delete, danger: true, onSelect: () => setDeleting(p) });
     }

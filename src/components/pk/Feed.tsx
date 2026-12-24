@@ -162,7 +162,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
                   <Countdown endsAt={ending} />
                 </span>
               ) : (
-                !p.product.isService && <StockLabel stock={p.product.stock} />
+                !p.product.isService && <StockLabel stock={p.product.stock ?? 0} />
               )}
             </div>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useOtherRole } from "./shared";
 import { LookingForSheet } from "@/components/home/LookingForComposer";
 import { Icons } from "@/components/icons";
 import { Button, EmptyState, ProductCardSkeleton, ProductGrid } from "@/components/pk";
@@ -18,6 +19,7 @@ export function ShopSearchMiss({ shop, q }: { shop: { id: string; name: string }
   const [failed, setFailed] = useState(false);
   const [lookingFor, setLookingFor] = useState(false);
   const signedIn = useSignedInCustomer();
+  const userRole = useOtherRole();
   const askToSignIn = useSignInPrompt((s) => s.open);
 
   useEffect(() => {
@@ -38,6 +40,8 @@ export function ShopSearchMiss({ shop, q }: { shop: { id: string; name: string }
     askToSignIn({ title: "Sign in to post", description: "Shops near you will see what you're looking for.", onSignedIn: () => `/s/${shop.id}?q=${encodeURIComponent(q)}` });
   };
 
+  const isShopOwner = userRole === "shop_owner";
+
   return (
     <div className="flex flex-col gap-4">
       <EmptyState
@@ -45,9 +49,15 @@ export function ShopSearchMiss({ shop, q }: { shop: { id: string; name: string }
         title={`Nothing in ${shop.name} for "${q}"`}
         action={
           nowhere ? (
-            <Button variant="primary" icon={Icons.featured} onClick={ask}>
-              Post &ldquo;Looking for&rdquo;
-            </Button>
+            isShopOwner ? (
+              <Button variant="primary" icon={Icons.add} href="/shop/products?add=1">
+                Add this product
+              </Button>
+            ) : (
+              <Button variant="primary" icon={Icons.featured} onClick={ask}>
+                Post &ldquo;Looking for&rdquo;
+              </Button>
+            )
           ) : failed && !others ? (
             <Button href={searchAll}>Search all shops</Button>
           ) : undefined

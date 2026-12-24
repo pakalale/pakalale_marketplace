@@ -140,10 +140,6 @@ export function SalesCard({ data, className }: { data: ShopHomeData; className?:
               <dd>{formatMoney(stats.salesToday)}</dd>
             </div>
             <div>
-              <dt>Walk-in</dt>
-              <dd>{formatMoney(today.walkIn.total)}</dd>
-            </div>
-            <div>
               <dt>Online</dt>
               <dd>{formatMoney(today.online.total)}</dd>
             </div>

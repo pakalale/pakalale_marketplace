@@ -75,7 +75,7 @@ export function StockLine({ p, className }: { p: Pick<ProductRow, "stockState" |
   return <span className={cn("pk-stock", `pk-stock-${tone}`, className)}>{label}</span>;
 }
 
-const matches = (p: ProductRow, f: Filter) => (f === "all" ? true : f === "hidden" ? !p.visible : f === "promo" ? p.onPromo : p.stockState === f);
+  const matches = (p: ProductRow, f: Filter) => (f === "all" ? true : f === "hidden" ? !p.visible : f === "promo" ? Boolean(p.onPromo) : p.stockState === f);
 
 export function ShopProducts() {
   const router = useRouter();
@@ -111,7 +111,10 @@ export function ShopProducts() {
         if (!active) return;
         if (d === "none") setState("none");
         else {
-          setData(d);
+          // Normalise counts so a stale cache (without `promo`) never shows NaN.
+          const counts = d.counts ?? { all: 0, low: 0, out: 0, hidden: 0, promo: 0 };
+          const products = (d.products ?? []).map((p) => ({ ...p, onPromo: Boolean(p.onPromo) }));
+          setData({ ...d, products, counts: { ...counts, promo: products.filter((p) => p.onPromo).length } });
           setState("ready");
         }
       })
@@ -130,7 +133,7 @@ export function ShopProducts() {
       return {
         ...d,
         products,
-        counts: { all: products.length, low: products.filter((p) => p.stockState === "low").length, out: products.filter((p) => p.stockState === "out").length, hidden: products.filter((p) => !p.visible).length, promo: products.filter((p) => p.onPromo).length },
+        counts: { all: products.length, low: products.filter((p) => p.stockState === "low").length, out: products.filter((p) => p.stockState === "out").length, hidden: products.filter((p) => !p.visible).length, promo: products.filter((p) => Boolean(p.onPromo)).length },
       };
     });
 
@@ -179,7 +182,7 @@ export function ShopProducts() {
       {(
         [
           ["all", "All", counts.all],
-          ["promo", "On promo", counts.promo],
+          ["promo", "On promo", counts?.promo ?? 0],
           ["low", "Low stock", counts.low],
           ["out", "Sold out", counts.out],
           ["hidden", "Hidden", counts.hidden],

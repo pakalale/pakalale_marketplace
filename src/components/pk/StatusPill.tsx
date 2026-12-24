@@ -89,7 +89,8 @@ export function toDesignStatus(status: string, deliveryMethod?: string | null): 
 
 /** Stock under a price: a coloured dot and words ("12 in stock", "Only 3 left", "Sold out"), not a pill. */
 export function StockLabel({ stock, lowAt = 5, className }: { stock: number; lowAt?: number; className?: string }) {
-  if (stock <= 0) return <span className={cn("pk-stock pk-stock-out", className)}>Sold out</span>;
+  const n = Number(stock ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return <span className={cn("pk-stock pk-stock-out", className)}>Sold out</span>;
   if (stock <= lowAt) return <span className={cn("pk-stock pk-stock-low", className)}>Only {stock} left</span>;
   return <span className={cn("pk-stock pk-stock-in", className)}>{stock} in stock</span>;
 }

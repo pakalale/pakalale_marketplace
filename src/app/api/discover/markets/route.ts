@@ -18,6 +18,8 @@ interface MarketRow {
   status: { label: string; tone: string } | null;
   lat: number | null;
   lng: number | null;
+  uniqueVisitors: number;
+  onlineVisitors: number;
 }
 
 /**
@@ -30,17 +32,26 @@ export async function GET(request: NextRequest) {
     const session = await getSessionUser(request);
     const viewer = session ? await prisma.user.findUnique({ where: { id: session.id }, select: { location: true } }) : null;
 
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
     let markets = getCached("discover:markets") as Omit<MarketRow, "status">[] | null;
     if (!markets) {
-      const [rows, shops] = await Promise.all([
+      const [rows, shops, activities] = await Promise.all([
         prisma.location.findMany({
           where: MARKET_WHERE,
           select: { id: true, slug: true, name: true, image: true, hours: true, latitude: true, longitude: true, parent: { select: { name: true } } },
         }),
         tradingShops({ location: MARKET_WHERE }),
+        prisma.locationActivity.findMany({
+          where: { activityType: "LocationVisit" },
+          select: { locationSlug: true, visitorKey: true, timestamp: true },
+        }),
       ]);
       markets = rows.map((row) => {
         const here = shops.filter((s) => s.locationId === row.id);
+        const slug = row.slug.toLowerCase();
+        const locActs = activities.filter((a) => a.locationSlug === slug);
+        const uniqueKeys = new Set(locActs.map((a) => a.visitorKey));
+        const onlineKeys = new Set(locActs.filter((a) => a.timestamp >= fiveMinAgo).map((a) => a.visitorKey));
         return {
           id: row.id,
           slug: row.slug,
@@ -52,6 +63,8 @@ export async function GET(request: NextRequest) {
           hours: row.hours,
           lat: row.latitude,
           lng: row.longitude,
+          uniqueVisitors: uniqueKeys.size,
+          onlineVisitors: onlineKeys.size,
         };
       });
       setCache("discover:markets", markets, 60_000);

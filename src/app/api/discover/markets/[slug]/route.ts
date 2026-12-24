@@ -48,6 +48,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const followed = new Set(follows.map((f) => f.shopId));
     const { range, status } = marketHours(location.hours);
 
+    // Unique visitors count from last 30 days, online from last 5 minutes
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const locActs = await prisma.locationActivity.findMany({
+      where: { locationSlug: location.slug, activityType: "LocationVisit" },
+      select: { visitorKey: true, timestamp: true },
+    });
+    const uniqueVisitorKeys = new Set(locActs.map((a) => a.visitorKey));
+    const onlineVisitorKeys = new Set(locActs.filter((a) => a.timestamp >= fiveMinAgo).map((a) => a.visitorKey));
+    const returningVisitorKeys = [...uniqueVisitorKeys].filter((k) => {
+      const kActs = locActs.filter((a) => a.visitorKey === k);
+      return kActs.length > 1;
+    });
+
     return NextResponse.json({
       market: {
         id: location.id,
@@ -64,6 +78,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         ratingCount: rating.count,
         shopCount: shops.length,
         productCount: shops.reduce((sum, s) => sum + s.productCount, 0),
+        uniqueVisitors: uniqueVisitorKeys.size,
+        onlineVisitors: onlineVisitorKeys.size,
+        returningVisitors: returningVisitorKeys.length,
       },
       shops: shops
         // Verified first, then the shops with the most to buy.

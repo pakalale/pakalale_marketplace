@@ -10,6 +10,7 @@ import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
 import { Avatar, Meta, Price, VerifiedTick } from "./Identity";
 import { PostMedia } from "./PostMedia";
+import { Countdown } from "./Countdown";
 import { StatusPill, StockLabel, type PillTone } from "./StatusPill";
 
 /** The design's five post types. */
@@ -158,7 +159,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
               ) : ending && !soldOut ? (
                 <span className="pk-ends">
                   <Icons.time aria-hidden />
-                  {formatEndsAt(ending)}
+                  <Countdown endsAt={ending} />
                 </span>
               ) : (
                 !p.product.isService && <StockLabel stock={p.product.stock} />

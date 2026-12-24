@@ -291,6 +291,8 @@ export interface MarketCardData {
   /** "Open now", "Closes 18:00", "Closed now". */
   status?: { label: string; tone: "success" | "warning" | "muted" | string } | null;
   href: string;
+  uniqueVisitors?: number;
+  onlineVisitors?: number;
 }
 
 const STATUS_TONE: Record<string, string> = { success: "text-success", warning: "text-warning", muted: "text-ink-muted" };
@@ -318,6 +320,8 @@ export function MarketCard({ market: m, variant = "row", action, className }: Ma
     <span className="pk-meta">
       <span>{plural(m.shopCount, "shop")}</span>
       <span>{plural(m.productCount, "product")}</span>
+      {m.uniqueVisitors ? <span>{plural(m.uniqueVisitors, "visitor")}</span> : null}
+      {m.onlineVisitors ? <span>{plural(m.onlineVisitors, "online")}</span> : null}
       {m.status && <span className={STATUS_TONE[m.status.tone] ?? "text-ink-muted"}>{m.status.label}</span>}
     </span>
   );

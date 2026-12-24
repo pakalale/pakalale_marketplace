@@ -7,6 +7,7 @@ import { Icons } from "@/components/icons";
 import { categoryIcon } from "@/components/discover/shared";
 import { designOf, itemSummary, paymentPlan, stepOf, stepsOf } from "@/components/orders/buyerShared";
 import { Avatar, Button, IconButton, Picture, RailSection, Skeleton, colourFor, discountLabel, orderStatusLabel, showToast } from "@/components/pk";
+import { Countdown } from "@/components/pk/Countdown";
 import type { BuyerOrder } from "@/lib/buyerOrders";
 import type { DiscoverProduct } from "@/lib/discover";
 import { formatEndsAt, formatMoney, plural } from "@/lib/format";
@@ -56,6 +57,8 @@ export interface HomeMarket {
   shopCount: number;
   status: string | null;
   open: boolean;
+  uniqueVisitors?: number;
+  onlineVisitors?: number;
 }
 
 export const useMarkets = () => useHomeData<{ markets: HomeMarket[] }>("/api/discover/rail")?.markets;
@@ -181,7 +184,7 @@ function MarketStatus({ m }: { m: HomeMarket }) {
   return (
     <span className="pk-market-status">
       <span className={cn("pk-status-dot", m.open && "pk-status-dot-on")} aria-hidden />
-      <span className="truncate">{[plural(m.shopCount, "shop"), m.status].filter(Boolean).join(" · ")}</span>
+      <span className="truncate">{[plural(m.shopCount, "shop"), m.uniqueVisitors ? `${m.uniqueVisitors} visitors` : null, m.onlineVisitors ? `${m.onlineVisitors} online` : null, m.status].filter(Boolean).join(" · ")}</span>
     </span>
   );
 }
@@ -322,6 +325,7 @@ export function PromotionsStrip() {
               </span>
               <span className="truncate text-label-sm text-ink">{d.name}</span>
               <DealPrice d={d} />
+              {d.endsAt && <span className="pk-pill pk-pill-sale"><Countdown endsAt={d.endsAt} /></span>}
             </Link>
             <SaveHeart d={d} variant="float" className="absolute right-2 top-2" />
           </div>
@@ -360,7 +364,7 @@ export function PromotionsList() {
                 <span className="truncate text-body-sm text-ink">{d.name}</span>
                 <DealPrice d={d} />
               </span>
-              {d.endsAt && <span className="pk-pill flex-none">{formatEndsAt(d.endsAt)}</span>}
+              {d.endsAt && <span className="pk-pill flex-none"><Countdown endsAt={d.endsAt} /></span>}
             </Link>
             <SaveHeart d={d} className="-mr-2 flex-none" />
           </li>

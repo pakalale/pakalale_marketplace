@@ -37,6 +37,9 @@ interface MarketData {
     ratingCount: number;
     shopCount: number;
     productCount: number;
+    uniqueVisitors?: number;
+    onlineVisitors?: number;
+    returningVisitors?: number;
   };
   shops: { id: string; ownerId: string; name: string; logo: string | null; verified: boolean; categories: string | null; productCount: number; isNew: boolean; following: boolean }[];
   popular: DiscoverProduct[];
@@ -149,6 +152,8 @@ export function MarketView({ slug }: { slug: string }) {
       <p className="m-0 flex flex-wrap items-center gap-x-1 text-caption text-ink-muted">
         <span>
           {plural(m.shopCount, "shop")} · {plural(m.productCount, "product")}
+          {m.uniqueVisitors ? ` · ${plural(m.uniqueVisitors, "visitor")}` : ""}
+          {m.onlineVisitors ? ` · ${plural(m.onlineVisitors, "online")}` : ""}
         </span>
         {m.rating !== null && (
           <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Countdown } from "@/components/pk/Countdown";
 import { useKept } from "@/lib/pageMemory";
 import { Banner, Button, EmptyState } from "@/components/pk";
 import { Icons } from "@/components/icons";
@@ -128,7 +129,8 @@ export default function ShopPromotionsPage() {
                       {formatMoney(p.promoPrice)} (was {formatMoney(p.normalPrice)})
                     </p>
                     <p className="text-xs text-ink-muted mt-1">
-                      {statusText}
+                      {p.status === "scheduled" ? "Starts in " : "Ends in "}
+                      <Countdown endsAt={p.status === "scheduled" ? p.startsAt : p.endsAt} />
                     </p>
                   </div>
                   {p.status === "active" && !ended && (

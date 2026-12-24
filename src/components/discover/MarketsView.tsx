@@ -28,6 +28,8 @@ interface Market {
   status: { label: string; tone: "success" | "warning" | "muted" } | null;
   lat: number | null;
   lng: number | null;
+  uniqueVisitors?: number;
+  onlineVisitors?: number;
 }
 
 type Sort = "nearest" | "shops";

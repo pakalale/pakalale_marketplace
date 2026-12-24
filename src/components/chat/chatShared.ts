@@ -24,8 +24,8 @@ export type MessageMeta =
 
 export interface ChatListItem {
   id: string;
-  otherParticipant: { id: string; name: string; avatar?: string | null; role: string } | null;
-  lastMessage: { id: string; content: string; senderId: string; type?: string; meta?: MessageMeta | null; timestamp: string } | null;
+  otherParticipant: { id: string; name: string; avatar?: string | null; role: string; lastActiveAt?: string } | null;
+  lastMessage: { id: string; content: string; senderId: string; type?: string; meta?: MessageMeta | null; timestamp: string; isRead?: boolean; readBy?: string[] } | null;
   lastMessageTime: string;
   unreadCount?: number;
   about: ChatAbout | null;

@@ -22,6 +22,7 @@ import {
   type PostKind,
 } from "@/components/pk";
 import ImageViewerModal from "@/components/ImageViewerModal";
+import EditPostDialog from "@/components/post/EditPostDialog";
 import type { Photo } from "@/lib/photoShape";
 import { useAuthStore } from "@/store/authStore";
 import { useAddToCart } from "@/components/product/useAddToCart";
@@ -178,6 +179,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
   const loading = busy || (!known && !error);
   const top = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ post: PostState; index: number } | null>(null);
+  const [editingPost, setEditingPost] = useState<PostState | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -321,6 +323,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
     signedIn,
     patch,
     onDeleted: (id) => setPosts((list) => list.filter((item) => item.id !== id)),
+    onEdit: (p) => setEditingPost(p),
   });
 
   return (
@@ -419,6 +422,15 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       <div ref={sentinel} aria-hidden />
 
       {deleteDialog}
+      <EditPostDialog
+        open={Boolean(editingPost)}
+        onOpenChange={(o) => !o && setEditingPost(null)}
+        post={editingPost ?? { id: "", content: "", images: [] }}
+        onSaved={(updated) => {
+          setPosts((list) => list.map((p) => (p.id === editingPost?.id ? { ...p, content: updated.content, images: updated.images } : p)));
+          setEditingPost(null);
+        }}
+      />
       <ImageViewerModal isOpen={Boolean(viewer)} onClose={() => setViewer(null)} images={viewer?.post.images ?? []} initialIndex={viewer?.index ?? 0} alt={viewer?.post.product?.name ?? ""} />
     </div>
   );
@@ -433,11 +445,13 @@ export function usePostActions({
   signedIn,
   patch,
   onDeleted,
+  onEdit,
 }: {
   /** Anyone signed in can like and save; only customers buy. */
   signedIn: boolean;
   patch: (id: string, change: Partial<PostState>) => void;
   onDeleted: (id: string) => void;
+  onEdit?: (p: PostState) => void;
 }) {
   const userId = useAuthStore((s) => s.user?.id);
   const role = useAuthStore((s) => s.user?.role);
@@ -540,6 +554,7 @@ export function usePostActions({
   const menuFor = (p: PostState, extra: MenuAction[] = []) => {
     const items: MenuAction[] = [{ label: "Share", icon: Icons.share, onSelect: () => void share(p) }, ...extra];
     if (userId && (p.authorId === userId || role === "admin")) {
+      items.push({ label: "Edit post", icon: Icons.edit, onSelect: () => onEdit?.(p) });
       items.push({ label: "Delete post", icon: Icons.delete, danger: true, onSelect: () => setDeleting(p) });
     }
     return <Menu trigger={<IconButton icon={Icons.more} label="Post options" />} items={items} />;

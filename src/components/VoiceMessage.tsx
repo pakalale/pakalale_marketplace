@@ -19,6 +19,7 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
   const [duration, setDuration] = useState(propDuration || 0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [bars] = useState(() => Array.from({ length: 28 }, () => Math.random() * 0.7 + 0.3));
   // A new recording starts loading again; reset while rendering rather than in
@@ -105,9 +106,16 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
     if (isPlaying) {
       audio.pause();
     } else {
+      audio.playbackRate = speed;
       audio.play().catch(() => setLoadError(true));
     }
     setIsPlaying(!isPlaying);
+  };
+
+  const cycleSpeed = () => {
+    const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
+    setSpeed(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
   };
 
   const formatTime = (seconds: number) => {
@@ -203,14 +211,20 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
         </div>
       </div>
 
-      <Mic className={cn(
-        "h-3 w-3 shrink-0",
-        isOwn
-          ? transparent
-            ? "text-foreground"
-            : "text-white"
-          : "text-muted-foreground/40"
-      )} />
+      <button
+        type="button"
+        onClick={cycleSpeed}
+        className={cn(
+          "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+          isOwn
+            ? transparent
+              ? "text-foreground"
+              : "text-white"
+            : "text-muted-foreground"
+        )}
+      >
+        {speed}×
+      </button>
     </div>
   );
 }

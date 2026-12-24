@@ -95,6 +95,11 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
   const photos = p.photos ?? [];
   const soldOut = Boolean(p.product && !p.product.isService && p.product.stock <= 0);
   const ending = p.kind === "promo" ? p.product?.endsAt : null;
+  const isPromoEnded = Boolean(ending && new Date(ending).getTime() < Date.now());
+  const originalPrice = p.product?.wasPrice ?? p.product?.price;
+  const displayPrice = isPromoEnded
+    ? { price: originalPrice, wasPrice: undefined }
+    : p.product;
 
   return (
     <article className={cn("pk-post", className)}>
@@ -144,8 +149,13 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
               {p.product.name}
             </Link>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-              <Price amount={p.product.price} was={p.product.wasPrice} />
-              {ending && !soldOut ? (
+              <Price amount={(displayPrice?.price ?? p.product.price)} was={displayPrice?.wasPrice} />
+              {isPromoEnded ? (
+                <span className="pk-ends">
+                  <Icons.time aria-hidden />
+                  Promotion ended {formatEndsAt(ending!)}
+                </span>
+              ) : ending && !soldOut ? (
                 <span className="pk-ends">
                   <Icons.time aria-hidden />
                   {formatEndsAt(ending)}

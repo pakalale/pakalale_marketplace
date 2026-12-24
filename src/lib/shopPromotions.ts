@@ -14,7 +14,7 @@ export interface ShopPromotionRow {
   startsAt: string;
   endsAt: string;
   stoppedAt: string | null;
-  status: "active" | "ended" | "stopped";
+  status: "scheduled" | "active" | "ended" | "stopped";
 }
 
 /** All promotions for the shop, newest first. */
@@ -38,9 +38,10 @@ export async function shopPromotionList(ownerId: string): Promise<{ shop: { id: 
   });
   const now = Date.now();
   const promotions: ShopPromotionRow[] = rows.map((r) => {
-    let status: "active" | "ended" | "stopped" = "active";
+    let status: "scheduled" | "active" | "ended" | "stopped" = "active";
     if (r.stoppedAt) status = "stopped";
     else if (r.endsAt.getTime() <= now) status = "ended";
+    else if (r.startsAt.getTime() > now) status = "scheduled";
     return {
       id: r.id,
       postId: r.postId,

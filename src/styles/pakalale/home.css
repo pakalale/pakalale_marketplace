@@ -11,7 +11,7 @@
 /* ---------- Sideways strips: 14px apart, the next item peeking in ---------- */
 /* position: relative keeps screen-reader-only labels (absolute) inside the
    strip; without it they escape the scroller and widen the whole page. */
-.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; overscroll-behavior: contain; }
+.pk-hscroll { position: relative; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4); scroll-padding-inline: var(--space-4); scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
 .pk-hscroll::-webkit-scrollbar { display: none; }
 .pk-hscroll > * { flex: none; scroll-snap-align: start; }
 

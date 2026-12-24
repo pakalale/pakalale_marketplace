@@ -5,7 +5,10 @@ import { useMemo, useState } from "react";
 import { Icons } from "@/components/icons";
 import { Avatar, Banner, Button, Chip, ChipRow, EmptyState, ListRowSkeleton, SearchField } from "@/components/pk";
 import { formatRelative, formatTime } from "@/lib/format";
+import { formatLastSeen } from "@/lib/formatTime";
 import { cn } from "@/lib/utils";
+import { useOnlineStore } from "@/store/onlineStore";
+import { useTypingStore } from "@/store/typingStore";
 import { aboutLine, previewText, type ChatListItem } from "./chatShared";
 
 type Filter = "all" | "unread" | "orders" | "shops";
@@ -16,21 +19,65 @@ function listTime(iso: string) {
   return sameDay ? formatTime(iso) : formatRelative(iso);
 }
 
-function Row({ chat, viewerId, viewerName, active, href }: { chat: ChatListItem; viewerId: string; viewerName: string; active: boolean; href: string }) {
+function Row({
+  chat,
+  viewerId,
+  viewerName,
+  active,
+  href,
+  online,
+  typing,
+}: {
+  chat: ChatListItem;
+  viewerId: string;
+  viewerName: string;
+  active: boolean;
+  href: string;
+  online: boolean;
+  typing: { userId: string; userName: string; timestamp: number } | null;
+}) {
   const name = chat.shop?.name ?? chat.otherParticipant?.name ?? "Pakalale user";
   const unread = (chat.unreadCount ?? 0) > 0;
   const about = aboutLine(chat.about);
   const preview = previewText(chat.lastMessage, viewerId, true, { shop: name, buyer: viewerName });
+
+  const otherId = chat.otherParticipant?.id ?? chat.shop?.id ?? null;
+  const lastActiveAt = chat.otherParticipant?.lastActiveAt ?? null;
+  const isOwnLastMessage = chat.lastMessage?.senderId === viewerId;
+  const lastMessageRead =
+    isOwnLastMessage &&
+    (chat.lastMessage?.isRead === true ||
+      (!!otherId && !!chat.lastMessage?.readBy?.includes(otherId)));
+
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn("pk-row items-start transition-colors duration-[120ms]", unread && "pk-row-unread", active ? "bg-brand-soft" : "hover:bg-fill-muted")}
     >
-      <Avatar name={name} src={chat.shop ? chat.shop.logo : chat.otherParticipant?.avatar} kind={chat.shop ? "shop" : "person"} soft={!unread} />
+      <span className="relative shrink-0">
+        <Avatar name={name} src={chat.shop ? chat.shop.logo : chat.otherParticipant?.avatar} kind={chat.shop ? "shop" : "person"} soft={!unread} />
+        {/* Online indicator dot */}
+        {otherId && (
+          <span
+            className={cn(
+              "absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-surface",
+              online ? "bg-emerald-500" : "bg-muted-foreground/40",
+            )}
+            aria-label={online ? "Online" : formatLastSeen(lastActiveAt, false)}
+            title={online ? "Online" : formatLastSeen(lastActiveAt, false)}
+          />
+        )}
+      </span>
       <span className="pk-row-main">
-        <span className="pk-row-title">{name}</span>
-        <span className="pk-row-sub">{preview}</span>
+        <span className="pk-row-title flex items-center gap-1.5">
+          {name}
+        </span>
+        {typing ? (
+          <span className="pk-row-sub text-emerald-500 font-medium">typing...</span>
+        ) : (
+          <span className="pk-row-sub">{preview}</span>
+        )}
         {about && <span className="truncate text-caption text-ink-muted">{about}</span>}
       </span>
       <span className="pk-row-end flex-col items-end gap-1.5 self-center">
@@ -40,6 +87,8 @@ function Row({ chat, viewerId, viewerName, active, href }: { chat: ChatListItem;
             <span className="pk-unread" aria-hidden />
             <span className="sr-only">Unread</span>
           </>
+        ) : lastMessageRead && !typing ? (
+          <Avatar name={name} src={chat.shop ? chat.shop.logo : chat.otherParticipant?.avatar} kind={chat.shop ? "shop" : "person"} size="sm" soft className="!h-4 !w-4 !text-[8px]" />
         ) : (
           <span className="h-2" aria-hidden />
         )}
@@ -64,6 +113,8 @@ export function ChatList({ chats, failed, onRetry, viewerId, viewerName, activeI
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const unreadCount = chats?.filter((c) => (c.unreadCount ?? 0) > 0).length ?? 0;
+  const onlineUserIds = useOnlineStore((s) => s.onlineUserIds);
+  const typingStore = useTypingStore((s) => s.typingUsers);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -121,7 +172,23 @@ export function ChatList({ chats, failed, onRetry, viewerId, viewerName, activeI
             {query ? "Try another name or word." : filter === "unread" ? "You've read everything." : filter === "orders" ? "Chats about an order show here." : "Chats with shops show here."}
           </EmptyState>
         ) : (
-          shown.map((c) => <Row key={c.id} chat={c} viewerId={viewerId} viewerName={viewerName} active={c.id === activeId} href={hrefFor(c.id)} />)
+          shown.map((c) => {
+            const otherId = c.otherParticipant?.id ?? c.shop?.id ?? null;
+            const online = otherId ? onlineUserIds.has(otherId) : false;
+            const typing = otherId ? (typingStore.get(c.id) ?? null) : null;
+            return (
+              <Row
+                key={c.id}
+                chat={c}
+                viewerId={viewerId}
+                viewerName={viewerName}
+                active={c.id === activeId}
+                href={hrefFor(c.id)}
+                online={online}
+                typing={typing}
+              />
+            );
+          })
         )}
       </div>
     </div>

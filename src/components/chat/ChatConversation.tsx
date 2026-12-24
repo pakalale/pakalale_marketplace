@@ -2,7 +2,7 @@
 
 import { forgetKept, useKept } from "@/lib/pageMemory";
 import { cdnUrl } from "@/lib/cdnImage";
-import { Copy, Mic } from "lucide-react";
+import { Copy, Mic, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -29,6 +29,8 @@ import {
   toDesignStatus,
 } from "@/components/pk";
 import { useSocket } from "@/hooks/useSocket";
+import { useOnlineStore } from "@/store/onlineStore";
+import { formatLastSeen } from "@/lib/formatTime";
 import { useUpload } from "@/hooks/useUpload";
 import { groupMessagesByDay } from "@/lib/formatTime";
 import { calendarDaysBetween, formatDate, formatMoney } from "@/lib/format";
@@ -71,10 +73,13 @@ function dayLabel(iso: string) {
 
 function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/profile" }: { thread: Thread | undefined; backHref: string; chatId: string; onChanged: () => void; profileBase?: string }) {
   const router = useRouter();
+  const onlineUserIds = useOnlineStore((s) => s.onlineUserIds);
   const other = thread?.chat.other;
   const shop = other?.shop ?? null;
   const name = other?.name ?? "";
   const subtitle = shop ? [shop.marketName, shop.hours].filter(Boolean).join(" · ") : null;
+  const online = other?.id ? onlineUserIds.has(other.id) : false;
+  const lastActiveAt = other?.lastActiveAt ?? null;
   const otherPhone = (other as { phone?: string } | null)?.phone ?? shop?.phone ?? null;
   const phone = otherPhone ? `tel:${otherPhone.replace(/[^\d+]/g, "")}` : null;
   const [viewingAvatar, setViewingAvatar] = useState<string | null>(null);
@@ -113,7 +118,15 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
               <span className="truncate">{name}</span>
               {shop?.verified && <VerifiedTick />}
             </span>
-            {subtitle && <span className="truncate text-caption text-ink-muted">{subtitle}</span>}
+            <span className="flex min-w-0 items-center gap-1.5 truncate text-caption text-ink-muted">
+              {other?.id && (
+                <span className={cn("shrink-0 font-medium", online ? "text-emerald-500" : "")} title={online ? "Online" : formatLastSeen(lastActiveAt, false)}>
+                  {formatLastSeen(lastActiveAt, online)}
+                </span>
+              )}
+              {other?.id && subtitle && <span className="shrink-0" aria-hidden>·</span>}
+              {subtitle && <span className="truncate">{subtitle}</span>}
+            </span>
           </div>
           <div className="flex items-center gap-1 lg:gap-2">
             {phone && <IconButton icon={Icons.call} label={`Call ${name}`} href={phone} className="lg:hidden" />}
@@ -157,6 +170,24 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
         }
       />
     </>
+  );
+}
+
+/** The product the chat is about, pinned under the header. */
+function PinnedProduct({ about, shopName }: { about: Extract<ChatAbout, { kind: "product" }>; shopName?: string }) {
+  const sub = productSubtitle(about, shopName);
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-line bg-brand-soft/30 px-4 py-2 transition-colors duration-[120ms] hover:bg-brand-soft/50">
+      {about.photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- chat photos come from any Cloudinary size
+        <img src={about.photo} alt={about.name} className="size-10 shrink-0 rounded-[var(--radius-sm)] object-cover" />
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-body-sm font-semibold">{about.name}</span>
+        <span className="truncate text-caption text-ink-muted">{sub.price}{sub.meta ? ` · ${sub.meta}` : ""}</span>
+      </span>
+      <Icons.open className="pk-ico shrink-0 text-ink-muted" aria-hidden />
+    </div>
   );
 }
 
@@ -214,7 +245,7 @@ function TypingDots() {
   return (
     <div className="pk-bubble pk-bubble-in flex items-center gap-1 py-3" role="status" aria-label="Typing">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="size-1.5 rounded-full bg-ink-muted motion-safe:animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />
+        <span key={i} className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />
       ))}
     </div>
   );
@@ -255,6 +286,11 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<"attach" | "product" | "order" | "location" | null>(null);
   const [recording, setRecording] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [recordTime, setRecordTime] = useState(0);
+  const [waveBars, setWaveBars] = useState<number[]>(Array(24).fill(0.2));
+  const [canceling, setCanceling] = useState(false);
+  const [slideX, setSlideX] = useState(0);
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -264,6 +300,17 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const [media, setMedia] = useState<PickedMedia[]>([]);
   const [mediaUploading, setMediaUploading] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const animFrameRef = useRef<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lockedRef = useRef(false);
+  const cancelingRef = useRef(false);
+  const cancelledRef = useRef(false);
+  const isRecordingRef = useRef(false);
   const pinnedToBottom = useRef(true);
   const { upload, uploading } = useUpload({ folder: "pakalale/chat", type: "image" });
 
@@ -301,6 +348,17 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
     const t = setTimeout(() => setTyping(false), 4000);
     return () => clearTimeout(t);
   }, [typing]);
+  useEffect(() => {
+    isRecordingRef.current = recording;
+  }, [recording]);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (audioCtxRef.current) audioCtxRef.current.close().catch(() => undefined);
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
   useEffect(() => {
     const reread = () => void load();
     const poll = setInterval(() => document.visibilityState === "visible" && reread(), 20_000);
@@ -465,52 +523,176 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
     );
   };
 
-  // Voice notes: the yellow button records while the box is empty.
-  const toggleVoice = async () => {
-    if (recording) {
-      recorderRef.current?.stop();
-      return;
-    }
+  const finishRecording = useCallback(
+    async (cancelled: boolean) => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => undefined);
+        audioCtxRef.current = null;
+      }
+      analyserRef.current = null;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      recorderRef.current = null;
+      setRecording(false);
+      setLocked(false);
+      lockedRef.current = false;
+      setCanceling(false);
+      cancelingRef.current = false;
+      setSlideX(0);
+      setWaveBars(Array(24).fill(0.2));
+      setRecordTime(0);
+      if (cancelled) {
+        chunksRef.current = [];
+        return;
+      }
+      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      chunksRef.current = [];
+      if (blob.size < 1500) return; // A tap, not a message.
+      const tempId = `pending-voice-${Date.now()}`;
+      const blobUrl = URL.createObjectURL(blob);
+      setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
+      pinnedToBottom.current = true;
+      const form = new FormData();
+      form.append("file", new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" }));
+      form.append("folder", "pakalale/voice");
+      form.append("type", "audio");
+      setBusy(true);
+      try {
+        const r = await fetch("/api/upload", { method: "POST", body: form });
+        if (!r.ok) throw new Error();
+        const { url } = await r.json();
+        await post({ content: url, type: "voice" });
+        setPending((p) => p.filter((m) => m.id !== tempId));
+      } catch {
+        setPending((p) => p.filter((m) => m.id !== tempId));
+        showToast("Couldn't send the voice note. Try again.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [chatId, viewer, post]
+  );
+
+  const startRecording = useCallback(async () => {
+    if (isRecordingRef.current) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm" });
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setRecording(false);
-        recorderRef.current = null;
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        if (blob.size < 1500) return; // A tap, not a message.
-        const tempId = `pending-voice-${Date.now()}`;
-        const blobUrl = URL.createObjectURL(blob);
-        setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
-        pinnedToBottom.current = true;
-        const form = new FormData();
-        form.append("file", new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" }));
-        form.append("folder", "pakalale/voice");
-        form.append("type", "audio");
-        setBusy(true);
-        try {
-          const r = await fetch("/api/upload", { method: "POST", body: form });
-          if (!r.ok) throw new Error();
-          const { url } = await r.json();
-          await post({ content: url, type: "voice" });
-          setPending((p) => p.filter((m) => m.id !== tempId));
-        } catch {
-          setPending((p) => p.filter((m) => m.id !== tempId));
-          showToast("Couldn't send the voice note. Try again.");
-        } finally {
-          setBusy(false);
-        }
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream, {
+        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm",
+      });
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => {
+        void finishRecording(cancelledRef.current);
       };
       recorderRef.current = recorder;
-      recorder.start();
+      const ctx = new AudioContext();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+      const update = () => {
+        if (!analyserRef.current) return;
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        const bars = Array.from({ length: 24 }, (_, i) => Math.max(0.12, (data[i * 2] || 0) / 255));
+        setWaveBars(bars);
+        animFrameRef.current = requestAnimationFrame(update);
+      };
+      update();
+      recorder.start(100);
       setRecording(true);
+      setLocked(false);
+      lockedRef.current = false;
+      cancelingRef.current = false;
+      setCanceling(false);
+      cancelledRef.current = false;
+      setSlideX(0);
+      setRecordTime(0);
+      timerRef.current = setInterval(() => setRecordTime((t) => t + 1), 1000);
     } catch {
       showToast("Allow the microphone to record a voice note.");
     }
-  };
+  }, [finishRecording]);
+
+  const stopRecording = useCallback((cancelled: boolean) => {
+    cancelledRef.current = cancelled;
+    const r = recorderRef.current;
+    if (r && r.state !== "inactive") {
+      r.stop();
+    } else {
+      // Not started: clean up directly.
+      void finishRecording(cancelled);
+    }
+  }, [finishRecording]);
+
+  const lockRecording = useCallback(() => {
+    setLocked(true);
+    lockedRef.current = true;
+  }, []);
+
+  const onMicPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (busy) return;
+      if (!isRecordingRef.current) {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        pointerStartRef.current = { x: e.clientX, y: e.clientY };
+        void startRecording();
+      }
+    },
+    [busy, startRecording]
+  );
+
+  const onMicPointerMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pointerStartRef.current || !isRecordingRef.current) return;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
+    setSlideX(dx);
+    if (dx < -80 && !cancelingRef.current) {
+      cancelingRef.current = true;
+      setCanceling(true);
+    } else if (dx >= -80 && cancelingRef.current) {
+      cancelingRef.current = false;
+      setCanceling(false);
+    }
+    if (dy < -80 && !lockedRef.current) {
+      lockedRef.current = true;
+      setLocked(true);
+    }
+  }, []);
+
+  const onMicPointerUp = useCallback(() => {
+    if (!isRecordingRef.current) return;
+    pointerStartRef.current = null;
+    if (cancelingRef.current) {
+      void stopRecording(true);
+    } else if (!lockedRef.current) {
+      void stopRecording(false);
+    }
+  }, [stopRecording]);
+
+  const onMicPointerCancel = useCallback(() => {
+    if (!isRecordingRef.current) return;
+    pointerStartRef.current = null;
+    if (!lockedRef.current) void stopRecording(true);
+  }, [stopRecording]);
 
   const remove = async (m: ThreadMessage) => {
     setActing(null);
@@ -602,6 +784,39 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
           e.preventDefault();
           setActing(m);
         }}
+        onTouchStart={(e) => {
+          if (m.pending) return;
+          const touch = e.touches[0];
+          (e.currentTarget as HTMLElement).dataset.touchStartX = String(touch.clientX);
+          (e.currentTarget as HTMLElement).dataset.touchStartY = String(touch.clientY);
+        }}
+        onTouchMove={(e) => {
+          if (m.pending) return;
+          const touch = e.touches[0];
+          const startX = Number((e.currentTarget as HTMLElement).dataset.touchStartX || 0);
+          const startY = Number((e.currentTarget as HTMLElement).dataset.touchStartY || 0);
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+          if (dx > 30 && Math.abs(dx) > Math.abs(dy) * 2) {
+            (e.currentTarget as HTMLElement).style.transform = `translateX(${Math.min(dx, 80)}px)`;
+            (e.currentTarget as HTMLElement).style.transition = "none";
+          }
+        }}
+        onTouchEnd={(e) => {
+          if (m.pending) return;
+          const el = e.currentTarget as HTMLElement;
+          const startX = Number(el.dataset.touchStartX || 0);
+          const touch = e.changedTouches[0];
+          const dx = touch.clientX - startX;
+          const startY = Number(el.dataset.touchStartY || 0);
+          const dy = touch.clientY - startY;
+          el.style.transform = "";
+          el.style.transition = "";
+          if (dx > 60 && Math.abs(dx) > Math.abs(dy) * 2) {
+            setReplyTo(m);
+            inputRef.current?.focus();
+          }
+        }}
       >
         <ChatBubble mine={mine} sentAt={m.timestamp} read={read} sent={mine && !read && !m.pending} pending={m.pending} className={cn(m.type === "image" && !m.pending && "!bg-transparent", m.type === "image" && "w-64")}>
           {m.replyTo && (
@@ -637,6 +852,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
     <div className="flex min-h-0 flex-1 flex-col">
       <Header thread={thread} backHref={backHref} chatId={chatId} onChanged={onChanged} profileBase={profileBase} />
       {about?.kind === "order" && <PinnedOrder about={about} ordersBase={ordersBase} />}
+      {about?.kind === "product" && <PinnedProduct about={about} shopName={shop?.name} />}
 
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
         {thread === undefined ? (
@@ -754,36 +970,93 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
           <label className="sr-only" htmlFor={`chat-input-${chatId}`}>
             Message {other?.name}
           </label>
-          <textarea
-            id={`chat-input-${chatId}`}
-            ref={inputRef}
-            rows={1}
-            value={text}
-            disabled={!thread}
-            placeholder={recording ? "Recording… tap the button to send" : `Message ${other?.name ?? ""}`.trim()}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (e.target.value) startTyping(viewer.name);
-              else stopTyping();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) {
-                e.preventDefault();
-                void sendText(text);
-              }
-            }}
-            className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-[22px] border-0 bg-fill-muted px-4 py-[11px] text-[15px] leading-[22px] text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-brand"
-            style={{ fieldSizing: "content" } as React.CSSProperties}
-          />
-          {empty && !editing ? (
-            <IconButton
-              icon={recording ? Icons.send : Mic}
-              label={recording ? "Stop and send voice note" : "Record a voice note"}
-              variant="primary"
-              onClick={() => void toggleVoice()}
-              disabled={!thread || busy}
-              className={cn(recording && "motion-safe:animate-pulse")}
+          {recording ? (
+            <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[22px] bg-fill-muted px-3 py-2">
+              <span className={cn("size-2 shrink-0 rounded-full", canceling ? "bg-transparent" : "bg-red-500 motion-safe:animate-pulse")} />
+              {canceling ? (
+                <Trash2 className="size-4 shrink-0 text-red-500" />
+              ) : (
+                <span className="shrink-0 text-sm tabular-nums text-ink">{Math.floor(recordTime / 60)}:{(recordTime % 60).toString().padStart(2, "0")}</span>
+              )}
+              <div className="flex flex-1 items-end gap-[2px] h-6">
+                {waveBars.map((h, i) => (
+                  <span key={i} className={cn("flex-1 rounded-full transition-all duration-100", canceling ? "bg-red-400" : "bg-brand")} style={{ height: `${h * 100}%`, minHeight: "3px" }} />
+                ))}
+              </div>
+              {!locked && (
+                <span className="shrink-0 text-[11px] text-ink-muted">{canceling ? "Release to cancel" : "Slide left to cancel · up to lock"}</span>
+              )}
+            </div>
+          ) : (
+            <textarea
+              id={`chat-input-${chatId}`}
+              ref={inputRef}
+              rows={1}
+              value={text}
+              disabled={!thread}
+              placeholder={`Message ${other?.name ?? ""}`.trim()}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value) startTyping(viewer.name);
+                else stopTyping();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) {
+                  e.preventDefault();
+                  void sendText(text);
+                }
+              }}
+              className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-[22px] border-0 bg-fill-muted px-4 py-[11px] text-[15px] leading-[22px] text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-brand"
+              style={{ fieldSizing: "content" } as React.CSSProperties}
             />
+          )}
+          {recording ? (
+            locked ? (
+              <>
+                <IconButton
+                  icon={Icons.delete}
+                  label="Cancel voice note"
+                  onClick={() => void stopRecording(true)}
+                  disabled={busy}
+                />
+                <IconButton
+                  icon={Icons.send}
+                  label="Send voice note"
+                  variant="primary"
+                  onClick={() => void stopRecording(false)}
+                  disabled={busy}
+                />
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={!thread || busy}
+                onPointerDown={onMicPointerDown}
+                onPointerMove={onMicPointerMove}
+                onPointerUp={onMicPointerUp}
+                onPointerCancel={onMicPointerCancel}
+                className={cn(
+                  "flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand touch-none select-none",
+                  canceling && "bg-red-500"
+                )}
+                aria-label="Hold to record, release to send"
+              >
+                {canceling ? <Trash2 className="size-5" /> : <Mic className="size-5" />}
+              </button>
+            )
+          ) : empty && !editing ? (
+            <button
+              type="button"
+              disabled={!thread || busy}
+              onPointerDown={onMicPointerDown}
+              onPointerMove={onMicPointerMove}
+              onPointerUp={onMicPointerUp}
+              onPointerCancel={onMicPointerCancel}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-fill-muted text-ink touch-none select-none"
+              aria-label="Hold to record a voice note"
+            >
+              <Mic className="size-5" />
+            </button>
           ) : (
             <IconButton icon={Icons.send} label={editing ? "Save" : "Send"} variant="primary" type="submit" disabled={!thread} />
           )}

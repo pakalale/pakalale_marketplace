@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import toast from "react-hot-toast";
+import { showToast } from "@/components/pk";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
 import { useOnlineStore } from "@/store/onlineStore";
@@ -114,25 +115,16 @@ export function useGlobalSocket(userId?: string) {
         };
         window.dispatchEvent(new CustomEvent("order-status-changed", { detail: data }));
         if (data.actorId !== userId) {
-          const toastOptions = {
-            id: `order-status-${data.orderId}-${data.status}`,
-            duration: 6000,
-          };
-          if (data.status === "cancelled") {
-            toast.error(data.message, toastOptions);
-          } else {
-            toast.success(data.message, toastOptions);
-          }
+          // Use a stable id per order so a new status replaces the old toast
+          // instead of stacking up. pk toasts are swipeable to dismiss.
+          showToast(data.message, { id: `order-status-${data.orderId}`, duration: 6000 });
         }
         // When user is the actor, just dispatch event - UI will handle it
       })
       .on("broadcast", { event: "delivery_stage_changed" }, ({ payload }) => {
         const data = payload as { orderId: string; title: string; message: string };
         window.dispatchEvent(new CustomEvent("order-status-changed", { detail: data }));
-        toast.success(data.message, {
-          id: `order-stage-${data.orderId}-arrived`,
-          duration: 6000,
-        });
+        showToast(data.message, { id: `order-stage-${data.orderId}`, duration: 6000 });
       })
       .on("broadcast", { event: "courier_location_updated" }, ({ payload }) => {
         window.dispatchEvent(new CustomEvent("courier-location-updated", { detail: payload }));

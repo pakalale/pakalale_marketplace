@@ -60,17 +60,22 @@ export function Banner({ tone = "info", title, children, icon, actions, onDismis
 interface ToastOptions {
   /** One text action, such as "Undo" or "View cart". */
   action?: { label: string; onClick: () => void };
+  /** How long it stays in ms. Defaults to 4s (8s with an action). */
+  duration?: number;
+  /** Reuse an existing toast id so a new one replaces the old. */
+  id?: string;
 }
 
 /**
  * A short confirmation in past tense ("Power bank added to cart"), with at
  * most one action. 4 seconds, or 8 when there is an action. Not for errors
- * the person must fix: use a Banner next to the problem. Swipe right to dismiss.
+ * the person must fix: use a Banner next to the problem. Swipe to dismiss.
  */
-export function showToast(message: string, { action }: ToastOptions = {}) {
+export function showToast(message: string, { action, duration, id }: ToastOptions = {}) {
+  const resolvedDuration = duration ?? (action ? 8000 : 4000);
   return toastApi.custom(
     (t) => {
-      // Swipe-to-dismiss: a right swipe past the threshold dismisses the toast.
+      // Swipe-to-dismiss: a swipe left or right past the threshold dismisses the toast.
       const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
         el.dataset.startX = String(e.touches[0].clientX);
@@ -83,17 +88,18 @@ export function showToast(message: string, { action }: ToastOptions = {}) {
         const startY = Number(el.dataset.startY || 0);
         const dx = e.touches[0].clientX - startX;
         const dy = e.touches[0].clientY - startY;
-        if (Math.abs(dx) > Math.abs(dy) && dx > 0) {
+        if (Math.abs(dx) > Math.abs(dy)) {
           el.dataset.moved = "1";
-          el.style.transform = `translateX(${Math.min(dx, 120)}px)`;
-          el.style.opacity = String(Math.max(0.4, 1 - dx / 200));
+          const clamped = Math.max(-120, Math.min(120, dx));
+          el.style.transform = `translateX(${clamped}px)`;
+          el.style.opacity = String(Math.max(0.4, 1 - Math.abs(dx) / 200));
         }
       };
       const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
         const startX = Number(el.dataset.startX || 0);
         const dx = e.changedTouches[0].clientX - startX;
-        if (dx > 60) {
+        if (Math.abs(dx) > 60) {
           toastApi.dismiss(t.id);
         } else {
           el.style.transform = "";
@@ -133,7 +139,7 @@ export function showToast(message: string, { action }: ToastOptions = {}) {
         </div>
       );
     },
-    { duration: action ? 8000 : 4000 }
+    { duration: resolvedDuration, id }
   );
 }
 

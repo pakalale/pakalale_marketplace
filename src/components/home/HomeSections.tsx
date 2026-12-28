@@ -117,7 +117,6 @@ export function WelcomeCard() {
     // Hidden during the server render, so it never flashes for people who closed it.
     () => true,
   );
-  if (dismissed) return null;
 
   // The six landing images, in numbered order.
   const images = [
@@ -134,10 +133,12 @@ export function WelcomeCard() {
   const touchEndX = useRef<number | null>(null);
 
   useEffect(() => {
-    if (paused) return;
+    if (dismissed || paused) return;
     const id = setInterval(() => setCurrent((c) => (c + 1) % images.length), 4000);
     return () => clearInterval(id);
-  }, [paused, images.length]);
+  }, [dismissed, paused, images.length]);
+
+  if (dismissed) return null;
 
   return (
     <section className="pk-welcome pk-anim-fade relative overflow-hidden" aria-label="Welcome">

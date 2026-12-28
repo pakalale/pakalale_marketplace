@@ -108,7 +108,6 @@ const welcomeListeners = new Set<() => void>();
 
 /** Logged out: what Pakalale is, and the two ways in. "Not now" hides it on this device. */
 export function WelcomeCard() {
-  const markets = useMarkets();
   const dismissed = useSyncExternalStore(
     (fn) => {
       welcomeListeners.add(fn);
@@ -119,33 +118,92 @@ export function WelcomeCard() {
     () => true,
   );
   if (dismissed) return null;
-  const dismiss = () => {
-    localStorage.setItem(WELCOME_KEY, "1");
-    welcomeListeners.forEach((fn) => fn());
-  };
+
+  // The six landing images, in numbered order.
+  const images = [
+    "/landing/landing%20page_1.jpg",
+    "/landing/landing%20page_2.jpg",
+    "/landing/landing%20page_3.jpg",
+    "/landing/landing%20page_4.jpg",
+    "/landing/landing%20page_5.jpg",
+    "/landing/landing%20page_6.jpg",
+  ];
+  const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => setCurrent((c) => (c + 1) % images.length), 4000);
+    return () => clearInterval(id);
+  }, [paused, images.length]);
 
   return (
-    <section className="pk-welcome pk-anim-fade" aria-labelledby="welcome-title">
-      <div className="pk-welcome-art" aria-hidden>
-        {[Icons.fashion, Icons.electronics, Icons.food, Icons.shirt].map((Icon, i) => (
-          <span key={i} style={{ background: colourFor(String(i * 3 + 1)) }}>
-            <Icon />
-          </span>
-        ))}
+    <section className="pk-welcome pk-anim-fade relative overflow-hidden" aria-label="Welcome">
+      <div
+        className="relative w-full overflow-hidden rounded-[var(--radius-lg)] bg-fill-muted touch-pan-y"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={(e) => {
+          touchStartX.current = e.targetTouches[0].clientX;
+          touchEndX.current = null;
+          setPaused(true);
+        }}
+        onTouchMove={(e) => {
+          touchEndX.current = e.targetTouches[0].clientX;
+        }}
+        onTouchEnd={() => {
+          if (touchStartX.current !== null && touchEndX.current !== null) {
+            const diff = touchStartX.current - touchEndX.current;
+            if (Math.abs(diff) > 50) {
+              if (diff > 0) setCurrent((c) => (c + 1) % images.length);
+              else setCurrent((c) => (c - 1 + images.length) % images.length);
+            }
+          }
+          touchStartX.current = null;
+          touchEndX.current = null;
+          setPaused(false);
+        }}
+      >
+        <div className="relative aspect-square w-full lg:max-w-xl lg:mx-auto">
+          <div
+            className="flex h-full w-full transition-transform duration-700 ease-in-out"
+            style={{ transform: `translateX(-${current * 100}%)` }}
+          >
+            {images.map((src, i) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                aria-hidden
+                loading={i === 0 ? "eager" : "lazy"}
+                className="h-full w-full flex-shrink-0 object-cover"
+              />
+            ))}
+          </div>
+          {/* Dots */}
+          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {images.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setCurrent(i)}
+                aria-label={`Go to image ${i + 1}`}
+                className={cn(
+                  "size-2 rounded-full transition",
+                  i === current ? "bg-white" : "bg-white/50 hover:bg-white/75",
+                )}
+              />
+            ))}
+          </div>
+        </div>
       </div>
-      <IconButton icon={Icons.close} label="Hide this" onClick={dismiss} className="pk-welcome-close" />
-      <p className="pk-welcome-eyebrow">
-        Lusaka{markets?.length ? ` · ${plural(markets.length, "market")}` : ""}
-      </p>
-      <h1 id="welcome-title" className="pk-welcome-title">
-        Lusaka&rsquo;s markets in one feed
-      </h1>
-      <p className="pk-welcome-text">See what shops have today, order here and pay cash when you collect.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button href="/signup" variant="primary" size="lg">
+      <div className="flex items-center gap-2 px-1 pt-3">
+        <Button href="/signup" variant="primary" size="lg" className="flex-1">
           Create account
         </Button>
-        <Button href="/markets" variant="secondary" size="lg">
+        <Button href="/markets" variant="secondary" size="lg" className="flex-1">
           Browse markets
         </Button>
       </div>

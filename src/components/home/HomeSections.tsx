@@ -120,12 +120,12 @@ export function WelcomeCard() {
 
   // The six landing images, in numbered order.
   const images = [
-    "/landing/landing%20page_1.jpg",
-    "/landing/landing%20page_2.jpg",
-    "/landing/landing%20page_3.jpg",
-    "/landing/landing%20page_4.jpg",
-    "/landing/landing%20page_5.jpg",
-    "/landing/landing%20page_6.jpg",
+    "/landing/landing%20page_1.jpeg",
+    "/landing/landing%20page_2.jpeg",
+    "/landing/landing%20page_3.jpeg",
+    "/landing/landing%20page_4.jpeg",
+    "/landing/landing%20page_5.jpeg",
+    "/landing/landing%20page_6.jpeg",
   ];
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);

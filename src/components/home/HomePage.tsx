@@ -43,7 +43,6 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
 
   const phoneActions = (
     <div className="flex items-center gap-2">
-      <IconButton icon={Icons.search} label="Search" href="/search" variant="filled" />
       {signedIn && <IconButton icon={Icons.notifications} label="Notifications" href="/customer/notifications" count={mounted ? unread : 0} variant="filled" />}
       <CartButton variant="filled" />
     </div>
@@ -76,7 +75,10 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
 
   return (
     <>
-      <TopBar actions={phoneActions} />
+      <TopBar
+        search={<SearchLink placeholder="Search products, shops and markets" />}
+        actions={phoneActions}
+      />
       <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" />} actions={<DesktopActions signedIn={signedIn} />} />
       <ShellColumns className="lg:pt-6" rail={rail}>
         <div className="flex flex-col gap-1.5 pt-1.5 lg:gap-5 lg:pt-0">

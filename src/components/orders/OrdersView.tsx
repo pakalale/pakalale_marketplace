@@ -158,6 +158,18 @@ export function OrdersView() {
       active = false;
     };
   }, [attempt, setOrders]);
+  useEffect(() => {
+    let active = true;
+    const onStatusChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ orderId?: string }>).detail;
+      if (detail?.orderId) void fetch("/api/customer/orders", { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject(new Error())).then((data) => active && setOrders(data.orders));
+    };
+    window.addEventListener("order-status-changed", onStatusChanged);
+    return () => {
+      active = false;
+      window.removeEventListener("order-status-changed", onStatusChanged);
+    };
+  }, []);
 
   const activeOrders = orders?.filter((o) => !isPast(o)) ?? [];
   const pastOrders = orders?.filter(isPast) ?? [];

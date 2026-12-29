@@ -58,7 +58,9 @@ export function InnerBars({
         actions={
           phoneActions ?? (
             <>
-              {phoneSearch && <IconButton icon={Icons.search} label="Search" href="/search" />}
+              {phoneSearch && (
+                <SearchLink placeholder="Search products, shops and markets" />
+              )}
               <CartButton />
             </>
           )

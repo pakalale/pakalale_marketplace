@@ -7,6 +7,7 @@ import { AppFrame } from "@/components/app/AppFrame";
 import { Icons } from "@/components/icons";
 import Footer from "@/components/landing/Footer";
 import { Button, IconButton, Skeleton, TopBar, TopBarDesktop } from "@/components/pk";
+import { SearchLink } from "@/components/app/TopActions";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useAuthStore } from "@/store/authStore";
 import { cartItemCount, useCartStore } from "@/store/cartStore";
@@ -27,12 +28,7 @@ function GuestBars() {
   const mounted = useHydrated();
   const cart = useCartStore((s) => cartItemCount(s.items));
   const count = mounted ? cart : 0;
-  const search = (placeholder: string) => (
-    <Link href="/search" className="pk-search min-w-0 text-ink-muted" aria-label="Search">
-      <Icons.search className="pk-ico flex-none" aria-hidden />
-      <span className="truncate text-body lg:text-body-sm">{placeholder}</span>
-    </Link>
-  );
+  const search = (placeholder: string) => <SearchLink placeholder={placeholder} />;
   return (
     <>
       <TopBar

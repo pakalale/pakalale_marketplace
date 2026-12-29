@@ -411,10 +411,9 @@ function PhotoField({ image, onChange }: { image: string | null; onChange: (imag
 /** The composer row on Home: "What are you looking for, Dee?" */
 export function LookingForComposer({ name, avatar, onPosted }: { name: string; avatar?: string | null; onPosted: () => void }) {
   const [open, setOpen] = useState(false);
-  const firstName = name.split(" ")[0] || name;
   return (
     <>
-      <Composer name={name} avatar={avatar} prompt={`What are you looking for, ${firstName}?`} onOpen={() => setOpen(true)} />
+      <Composer name={name} avatar={avatar} prompt="Post what you are looking for" onOpen={() => setOpen(true)} />
       <LookingForSheet open={open} onOpenChange={setOpen} onPosted={() => onPosted()} />
     </>
   );

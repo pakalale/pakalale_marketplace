@@ -73,7 +73,6 @@ export default function InstallPrompt() {
     }
   };
 
-  const browser = isAppleMobile() ? "Safari" : "Chrome";
   const showsSteps = mode === "ios" || mode === "manual";
 
   return (
@@ -82,8 +81,10 @@ export default function InstallPrompt() {
       title="Install Pakalale"
       description={
         mode === "in-app"
-          ? `Open this page in ${browser} to install the app.`
-          : "Open it straight from your device, like any other app."
+          ? "This page can&apos;t install the app directly."
+          : mode === "ios"
+            ? "iPhone: Tap Share → Add to Home Screen"
+            : "Android: Tap menu → Install"
       }
       onClose={() => close()}
     >
@@ -91,13 +92,13 @@ export default function InstallPrompt() {
         <ol className="mt-4 space-y-2 text-sm">
           {mode === "ios" ? (
             <>
-              <Step icon={<Share />}>Tap <strong>Share</strong>. If you don&apos;t see it, tap <strong>•••</strong> first.</Step>
-              <Step icon={<SquarePlus />}>Scroll down and tap <strong>Add to Home Screen</strong>.</Step>
+              <Step icon={<Share />}>Tap Share</Step>
+              <Step icon={<SquarePlus />}>Tap Add to Home Screen</Step>
             </>
           ) : (
             <>
-              <Step icon={<EllipsisVertical />}>Open your browser&apos;s menu.</Step>
-              <Step icon={<SquarePlus />}>Tap <strong>Install</strong> or <strong>Add to Home screen</strong>.</Step>
+              <Step icon={<EllipsisVertical />}>Tap menu</Step>
+              <Step icon={<SquarePlus />}>Tap Install</Step>
             </>
           )}
         </ol>
@@ -107,7 +108,7 @@ export default function InstallPrompt() {
         <Button variant="outline" className="h-11 flex-1" onClick={() => close()}>Not now</Button>
         {mode === "native" && <Button className="h-11 flex-1" onClick={install}>Install</Button>}
         {mode === "in-app" && <Button className="h-11 flex-1" onClick={copyLink}><Copy /> Copy link</Button>}
-        {/* These browsers can't tell us the app is installed, so let people say so. */}
+        {/* These browsers can&apos;t tell us the app is installed, so let people say so. */}
         {showsSteps && <Button className="h-11 flex-1" onClick={() => close(true)}>I&apos;ve added it</Button>}
       </div>
     </PromptCard>

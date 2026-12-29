@@ -51,7 +51,6 @@ export function navItems(role: NavRole): NavItem[] {
       return [
         { key: "home", label: "Home", href: "/", icon: Icons.home },
         { key: "markets", label: "Markets", href: "/markets", icon: Icons.markets, match: ["/shops"] },
-        { key: "search", label: "Search", href: "/search", icon: Icons.search },
         { key: "cart", label: "Cart", href: "/cart", icon: Icons.cart },
         { key: "signin", label: "Sign in", href: "/login", icon: Icons.account },
       ];

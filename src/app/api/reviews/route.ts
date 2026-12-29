@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
         userId: shop.ownerId,
         type: "review",
         title: "New review on your shop",
-        message: `${rating}/5 stars${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
+        message: `${rating}/5 stars${tagList.length ? ` · ${tagList.join(", ").replace(/_/g, " ")}` : ""}${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
         actionUrl: `/shop/orders/${orderId}`,
       });
       // Tell the shop owner's order page and shop home to refresh so the
@@ -169,6 +169,7 @@ export async function POST(request: NextRequest) {
           shopId: outcome.shopId,
           rating,
           comment: typeof comment === "string" ? comment.trim() : null,
+          tags: tagList,
         });
       } catch (e) {
         console.error("Review realtime broadcast failed:", e);

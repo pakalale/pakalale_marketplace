@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
+import { createNotification } from "@/lib/notifications";
+import { broadcastToUser } from "@/lib/realtime/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -23,10 +25,20 @@ export async function POST(request: NextRequest, { params }: Context) {
     const shop = await prisma.shop.findUnique({ where: { id: auth.shopId }, select: { id: true, ownerId: true } });
     if (!shop) return NextResponse.json({ error: "Shop not found" }, { status: 404 });
     if (shop.ownerId === auth.session.id) return NextResponse.json({ error: "You can't follow your own shop" }, { status: 400 });
+    const follower = await prisma.user.findUnique({ where: { id: auth.session.id }, select: { firstName: true, lastName: true } });
+    const followerName = follower ? `${follower.firstName ?? ""} ${follower.lastName ?? ""}`.trim() || "Someone" : "Someone";
     await prisma.shopFollow.upsert({
       where: { userId_shopId: { userId: auth.session.id, shopId: auth.shopId } },
       create: { userId: auth.session.id, shopId: auth.shopId },
       update: {},
+    });
+    // Notify the shop owner that someone followed their shop.
+    await createNotification({
+      userId: shop.ownerId,
+      type: "followed_shop",
+      title: "New follower",
+      message: `${followerName} started following your shop.`,
+      actionUrl: `/s/${auth.shopId}`,
     });
     invalidateCache("feed:");
     return NextResponse.json({ following: true });

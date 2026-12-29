@@ -3,34 +3,21 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Copy, EllipsisVertical, Share, SquarePlus } from "lucide-react";
+import { Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import PromptCard from "@/components/pwa/PromptCard";
 import { Button } from "@/components/ui/button";
 import { useInstallMode } from "@/hooks/useInstallMode";
-import { allowsInstallPopup, isAppleMobile, isInstallSnoozed, snoozeInstall, type BeforeInstallPromptEvent } from "@/lib/installPrompt";
+import { allowsInstallPopup, isInstallSnoozed, snoozeInstall, type BeforeInstallPromptEvent } from "@/lib/installPrompt";
 import { useInstallStore } from "@/store/installStore";
 import { usePushStore } from "@/store/pushStore";
-
-/** Long enough to see the page first. */
-const SHOW_AFTER_MS = 5000;
-
-function Step({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li className="flex items-center gap-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&_svg]:size-4">{icon}</span>
-      <span>{children}</span>
-    </li>
-  );
-}
 
 export default function InstallPrompt() {
   const pathname = usePathname();
   const mode = useInstallMode();
   const { isOpen, setOpen, setPromptEvent, install } = useInstallStore();
-  // One question at a time.
-  const askingAboutPush = usePushStore((state) => state.moment !== null);
   const allowed = allowsInstallPopup(pathname);
+  const askingAboutPush = usePushStore((state) => state.moment !== null);
 
   useEffect(() => {
     if (window.__installPromptEvent) setPromptEvent(window.__installPromptEvent);
@@ -51,9 +38,8 @@ export default function InstallPrompt() {
   useEffect(() => {
     if (!mode || !allowed || isInstallSnoozed()) return;
     const timer = setTimeout(() => {
-      // Checked again: they may have answered from the menu in the meantime.
       if (!isInstallSnoozed()) setOpen(true);
-    }, SHOW_AFTER_MS);
+    }, 5000);
     return () => clearTimeout(timer);
   }, [allowed, mode, setOpen]);
 
@@ -73,8 +59,6 @@ export default function InstallPrompt() {
     }
   };
 
-  const showsSteps = mode === "ios" || mode === "manual";
-
   return (
     <PromptCard
       icon={<Image src="/icons/icon-192.png" alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl" />}
@@ -83,34 +67,14 @@ export default function InstallPrompt() {
         mode === "in-app"
           ? "This page can&apos;t install the app directly."
           : mode === "ios"
-            ? "iPhone: Tap Share → Add to Home Screen"
+            ? "iPhone: Tap Share to add to home screen"
             : "Android: Tap menu → Install"
       }
       onClose={() => close()}
     >
-      {showsSteps && (
-        <ol className="mt-4 space-y-2 text-sm">
-          {mode === "ios" ? (
-            <>
-              <Step icon={<Share />}>Tap Share</Step>
-              <Step icon={<SquarePlus />}>Tap Add to Home Screen</Step>
-            </>
-          ) : (
-            <>
-              <Step icon={<EllipsisVertical />}>Tap menu</Step>
-              <Step icon={<SquarePlus />}>Tap Install</Step>
-            </>
-          )}
-        </ol>
-      )}
-
-      <div className="mt-4 flex gap-2">
-        <Button variant="outline" className="h-11 flex-1" onClick={() => close()}>Not now</Button>
-        {mode === "native" && <Button className="h-11 flex-1" onClick={install}>Install</Button>}
-        {mode === "in-app" && <Button className="h-11 flex-1" onClick={copyLink}><Copy /> Copy link</Button>}
-        {/* These browsers can&apos;t tell us the app is installed, so let people say so. */}
-        {showsSteps && <Button className="h-11 flex-1" onClick={() => close(true)}>I&apos;ve added it</Button>}
-      </div>
+      {mode === "native" && <Button className="h-11 flex-1" onClick={install}>Install</Button>}
+      {mode === "in-app" && <Button className="h-11 flex-1" onClick={copyLink}><Copy /> Copy link</Button>}
+      <Button variant="outline" className="h-11 flex-1" onClick={() => close()}>Not now</Button>
     </PromptCard>
   );
 }

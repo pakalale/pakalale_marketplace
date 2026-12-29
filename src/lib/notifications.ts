@@ -6,7 +6,7 @@ import { broadcastToUser } from "@/lib/realtime/server";
 import { wantsPush, type PushKind } from "@/lib/notificationPrefs";
 
 const NOTIFICATION_TYPE_FROM_API: Record<
-  "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved",
+  "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved" | "followed_shop",
   NotificationType
 > = {
   message: NotificationType.Message,
@@ -17,10 +17,11 @@ const NOTIFICATION_TYPE_FROM_API: Record<
   order: NotificationType.Order,
   system: NotificationType.System,
   saved: NotificationType.Saved,
+  followed_shop: NotificationType.FollowedShop,
 };
 
 interface NotificationContent {
-  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved";
+  type: "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved" | "followed_shop";
   title: string;
   message: string;
   actionUrl?: string;

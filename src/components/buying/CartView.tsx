@@ -68,7 +68,7 @@ function CartLineRow({ line, shop, onChoose }: { line: ViewLine; shop: ViewShop;
         {blocked ? (
           <span className="pk-stock pk-stock-out">{blockedText(line, shop)}</span>
         ) : (
-          <StockLabel stock={line.stock} />
+          !line.uncounted && <StockLabel stock={line.stock} />
         )}
         {!blocked && line.quantity > 1 && <span className="text-caption text-ink-muted">{formatMoney(line.price)} each</span>}
         {line.note && (

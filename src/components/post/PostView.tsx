@@ -607,8 +607,8 @@ export function PostView({ postId }: { postId: string }) {
             </div>
           </div>
           {canAdd(post) && (
-            <Button variant="primary" icon={Icons.add} block onClick={() => add(post)}>
-              Add to cart
+            <Button variant="primary" icon={product.bookable ? Icons.time : Icons.add} block onClick={() => add(post)}>
+              {product.bookable ? "Book" : "Add to cart"}
             </Button>
           )}
         </RailSection>

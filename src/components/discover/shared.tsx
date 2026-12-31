@@ -59,7 +59,7 @@ export function InnerBars({
           phoneActions ?? (
             <>
               {phoneSearch && (
-                <SearchLink placeholder="Search products, shops and markets" />
+                <SearchLink />
               )}
               <CartButton />
             </>
@@ -77,7 +77,7 @@ export function DesktopBar({ searchValue }: { searchValue?: string }) {
   const otherRole = useOtherRole();
   return (
     <TopBarDesktop
-      search={<SearchLink placeholder="Search products, shops and markets" value={searchValue} />}
+      search={<SearchLink value={searchValue} />}
       actions={
         otherRole ? (
           <Button href={homeForRole(otherRole)} variant="secondary">

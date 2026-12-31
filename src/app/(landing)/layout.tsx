@@ -28,15 +28,14 @@ function GuestBars() {
   const mounted = useHydrated();
   const cart = useCartStore((s) => cartItemCount(s.items));
   const count = mounted ? cart : 0;
-  const search = (placeholder: string) => <SearchLink placeholder={placeholder} />;
   return (
     <>
       <TopBar
-        search={search("Search Pakalale")}
+        search={<SearchLink />}
         actions={<IconButton icon={Icons.cart} label={count ? `Cart, ${count} items` : "Cart"} count={count} href="/cart" />}
       />
       <TopBarDesktop
-        search={search("Search products, shops and markets")}
+        search={<SearchLink />}
         actions={
           <>
             <IconButton icon={Icons.cart} label={count ? `Cart, ${count} items` : "Cart"} count={count} href="/cart" />

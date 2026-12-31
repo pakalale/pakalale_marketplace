@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getShopsAvailability } from "@/lib/shopAvailability";
+import { correctSpelling } from "@/lib/spelling";
 import {
   LIVE_SHOP,
   PRODUCT_CARD_SELECT,
@@ -48,8 +49,8 @@ function bestScore(p: DiscoverProduct, words: string[], q: string) {
 export async function GET(request: NextRequest) {
   try {
     const params = new URL(request.url).searchParams;
-    const q = (params.get("q") ?? "").trim().toLowerCase().slice(0, 80);
-    const words = searchWords(q);
+    let q = (params.get("q") ?? "").trim().toLowerCase().slice(0, 80);
+    let words = searchWords(q);
     const categorySlug = params.get("category");
     // One shop's products (its storefront).
     const shopParam = params.get("shop") ?? "";
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
     const category = categorySlug ? await categoryWithChildren(categorySlug) : null;
     if (categorySlug && !category) return NextResponse.json({ error: "Category not found" }, { status: 404 });
 
-    const where: Prisma.ProductWhereInput = {
+    const whereFor = (words: string[]): Prisma.ProductWhereInput => ({
       isAvailable: true,
       shop: { ...LIVE_SHOP, ...(verified ? { status: "Verified" } : {}) },
       ...(shopId ? { shopId } : UUID.test(notShop) ? { shopId: { not: notShop } } : {}),
@@ -99,9 +100,22 @@ export async function GET(request: NextRequest) {
             })),
           }
         : {}),
-    };
+    });
+    const find = (words: string[]) => prisma.product.findMany({ where: whereFor(words), select: PRODUCT_CARD_SELECT, orderBy: { createdAt: "desc" }, take: CANDIDATES });
 
-    const rows = await prisma.product.findMany({ where, select: PRODUCT_CARD_SELECT, orderBy: { createdAt: "desc" }, take: CANDIDATES });
+    let rows = await find(words);
+    // Nothing at all: a misspelled word may be why. Show what the right spelling finds, and say so.
+    let corrected: { from: string; to: string } | null = null;
+    const fixed = words.length && !rows.length ? await correctSpelling(words) : null;
+    if (fixed) {
+      const found = await find(fixed);
+      if (found.length) {
+        corrected = { from: q, to: fixed.join(" ") };
+        rows = found;
+        words = fixed;
+        q = corrected.to;
+      }
+    }
     const [promos, availability] = await Promise.all([
       activePromotions(rows.map((r) => r.id)),
       getShopsAvailability([...new Set(rows.map((r) => r.shop.id))]),
@@ -165,6 +179,7 @@ export async function GET(request: NextRequest) {
       page,
       totalPages: Math.ceil(total / limit),
       sort,
+      corrected,
       shopCount: new Set(list.map((p) => p.shopId)).size,
       marketCount: new Set(list.map((p) => p.marketSlug).filter(Boolean)).size,
       endingToday: list.filter((p) => p.endsAt && LUSAKA_DAY.format(new Date(p.endsAt)) === today).length,

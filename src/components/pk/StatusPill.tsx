@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from "react";
+import { LOW_STOCK, stockWords } from "@/lib/stockCount";
 import { cn } from "@/lib/utils";
 
 /**
@@ -87,10 +88,9 @@ export function toDesignStatus(status: string, deliveryMethod?: string | null): 
   }
 }
 
-/** Stock under a price: a coloured dot and words ("12 in stock", "Only 3 left", "Sold out"), not a pill. */
-export function StockLabel({ stock, lowAt = 5, className }: { stock: number; lowAt?: number; className?: string }) {
+/** Stock under a price: a coloured dot and words ("12 in stock", "Only 3 left", "Sold out"), not a pill. `of` names the version it counts: "Only 2 left in White". */
+export function StockLabel({ stock, lowAt = LOW_STOCK, of, className }: { stock: number; lowAt?: number; of?: string | null; className?: string }) {
   const n = Number(stock ?? 0);
-  if (!Number.isFinite(n) || n <= 0) return <span className={cn("pk-stock pk-stock-out", className)}>Sold out</span>;
-  if (stock <= lowAt) return <span className={cn("pk-stock pk-stock-low", className)}>Only {stock} left</span>;
-  return <span className={cn("pk-stock pk-stock-in", className)}>{stock} in stock</span>;
+  const tone = !Number.isFinite(n) || n <= 0 ? "pk-stock-out" : n <= lowAt ? "pk-stock-low" : "pk-stock-in";
+  return <span className={cn("pk-stock", tone, className)}>{stockWords(n, { lowAt, of })}</span>;
 }

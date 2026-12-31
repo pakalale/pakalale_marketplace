@@ -11,6 +11,8 @@ export interface CartItem {
   originalPrice?: number;
   quantity: number;
   stock: number;
+  /** Sold without a stock count (a service), so the cart shows no number. */
+  uncounted?: boolean;
   shopId: string;
   shopName?: string;
   /** The chosen version of a product with options ("Brown · 40"). */

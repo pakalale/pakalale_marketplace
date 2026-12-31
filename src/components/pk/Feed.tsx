@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ElementType, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { formatDate, formatNumber, formatRelative, plural } from "@/lib/format";
+import { formatDate, formatNumber, formatPosted, plural } from "@/lib/format";
 import type { Photo } from "@/lib/photoShape";
 import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
@@ -39,6 +39,8 @@ export interface FeedPostData {
     wasPrice?: number | null;
     stock: number;
     isService?: boolean;
+    /** A real service (a haircut): the button says Book. */
+    bookable?: boolean;
     photo?: string | null;
     href: string;
     /** Promos: when the price goes back. */
@@ -121,7 +123,8 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             {p.author.verified && <VerifiedTick />}
             {p.author.you && <span className="pk-post-you">· You</span>}
           </div>
-          <Meta items={[p.author.isShop ? "Shop" : "Customer", p.marketName, formatRelative(p.createdAt)]} />
+          {/* No "Shop", so the market and date fit on phones: a shop's logo is square and its name opens the shop. "Looking for" already says it's a buyer. */}
+          <Meta items={[p.author.isShop || p.kind === "looking_for" ? null : "Customer", p.marketName, formatPosted(p.createdAt)]} />
         </div>
         {kind && (
           <StatusPill tone={kind.tone} icon={p.kind === "promo" ? undefined : kind.icon}>
@@ -170,8 +173,8 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             </div>
           </div>
           {productAction ?? (onAdd && (
-            <Button variant="primary" icon={Icons.add} onClick={onAdd} disabled={soldOut} aria-label={`Add ${p.product.name} to cart`}>
-              Add
+            <Button variant="primary" icon={p.product.bookable ? Icons.time : Icons.add} onClick={onAdd} disabled={soldOut} aria-label={p.product.bookable ? `Book ${p.product.name}` : `Add ${p.product.name} to cart`}>
+              {p.product.bookable ? "Book" : "Add"}
             </Button>
           ))}
         </div>

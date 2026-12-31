@@ -111,6 +111,8 @@ export interface ProductCardData {
   stock: number;
   /** Services have no stock count. */
   isService?: boolean;
+  /** A real service (a haircut): buyers book it. */
+  bookable?: boolean;
   photo?: string | null;
   rating?: number | null;
   reviewCount?: number | null;
@@ -198,7 +200,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
               icon={Icons.add}
               variant="primary"
               size="sm"
-              label={`Add ${p.name} to cart`}
+              label={p.bookable ? `Book ${p.name}` : `Add ${p.name} to cart`}
               onClick={onAdd}
               disabled={soldOut}
               className="relative z-[1]"

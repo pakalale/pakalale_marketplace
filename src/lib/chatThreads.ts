@@ -168,6 +168,8 @@ export interface ChatAboutOrder {
 }
 export interface ChatAboutProduct {
   kind: "product";
+  /** A service: the quick button says Book. */
+  bookable: boolean;
   id: string;
   slug: string | null;
   name: string;
@@ -215,7 +217,7 @@ export function aboutOf(chat: AboutRow): ChatAbout | null {
   }
   if (chat.product) {
     const p = chat.product;
-    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: countsStock(p) ? p.stock : null, available: p.isAvailable };
+    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: countsStock(p) ? p.stock : null, available: p.isAvailable, bookable: p.isService };
   }
   return null;
 }

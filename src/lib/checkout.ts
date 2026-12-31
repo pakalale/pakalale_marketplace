@@ -73,6 +73,8 @@ export interface CheckedLine {
   price: number;
   wasPrice: number | null;
   stock: number;
+  /** Sold without a stock count; `stock` is then only the most one line can hold. */
+  uncounted: boolean;
   variantLabel: string | null;
   /** "Brown · Size 40", for the cart line. */
   variantText: string | null;
@@ -323,6 +325,7 @@ export async function checkCart(input: CartLineInput[], now = new Date()): Promi
       price: 0,
       wasPrice: null,
       stock: 0,
+      uncounted: Boolean(product && !countsStock(product)),
       variantLabel: null,
       variantText: null,
       hasOptions: Boolean(product?.optionNames.length),

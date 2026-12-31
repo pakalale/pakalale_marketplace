@@ -54,6 +54,8 @@ interface ShopProduct {
   images?: string[];
   stock?: number;
   isService?: boolean;
+  /** A real service: the post's button says Book. */
+  bookable?: boolean;
 }
 
 interface Draft {
@@ -373,6 +375,7 @@ function toPreview(shop: OwnShopInfo, d: Draft): FeedPostData {
             wasPrice: promo ? d.product.price : null,
             stock: d.product.isService ? 1 : (d.product.stock ?? 0),
             isService: d.product.isService,
+            bookable: d.product.bookable,
             photo: d.product.images?.[0] ?? null,
             href: "#",
             endsAt: promo && d.endsOn ? new Date(`${d.endsOn}T12:00:00+02:00`) : null,
@@ -758,7 +761,7 @@ function ProductList({ shopId, onPick, onCancel }: { shopId: string; onPick: (p:
         .then((d: { products?: { id: string; name: string; price: number; photo: string | null; stock: number; stockState: string; visible: boolean }[] }) => {
           if (!active) return;
           const rows = (d.products ?? []).filter((p) => p.visible && (!q || p.name.toLowerCase().includes(q)));
-          setProducts(rows.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, images: p.photo ? [p.photo] : [], stock: p.stock, isService: p.stockState === "service" || p.stockState === "uncounted" })));
+          setProducts(rows.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, images: p.photo ? [p.photo] : [], stock: p.stock, isService: p.stockState === "service" || p.stockState === "uncounted", bookable: p.stockState === "service" })));
         })
         .catch(() => active && setProducts(null));
     }, query ? 250 : 0);

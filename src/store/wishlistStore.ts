@@ -29,6 +29,8 @@ export function savedItemFrom(p: DiscoverProduct): ProductData {
     images: p.photos,
     category: "",
     stock: p.stock,
+    isService: p.isService,
+    bookable: p.bookable,
     isAvailable: true,
     shopId: { id: p.shopId, name: p.shopName },
     views: 0,

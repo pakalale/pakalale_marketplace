@@ -740,7 +740,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
   const addAboutToCart = () => {
     if (about?.kind !== "product" || !shop) return;
     if (!about.available || (about.stock !== null && about.stock < 1)) return showToast("This product isn't available right now.");
-    useCartStore.getState().addItem({ productId: about.id, name: about.name, image: about.photo ?? undefined, price: about.price, stock: about.stock ?? 99, shopId: shop.id, shopName: shop.name });
+    useCartStore.getState().addItem({ productId: about.id, name: about.name, image: about.photo ?? undefined, price: about.price, stock: about.stock ?? 99, ...(about.stock === null ? { uncounted: true } : {}), shopId: shop.id, shopName: shop.name });
     showToast(`Added ${about.name} to your cart`);
   };
 
@@ -960,7 +960,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
         {quickReplies && (
           <div className="flex gap-2 overflow-x-auto px-4 pb-1.5 pt-3 [scrollbar-width:none]">
             <button type="button" className="pk-chip pk-chip-outline shrink-0" onClick={addAboutToCart}>
-              Add to cart
+              {about?.kind === "product" && about.bookable ? "Book" : "Add to cart"}
             </button>
             {QUICK_REPLIES.map((q) => (
               <button key={q} type="button" className="pk-chip pk-chip-outline shrink-0" onClick={() => void sendText(q)}>

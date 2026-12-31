@@ -72,6 +72,19 @@ function shorterSearches(q: string) {
   return [...new Set(out.map((s) => s.toLowerCase()))].filter((s) => s !== q.toLowerCase()).slice(0, 3);
 }
 
+/** Above results that are for the right spelling instead of what was typed. */
+function DidYouMean({ typed, word, onPick }: { typed: string; word: string; onPick: (q: string) => void }) {
+  return (
+    <p className="m-0 px-4 text-body-sm text-ink-muted lg:px-0" role="status">
+      Nothing matches &ldquo;{typed}&rdquo;. Did you mean{" "}
+      <button type="button" className="font-semibold text-ink-brand underline underline-offset-2" onClick={() => onPick(word)}>
+        {word}
+      </button>
+      ? Showing those.
+    </p>
+  );
+}
+
 function StartView({ signedIn, onPick }: { signedIn: boolean; onPick: (q: string) => void }) {
   const [recent, setRecent] = useKept<string[] | null>("search:recent", null);
   const [popular, setPopular] = useKept<string[] | null>("search:popular", null);
@@ -208,7 +221,7 @@ export function SearchView() {
   const askToSignIn = useSignInPrompt((s) => s.open);
 
   const [result, setResult] = useKept<BrowseResult | null>(`search:result:${q}`, null, { carry: true });
-  const [hits, setHits] = useKept<{ q: string; shops: ShopHit[]; markets: MarketHit[] } | null>(`search:hits:${q}`, null);
+  const [hits, setHits] = useKept<{ q: string; shops: ShopHit[]; markets: MarketHit[]; corrected?: { from: string; to: string } | null } | null>(`search:hits:${q}`, null);
   const follow = useFollowShops();
   const [lookingFor, setLookingFor] = useState(false);
   const recorded = useRef<string | null>(null);
@@ -230,7 +243,7 @@ export function SearchView() {
     let active = true;
     fetch(`/api/discover/search?q=${encodeURIComponent(q)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => active && setHits({ q, shops: d.shops ?? [], markets: d.markets ?? [] }))
+      .then((d) => active && setHits({ q, shops: d.shops ?? [], markets: d.markets ?? [], corrected: d.corrected ?? null }))
       .catch(() => active && setHits((old) => old ?? { q, shops: [], markets: [] }));
     return () => {
       active = false;
@@ -246,7 +259,8 @@ export function SearchView() {
         void fetch("/api/search/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: q, resultCount: r.total }),
+          // The right spelling, so a slip never shows under "Popular this week".
+          body: JSON.stringify({ query: r.corrected?.to ?? q, resultCount: r.total }),
         }).catch(() => {});
       }
     },
@@ -293,6 +307,10 @@ export function SearchView() {
       </>
     );
   }
+
+  // The last search's answer can still be on screen while this one loads.
+  const corrected = [tab === "products" ? result?.corrected : hits?.corrected].find((c) => c?.from === q.toLowerCase().slice(0, 80));
+  const didYouMean = corrected ? <DidYouMean typed={q} word={corrected.to} onPick={go} /> : null;
 
   const counts = { products: result?.total, shops: shops?.length, markets: markets?.length };
   const tabs = (
@@ -356,6 +374,7 @@ export function SearchView() {
                 {tabs}
               </>
             )}
+            chips={didYouMean}
             empty={noResults}
             onResult={onResult}
           />
@@ -365,6 +384,7 @@ export function SearchView() {
               <PageHead title={`Results for "${q}"`} summary={null} />
             </div>
             {tabs}
+            {didYouMean}
             <div className="px-4 lg:px-0">
               {(tab === "shops" ? shops : markets) === null ? (
                 <div className="flex flex-col gap-2">

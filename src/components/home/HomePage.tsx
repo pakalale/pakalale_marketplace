@@ -76,10 +76,10 @@ export function HomePage({ role }: { role: "guest" | "customer" }) {
   return (
     <>
       <TopBar
-        search={<SearchLink placeholder="Search products, shops and markets" />}
+        search={<SearchLink />}
         actions={phoneActions}
       />
-      <TopBarDesktop search={<SearchLink placeholder="Search products, shops and markets" />} actions={<DesktopActions signedIn={signedIn} />} />
+      <TopBarDesktop search={<SearchLink />} actions={<DesktopActions signedIn={signedIn} />} />
       <ShellColumns className="lg:pt-6" rail={rail}>
         <div className="flex flex-col gap-1.5 pt-1.5 lg:gap-5 lg:pt-0">
           {signedIn ? (

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct, withPhotoDetails } from "@/lib/discover";
-import { MARKET_WHERE, isNewShop, marketRating, shopCategoryLine, tradingShops } from "@/lib/markets";
+import { MARKET_WHERE, isNewShop, marketRating, tradingShops } from "@/lib/markets";
 import { marketHours } from "@/lib/openingHours";
 import { marketImage } from "@/lib/marketImages";
+import { marketSlugs } from "@/lib/marketSlugs";
 import { NO_VISITORS, marketVisitors } from "@/lib/marketVisitors";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { slug } = await params;
     const location = await prisma.location.findFirst({
-      where: { ...MARKET_WHERE, OR: [{ slug }, ...(UUID.test(slug) ? [{ id: slug }] : [])] },
+      where: { ...MARKET_WHERE, OR: [{ slug: { in: marketSlugs(slug) } }, ...(UUID.test(slug) ? [{ id: slug }] : [])] },
       select: {
         id: true,
         slug: true,
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           name: s.name,
           logo: s.logo,
           verified: s.verified,
-          categories: shopCategoryLine(s.categories),
+          category: s.category,
           productCount: s.productCount,
           isNew: isNewShop(s),
           following: followed.has(s.id),

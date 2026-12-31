@@ -138,8 +138,8 @@ function Chooser({ detail, onDone }: { detail: ProductDetail; onDone: () => void
                   View details
                 </Button>
               )}
-              <Button variant="primary" size={wide ? "md" : "lg"} icon={Icons.cart} onClick={submit} disabled={Boolean(variant) && stock <= 0}>
-                Add to cart · {formatMoney(price * quantity)}
+              <Button variant="primary" size={wide ? "md" : "lg"} icon={p.bookable ? Icons.time : Icons.cart} onClick={submit} disabled={Boolean(variant) && stock <= 0}>
+                {p.bookable ? "Book" : "Add to cart"} · {formatMoney(price * quantity)}
               </Button>
             </div>
           )}

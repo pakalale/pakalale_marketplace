@@ -105,6 +105,18 @@ export function formatRelative(value: DateInput, now: DateInput = new Date()): s
 }
 
 /**
+ * When something was posted, short enough to sit beside the market's name on a
+ * small phone: as formatRelative, but "23 Dec" after a week. The year only shows
+ * once the date could be mistaken for a recent one ("23 Dec 2026").
+ */
+export function formatPosted(value: DateInput, now: DateInput = new Date()): string {
+  const days = calendarDaysBetween(value, now);
+  if (days < 7) return formatRelative(value, now);
+  const p = lusakaParts(value);
+  return days < 300 ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
+}
+
+/**
  * When a deal ends (correction 3): "Ends today", "Ends tomorrow", a weekday
  * within the next 6 days, otherwise a date. A weekday is only used when it
  * can't be mistaken for today.

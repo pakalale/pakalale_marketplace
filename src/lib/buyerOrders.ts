@@ -3,6 +3,7 @@ import { closesOn, variantText, type CollectDay } from "@/lib/checkout";
 import { shopStatus } from "@/lib/openingHours";
 import { CAN_CHANGE_DAY, HOURS_SELECT, dayKey, hoursOf, otherDays } from "@/lib/pickupDay";
 import { prisma } from "@/lib/prisma";
+import { mainCategory } from "@/lib/shopCategory";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 
 /**
@@ -201,7 +202,7 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
         logo: o.shop.profileImageUrl || null,
         verified: o.shop.status === "Verified",
         marketName: o.shop.location?.name ?? null,
-        category: o.shop.specialties[0] ?? null,
+        category: mainCategory(o.shop.specialties),
         // The same rules as the storefront: hidden while the shop may not show them.
         address: a?.canViewLocation ? o.shop.physicalAddress || null : null,
         phone: a?.canViewContact ? o.shop.contactPhone || null : null,

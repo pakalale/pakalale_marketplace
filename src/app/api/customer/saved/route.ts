@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LIVE_SHOP } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
+import { mainCategory } from "@/lib/shopCategory";
 import { loadSavedProducts } from "@/lib/savedProducts";
 import { getSessionUser } from "@/lib/session";
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
         logo: shop.profileImageUrl || null,
         verified: shop.status === "Verified",
         marketName: shop.location?.name ?? null,
-        category: shop.specialties[0] ?? null,
+        category: mainCategory(shop.specialties),
       })),
       posts: posts.map(({ post, createdAt }) => ({
         id: post.id,

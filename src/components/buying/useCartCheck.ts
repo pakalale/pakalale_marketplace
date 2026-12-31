@@ -20,6 +20,8 @@ export interface ViewLine {
   price: number;
   quantity: number;
   stock: number;
+  /** Sold without a stock count (a service): show no number. */
+  uncounted: boolean;
   variantLabel: string | null;
   /** "Brown · Size 40". */
   variantText: string | null;
@@ -155,6 +157,7 @@ function groupByShop(items: CartItem[], check: CartCheck | null, notes: Record<s
       price: item.price,
       quantity: item.quantity,
       stock: c ? c.stock : item.stock,
+      uncounted: c ? c.uncounted : Boolean(item.uncounted),
       variantLabel: c?.variantLabel ?? item.variantLabel ?? null,
       variantText: c?.variantText ?? item.variantLabel ?? null,
       state,

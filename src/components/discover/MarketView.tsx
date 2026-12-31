@@ -41,7 +41,7 @@ interface MarketData {
     onlineVisitors?: number;
     returningVisitors?: number;
   };
-  shops: { id: string; ownerId: string; name: string; logo: string | null; verified: boolean; categories: string | null; productCount: number; isNew: boolean; following: boolean }[];
+  shops: { id: string; ownerId: string; name: string; logo: string | null; verified: boolean; category: string | null; productCount: number; isNew: boolean; following: boolean }[];
   popular: DiscoverProduct[];
 }
 
@@ -258,7 +258,7 @@ export function MarketView({ slug }: { slug: string }) {
                               logo: s.logo,
                               verified: s.verified,
                               productCount: s.productCount,
-                              meta: [s.categories, s.productCount ? plural(s.productCount, "product") : s.isNew ? "New shop" : "No products yet"],
+                              meta: [s.category, s.productCount ? plural(s.productCount, "product") : s.isNew ? "New shop" : "No products yet"],
                               href: `/s/${s.id}`,
                             }}
                             following={follow.isFollowing(s)}

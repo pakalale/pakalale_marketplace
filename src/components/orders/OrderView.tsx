@@ -544,7 +544,12 @@ export function OrderView({ orderId }: { orderId: string }) {
           }
           if (!r.ok) throw new Error();
           const data: { order: BuyerOrder } = await r.json();
-          if (active) setOrder(data.order);
+          if (active) setOrder((current) => ({
+            ...data.order,
+            pickupCode: data.order.status === "arrived"
+              ? current?.pickupCode ?? data.order.pickupCode
+              : null,
+          }));
         })
         .catch(() => active && setOrder((old) => old ?? null));
     void load();
@@ -587,8 +592,13 @@ export function OrderView({ orderId }: { orderId: string }) {
       showToast(data?.error ? `${data.error}` : "Couldn't tell the shop. Try again.");
       return;
     }
+    const data = await res.json().catch(() => null) as { order?: { pickupCode?: unknown } } | null;
+    const pickupCode = typeof data?.order?.pickupCode === "string" && /^\d{4}$/.test(data.order.pickupCode)
+      ? data.order.pickupCode
+      : null;
+    setOrder((current) => current ? { ...current, status: "arrived", pickupCode } : current);
     showToast(`${order?.shop.name ?? "The shop"} knows you're here`);
-    reload();
+    if (!pickupCode) reload();
   };
 
   const copyNumber = async () => {

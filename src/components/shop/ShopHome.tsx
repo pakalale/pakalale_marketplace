@@ -168,7 +168,7 @@ export function ShopHome() {
     <TopBar
       actions={
         <div className="flex items-center gap-2">
-          <IconButton icon={Icons.search} label="Search" href="/search" variant="filled" />
+          <IconButton icon={Icons.search} label="Search products" href="/shop/products" variant="filled" />
           <IconButton icon={Icons.add} label="New post" onClick={() => setComposer("choose")} variant="filled" />
           <IconButton icon={Icons.notifications} label="Notifications" count={mounted ? unread : 0} href="/shop/notifications" variant="filled" />
         </div>

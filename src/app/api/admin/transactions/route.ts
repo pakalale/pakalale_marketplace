@@ -5,6 +5,7 @@ import { logAdminAction, requireAdmin } from "@/lib/adminAuth";
 import { classifyOrderTransaction, getPendingTransactionStage, getPlatformRates } from "@/lib/adminTransactions";
 import { csvNextResponse } from "@/lib/csvExport";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
+import { restockOrder } from "@/lib/orderFlow";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -20,9 +21,8 @@ function buildSettlementProof(order: {
   customer: { firstName: string; lastName: string; email: string; phone?: string | null };
   shop: { name: string; ownerId?: string | null; contactPhone?: string | null },
 }) {
-  const isPickup = order.deliveryMethod === "pickup";
-  const isDelivered = isPickup ? order.collectedAt !== null : order.delivery?.stage === "delivered";
-  const isCash = order.pickupCode !== null || isPickup;
+  const isPickup = order.deliveryMethod.toLowerCase() === "pickup";
+  const isDelivered = isPickup ? order.collectedAt != null : order.delivery?.stage === "delivered";
 
   return {
     orderStatus: order.status,
@@ -42,7 +42,7 @@ function buildSettlementProof(order: {
       ...(isPickup && order.pickupCode ? {
         codeExists: true,
         codeAttempts: order.pickupCodeAttempts ?? 0,
-        codeVerified: order.handedOverById !== null,
+        codeVerified: Boolean(order.collectedAt && order.handedOverById && order.pickupCode),
         handedOverBy: order.handedOverById ? (order.handedOverById === order.shop.ownerId ? "shop owner" : "admin") : null,
       } : {}),
       ...(order.delivery ? {
@@ -56,6 +56,19 @@ function buildSettlementProof(order: {
       status: order.status,
     },
   };
+}
+
+function hasSettlementProof(order: {
+  deliveryMethod: string;
+  pickupCode?: string | null;
+  collectedAt?: Date | null;
+  handedOverById?: string | null;
+  delivery?: { stage?: string; deliveredAt?: Date | null } | null;
+}) {
+  if (order.deliveryMethod.toLowerCase() === "pickup") {
+    return Boolean(order.pickupCode && order.collectedAt && order.handedOverById);
+  }
+  return order.delivery?.stage === "delivered" && order.delivery.deliveredAt != null;
 }
 
 const STATUS_TO_API = {
@@ -358,25 +371,37 @@ export async function PUT(request: NextRequest) {
 
     if (action === "refund") {
       const cancelledAt = order.cancelledAt || new Date();
+      const paymentReceived = order.paymentStatus === "Paid" || order.escrow?.status === "Held" || order.escrow?.status === "Released" || order.collectedAt !== null;
+      const goodsHandedOver = order.collectedAt !== null || ["DeliveryInProgress", "Delivered", "Completed"].includes(order.status);
       const cancellationReason = typeof note === "string" && note.trim()
         ? note.trim().slice(0, 500)
         : order.cancellationReason || "Refunded by an administrator";
-      await prisma.$transaction(async (tx) => {
-        await tx.order.update({
-          where: { id: order.id },
+      const changed = await prisma.$transaction(async (tx) => {
+        const moved = await tx.order.updateMany({
+          where: { id: order.id, status: order.status },
           data: {
-            paymentStatus: "Refunded",
+            ...(paymentReceived ? { paymentStatus: "Refunded" } : {}),
             status: "Cancelled",
             cancelledAt,
             cancellationReason,
             ...(typeof note === "string" ? { adminNotes: note } : {}),
           },
         });
-        if (order.escrow) await tx.orderEscrow.updateMany({ where: { orderId, status: "Held" }, data: { status: "Refunded", refundedAt: cancelledAt } });
-        else await tx.orderEscrow.create({ data: { orderId, status: "Refunded", amount: order.total, goodsAmount: order.subtotal, deliveryFee: order.deliveryFee, refundedAt: cancelledAt } });
-        const restocked = await tx.order.updateMany({ where: { id: order.id, inventoryRestockedAt: null }, data: { inventoryRestockedAt: cancelledAt } });
-        if (restocked.count) for (const item of order.items) await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity }, isAvailable: true } });
+        if (moved.count !== 1) return false;
+        if (paymentReceived) {
+          if (order.escrow) {
+            await tx.orderEscrow.updateMany({
+              where: { orderId, status: { in: ["Held", "Released", "Cash"] } },
+              data: { status: "Refunded", refundedAt: cancelledAt },
+            });
+          } else {
+            await tx.orderEscrow.create({ data: { orderId, status: "Refunded", amount: order.total, goodsAmount: order.subtotal, deliveryFee: order.deliveryFee, refundedAt: cancelledAt } });
+          }
+        }
+        if (!goodsHandedOver) await restockOrder(tx, order, cancelledAt);
+        return true;
       });
+      if (!changed) return NextResponse.json({ error: "This order changed just now. Look again." }, { status: 409 });
 
       emitOrderStatusChanged({
         orderId: order.id,
@@ -398,6 +423,9 @@ export async function PUT(request: NextRequest) {
       // and the handover must have happened.
       if (!["Completed"].includes(order.status)) {
         return NextResponse.json({ error: "An order must be completed before escrow can be released", status: 409 });
+      }
+      if (!hasSettlementProof(order)) {
+        return NextResponse.json({ error: "Fulfillment proof is required before settlement", code: "SETTLEMENT_PROOF_REQUIRED" }, { status: 409 });
       }
       if (order.paymentMethod === "AirtelMoney" && order.paymentStatus !== "Paid") {
         return NextResponse.json(
@@ -439,6 +467,9 @@ export async function PUT(request: NextRequest) {
       // to the shop and, where relevant, the delivery partner.
       if (!["Completed"].includes(order.status)) {
         return NextResponse.json({ error: "Only completed orders can be settled", status: 409 });
+      }
+      if (!hasSettlementProof(order)) {
+        return NextResponse.json({ error: "Fulfillment proof is required before settlement", code: "SETTLEMENT_PROOF_REQUIRED" }, { status: 409 });
       }
       if (order.escrow?.status !== "Held" && order.escrow?.status !== "Cash") {
         return NextResponse.json({ error: "This order has no escrow to settle", status: 409 });

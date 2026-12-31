@@ -93,7 +93,6 @@ const SELECT = {
   cancelledBy: true,
   cancellationReason: true,
   collectBy: true,
-  pickupCode: true,
   paymentMethod: true,
   collectedPaymentMethod: true,
   total: true,
@@ -148,7 +147,6 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
     const a = availability.get(o.shop.id);
     const week = readShopWeek(o.shop.hours);
     const specials = o.shop.specialDays.map((d) => ({ date: d.date.toISOString().slice(0, 10), isClosed: d.isClosed, opensAt: d.opensAt, closesAt: d.closesAt }));
-    const readyNow = o.status === "ReadyForPickup" || o.status === "Arrived";
     const report = o.reports.find((r) => r.reporterId === customerId);
     return {
       id: o.id,
@@ -164,7 +162,7 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
       cancelledBy: o.cancelledBy ? (o.cancelledBy.toLowerCase() as BuyerOrder["cancelledBy"]) : null,
       cancellationReason: o.cancellationReason,
       collectBy: o.collectBy ? o.collectBy.toISOString().slice(0, 10) : null,
-      pickupCode: readyNow ? o.pickupCode : null,
+      pickupCode: null,
       payment: PAYMENT[o.paymentMethod],
       paidWith: o.collectedPaymentMethod ? PAYMENT[o.collectedPaymentMethod] : null,
       total: Number(o.total),

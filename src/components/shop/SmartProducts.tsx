@@ -53,6 +53,17 @@ function hide(id: string) {
   listeners.forEach((l) => l());
 }
 
+function expireHidden() {
+  const now = Date.now();
+  const current = readHidden();
+  const kept = Object.fromEntries(Object.entries(current).filter(([, until]) => until > now));
+  if (Object.keys(current).length === Object.keys(kept).length) return;
+  const next = JSON.stringify(kept);
+  localStorage.setItem(KEY, next);
+  snapshot = next;
+  listeners.forEach((l) => l());
+}
+
 function useHidden() {
   const raw = useSyncExternalStore(
     (l) => {
@@ -65,17 +76,14 @@ function useHidden() {
   return raw;
 }
 
-function isHidden(raw: string, id: string, now: number) {
+function isHidden(raw: string, id: string) {
   try {
     const until = (JSON.parse(raw) as Record<string, number>)[id];
-    return typeof until === "number" && until > now;
+    return typeof until === "number";
   } catch {
     return false;
   }
 }
-
-// Read once per load: the page doesn't stay open for a week.
-const LOADED_AT = typeof window === "undefined" ? 0 : Date.now();
 
 /** Smart products (Phase 5e): what to restock, promote or add, from the shop's own numbers. */
 export function SmartProducts() {
@@ -85,6 +93,31 @@ export function SmartProducts() {
   const [state, setState] = useState<"loading" | "ready" | "error" | "none">(ideas ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
   const hidden = useHidden();
+
+  useEffect(() => {
+    const now = Date.now();
+    let entries: Record<string, number>;
+    try {
+      entries = JSON.parse(hidden) as Record<string, number>;
+    } catch {
+      entries = {};
+    }
+    if (Object.values(entries).some((until) => until <= now)) {
+      expireHidden();
+      return;
+    }
+    const nextExpiry = Object.values(entries).sort((a, b) => a - b)[0];
+    if (nextExpiry === undefined) return;
+    const timer = window.setTimeout(expireHidden, Math.max(0, nextExpiry - Date.now() + 1));
+    const onVisible = () => document.visibilityState === "visible" && expireHidden();
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [hidden]);
 
   useEffect(() => {
     let active = true;
@@ -107,7 +140,7 @@ export function SmartProducts() {
   }, [attempt, setIdeas]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const shown = (ideas ?? []).filter((i) => !isHidden(hidden, i.id, LOADED_AT));
+  const shown = (ideas ?? []).filter((i) => !isHidden(hidden, i.id));
   const set = (ideas?.length ?? 0) - shown.length;
 
   let body;

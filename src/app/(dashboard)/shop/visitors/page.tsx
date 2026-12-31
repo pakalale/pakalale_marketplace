@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Eye, ArrowLeft, Loader2 } from "lucide-react";
 import ShopNav from "@/components/ShopNav";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/pk";
 import { useAuthStore } from "@/store/authStore";
 import { useShopVisitors } from "@/hooks/useApi";
 import { formatTimeAgo } from "@/lib/formatTime";
@@ -11,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function ShopVisitorsPage() {
   const { user } = useAuthStore();
-  const { data, loading } = useShopVisitors(user?.id || null);
+  const { data, loading, error, refetch } = useShopVisitors(user?.id || null);
   const visitors = data?.views || [];
 
   return (
@@ -45,6 +46,13 @@ export default function ShopVisitorsPage() {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-brand" />
           </div>
+        ) : error && !data ? (
+          <Card className="border-border bg-card">
+            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+              <p className="m-0 text-sm text-muted-foreground">Visitors didn&rsquo;t load. Check your connection and try again.</p>
+              <Button size="sm" onClick={() => void refetch()}>Try again</Button>
+            </CardContent>
+          </Card>
         ) : visitors.length === 0 ? (
           <Card className="border-border bg-card">
             <CardContent className="p-8 text-center">

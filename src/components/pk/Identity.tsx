@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { cdnFixed } from "@/lib/cdnImage";
 import { Star } from "lucide-react";
-import { Icons } from "@/components/icons";
 import { VerifiedBadge } from "@/components/icons/verified-badge";
 import { cn } from "@/lib/utils";
 import { formatMoney, initials } from "@/lib/format";
@@ -29,10 +28,12 @@ interface AvatarProps {
   size?: AvatarSize;
   /** brand-soft with ink-brand initials, for quieter lists. */
   soft?: boolean;
+  /** The adjacent text already names this avatar. */
+  "aria-hidden"?: boolean;
   className?: string;
 }
 
-export function Avatar({ name, src, kind = "person", size = "lg", soft, className }: AvatarProps) {
+export function Avatar({ name, src, kind = "person", size = "lg", soft, className, "aria-hidden": ariaHidden }: AvatarProps) {
   const px = AVATAR_PX[size];
   return (
     <span
@@ -43,6 +44,7 @@ export function Avatar({ name, src, kind = "person", size = "lg", soft, classNam
         soft && !src && "pk-avatar-soft",
         className
       )}
+      aria-hidden={ariaHidden}
       style={src || soft ? undefined : { background: colourFor(name), color: "#ffffff" }}
     >
       {src ? <Image {...cdnFixed(src, px)} alt="" width={px} height={px} /> : <span aria-hidden>{initials(name) || "?"}</span>}

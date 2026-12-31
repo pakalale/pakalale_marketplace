@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           location: { select: { name: true, slug: true, latitude: true, longitude: true } },
           paymentMethods: { where: { isActive: true }, select: { method: true } },
           specialDays: { where: { date: { gte: new Date(Date.now() - 86_400_000) } }, select: { date: true, isClosed: true, opensAt: true, closesAt: true } },
-          _count: { select: { followers: true, feedPosts: true } },
+          _count: { select: { feedPosts: true } },
         },
       }),
       getShopAvailability(shopId),
@@ -49,13 +49,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ]);
     if (!shop || !availability?.browsable) return NextResponse.json({ error: "Shop not found", code: "NOT_FOUND" }, { status: 404 });
 
-    const [products, reviews, following] = await Promise.all([
+    const [products, reviews, following, followerCount] = await Promise.all([
       prisma.product.findMany({
         where: { shopId, isAvailable: true },
         select: { categoryRef: { select: { slug: true, name: true, parent: { select: { slug: true, name: true } } } } },
       }),
       prisma.review.aggregate({ where: { shopId }, _sum: { rating: true }, _count: { _all: true } }),
       session ? prisma.shopFollow.findUnique({ where: { userId_shopId: { userId: session.id, shopId } }, select: { userId: true } }) : null,
+      prisma.shopFollow.count({ where: { shopId, user: { status: "Active", role: { in: ["Customer", "ShopOwner"] } } } }),
     ]);
 
     // Chips: the categories this shop actually sells in, most products first.
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         hours: weekSummary(week),
         trading: availability.trading,
         productCount: products.length,
-        followerCount: shop._count.followers,
+        followerCount,
         postCount: shop._count.feedPosts,
         rating: reviewCount ? Math.round(fairRating(reviews._sum.rating ?? 0, reviewCount) * 10) / 10 : null,
         reviewCount,

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type ElementType, type ReactNode } fr
 import { useKept } from "@/lib/pageMemory";
 import { CartButton, DesktopActions, SearchLink } from "@/components/app/TopActions";
 import { Icons } from "@/components/icons";
-import { Banner, Button, IconButton, TopBar, TopBarDesktop, showToast } from "@/components/pk";
+import { Banner, Button, TopBar, TopBarDesktop, showToast } from "@/components/pk";
 import { createChat } from "@/hooks/useApi";
 import { homeForRole } from "@/lib/authRedirect";
 import { formatEndsAt } from "@/lib/format";
@@ -125,7 +125,7 @@ export function directionsUrl(lat: number, lng: number) {
  * put back if the server says no.
  */
 export function useFollowShops() {
-  const signedIn = useSignedInCustomer();
+  const signedIn = useAuthStore((s) => s.isAuthenticated && (s.user?.role === "customer" || s.user?.role === "shop_owner"));
   const askToSignIn = useSignInPrompt((s) => s.open);
   // Remembered across pages, so a list opened again agrees with what was just tapped.
   const [overrides, setOverrides] = useKept<Record<string, boolean>>("follows", {});

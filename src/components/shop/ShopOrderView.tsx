@@ -371,9 +371,9 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
 
   // For pickup, the handover is only active once the code is typed. The button
   // stays grayed out until then, even if a payment was already chosen.
-  const needsCode = o.method === "pickup" && o.hasCode;
+  const needsCode = o.method === "pickup";
   const codeFilled = !needsCode || full.length === 4;
-  const ready = Boolean(paidWith) && codeFilled && !locked;
+  const ready = Boolean(paidWith) && o.hasCode && codeFilled && !locked;
 
   const type = (i: number, raw: string) => {
     const digits = raw.replace(/\D/g, "");

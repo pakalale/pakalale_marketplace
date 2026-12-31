@@ -274,10 +274,16 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       {o.status !== "cancelled" && o.method === "pickup" && <OrderTracker steps={PICKUP_STEPS} current={stepOf(o)} className="mt-1" />}
       {o.review && (
         <div className="flex flex-col gap-1 rounded-[var(--radius-md)] bg-fill-muted p-3">
-          <span className="text-body-sm font-semibold text-amber-500" aria-label={`${o.review.rating} out of 5 stars`}>
-            {"★".repeat(o.review.rating)}
-            <span className="text-ink-disabled">{"★".repeat(5 - o.review.rating)}</span>
-          </span>
+          {/* The shop's own stars, then the ones each item got. */}
+          {[{ productId: "shop", rating: o.review.rating }, ...(o.review.items ?? [])].map((r) => (
+            <span key={r.productId} className="flex items-center justify-between gap-3 text-body-sm">
+              <span className="min-w-0 truncate text-ink">{r.productId === "shop" ? "Your shop" : o.items.find((i) => i.productId === r.productId)?.name}</span>
+              <span className="flex-none text-amber-500" role="img" aria-label={`${r.rating} out of 5 stars`}>
+                {"★".repeat(r.rating)}
+                <span className="text-ink-disabled">{"★".repeat(5 - r.rating)}</span>
+              </span>
+            </span>
+          ))}
           {o.review.comment && <span className="text-body-sm text-ink">{o.review.comment}</span>}
           {reviewTagLabels(o.review.tags ?? []).length > 0 && (
             <div className="flex flex-wrap gap-1.5">

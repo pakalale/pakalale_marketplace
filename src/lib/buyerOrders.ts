@@ -83,7 +83,8 @@ export interface BuyerOrder {
     /** "Open until 17:30". */
     hours: string | null;
   };
-  review: { rating: number; comment: string; tags: string[] } | null;
+  /** The shop's stars, and the ones each item got (the buyer may skip items). */
+  review: { rating: number; comment: string; tags: string[]; items: { productId: string; rating: number }[] } | null;
   /** The buyer's open report about this order, if any. */
   report: { id: string; createdAt: string } | null;
 }
@@ -137,7 +138,7 @@ const SELECT = {
       location: { select: { name: true } },
     },
   },
-  reviews: { select: { rating: true, comment: true, tags: true }, take: 1 },
+  reviews: { select: { rating: true, comment: true, tags: true, items: { select: { productId: true, rating: true } } }, take: 1 },
   reports: { where: { status: "Open" }, select: { id: true, createdAt: true, reporterId: true }, orderBy: { createdAt: "desc" } },
 } satisfies Prisma.OrderSelect;
 
@@ -209,7 +210,7 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
         location: a?.canViewLocation && o.shop.latitude !== null && o.shop.longitude !== null ? { lat: o.shop.latitude, lng: o.shop.longitude } : null,
         hours: a?.trading ? (shopStatus(hours.week, hours.specials)?.label ?? null) : null,
       },
-      review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags } : null,
+      review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags, items: o.reviews[0].items } : null,
       report: report ? { id: report.id, createdAt: report.createdAt.toISOString() } : null,
     };
   });

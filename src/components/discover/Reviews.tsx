@@ -11,6 +11,8 @@ interface Review {
   customerName: string;
   customerAvatar?: string;
   productName?: string;
+  /** The items the buyer rated; empty on a product's own list. */
+  items?: { productId: string; name: string; rating: number }[];
   rating: number;
   comment: string | null;
   createdAt: string;
@@ -81,6 +83,12 @@ export function Reviews({
               <span>{formatDate(r.createdAt)}</span>
             </div>
             {r.productName && !productId && <span className="text-caption text-ink-muted">Bought {r.productName}</span>}
+            {(r.items ?? []).map((item) => (
+              <span key={item.productId} className="flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
+                {item.name}
+                <Stars value={item.rating} />
+              </span>
+            ))}
             {r.comment && <p className="m-0 text-body-sm text-ink">{r.comment}</p>}
           </div>
         </li>

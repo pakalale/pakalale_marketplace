@@ -528,6 +528,7 @@ model Product {
 
   orderItems       OrderItem[]
   reviewRecords    Review[]
+  reviewItems      ReviewItem[]
   feedPosts        FeedPost[]
   demandResponses  DemandResponse[]
   productViews     ProductView[]
@@ -713,20 +714,36 @@ model Review {
   customer   User     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   shopId     String   @map("shop_id") @db.Uuid
   shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  // Only on reviews from before items had their own stars: "rating" then counts
+  // for this item too. Newer reviews leave it empty and use "items".
   productId  String?  @map("product_id") @db.Uuid
   product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   orderId    String   @unique @map("order_id") @db.Uuid
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // The shop's stars.
   rating     Int
   comment    String?
-  // What went well, from fixed keys ("on_time", "friendly", "as_described",
-  // "good_price", "easy_to_find"); the screens have the words.
+  // What went well or wrong, from the fixed keys in src/lib/reviewTags.ts.
   tags       String[] @default([])
   createdAt  DateTime @default(now()) @map("created_at")
+  items      ReviewItem[]
 
   @@index([shopId, createdAt(sort: Desc)])
   @@index([customerId, createdAt(sort: Desc)])
   @@map("reviews")
+}
+
+/// The stars one item in the order got; the buyer may skip any of them.
+model ReviewItem {
+  reviewId  String  @map("review_id") @db.Uuid
+  review    Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  productId String  @map("product_id") @db.Uuid
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int
+
+  @@id([reviewId, productId])
+  @@index([productId])
+  @@map("review_items")
 }
 
 // =====================================================================

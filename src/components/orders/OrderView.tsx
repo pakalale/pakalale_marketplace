@@ -42,6 +42,7 @@ import {
   dayAndTime,
   designOf,
   itemCount,
+  itemsToRate,
   paidLine,
   paymentPlan,
   shopDirections,
@@ -161,9 +162,20 @@ function CodeLater() {
   );
 }
 
-function Stars({ value, onPick, size = 44 }: { value: number; onPick: (n: number) => void; size?: number }) {
+/** Stars already given, to read only. */
+function GivenStars({ value }: { value: number }) {
   return (
-    <div className="-ml-2 flex" role="radiogroup" aria-label="Rating">
+    <span className="flex flex-none gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icons.rating key={n} className={cn("pk-ico", n <= value ? "fill-primary text-primary" : "text-ink-muted")} aria-hidden />
+      ))}
+    </span>
+  );
+}
+
+function Stars({ value, onPick, size = 44, label = "Rating" }: { value: number; onPick: (n: number) => void; size?: number; label?: string }) {
+  return (
+    <div className="-ml-2 flex" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -322,6 +334,7 @@ function ReviewSheet({
   onPosted: (review: NonNullable<BuyerOrder["review"]>) => void;
 }) {
   const [rating, setRating] = useState(initial);
+  const [itemStars, setItemStars] = useState<Record<string, number>>({});
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -337,17 +350,20 @@ function ReviewSheet({
   const choices = rating ? reviewTagsFor(rating) : [];
   const chosen = tags.filter((key) => choices.some((c) => c.key === key));
 
+  const items = itemsToRate(order);
+
   const post = async () => {
     if (!rating) {
-      setError("Choose how many stars.");
+      setError("Choose how many stars for the shop.");
       return;
     }
+    const rated = items.filter((i) => itemStars[i.productId]).map((i) => ({ productId: i.productId, rating: itemStars[i.productId] }));
     setBusy(true);
     setError(null);
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: order.id, productId: order.items[0]?.productId, rating, tags: chosen, comment: comment.trim() || undefined }),
+      body: JSON.stringify({ orderId: order.id, items: rated, rating, tags: chosen, comment: comment.trim() || undefined }),
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
@@ -357,7 +373,7 @@ function ReviewSheet({
     }
     onOpenChange(false);
     showToast("Review posted. Thank you.");
-    onPosted({ rating, comment: comment.trim(), tags: chosen });
+    onPosted({ rating, comment: comment.trim(), tags: chosen, items: rated });
   };
 
   return (
@@ -373,7 +389,16 @@ function ReviewSheet({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <Stars value={rating} onPick={setRating} size={48} />
+          <span className="pk-label">How was the shop?</span>
+          <Stars
+            value={rating}
+            onPick={(n) => {
+              setRating(n);
+              setError(null);
+            }}
+            size={48}
+            label="Stars for the shop"
+          />
           <span className="pk-meta min-h-[18px]">
             <span>{STAR_WORDS[rating]}</span>
           </span>
@@ -397,6 +422,27 @@ function ReviewSheet({
             </div>
           </div>
         )}
+        <div className="flex flex-col gap-3">
+          <span className="pk-label">
+            {items.length === 1 ? "How was the item?" : "How were the items?"} <span className="pk-opt">(optional)</span>
+          </span>
+          {items.map((item) => (
+            <div key={item.productId} className="flex items-center gap-3">
+              <span className="pk-order-items flex-none">
+                <Picture src={item.photo} alt="" sizes="48px" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="pk-strip-name">{item.name}</div>
+                {/* Tapping the same star again takes it back: items can be skipped. */}
+                <Stars
+                  value={itemStars[item.productId] ?? 0}
+                  onPick={(n) => setItemStars((all) => ({ ...all, [item.productId]: all[item.productId] === n ? 0 : n }))}
+                  label={`Stars for ${item.name}`}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
         <TextArea
           label="Your review"
           optional
@@ -526,14 +572,25 @@ function HistoryCard({ order }: { order: BuyerOrder }) {
 function ReviewCard({ order, onRate }: { order: BuyerOrder; onRate: (stars: number) => void }) {
   if (order.review) {
     const tags = reviewTagLabels(order.review.tags);
+    const rated = itemsToRate(order).flatMap((item) => {
+      const stars = order.review?.items?.find((i) => i.productId === item.productId)?.rating;
+      return stars ? [{ ...item, stars }] : [];
+    });
     return (
       <Card className="gap-2.5">
         <h2 className="m-0 text-title-sm font-semibold">Your review</h2>
-        <div className="flex gap-0.5" aria-label={`${order.review.rating} out of 5 stars`}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Icons.rating key={n} className={cn("pk-ico", n <= (order.review?.rating ?? 0) ? "fill-primary text-primary" : "text-ink-muted")} aria-hidden />
-          ))}
-        </div>
+        {rated.length === 0 ? (
+          <GivenStars value={order.review.rating} />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {[{ productId: "shop", name: order.shop.name, stars: order.review.rating }, ...rated].map((r) => (
+              <div key={r.productId} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate text-body-sm">{r.name}</span>
+                <GivenStars value={r.stars} />
+              </div>
+            ))}
+          </div>
+        )}
         {tags.length > 0 && <Meta items={tags} />}
         {order.review.comment && <p className="m-0 text-body">{order.review.comment}</p>}
       </Card>

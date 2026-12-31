@@ -99,6 +99,11 @@ export function cancelTitle(order: BuyerOrder): string {
 /** The reasons on the cancel sheet; the chosen words are kept on the order and sent to the shop. */
 export const CANCEL_REASONS = ["I ordered by mistake", "I found it somewhere else", "I can't collect in time", "Something else"];
 
+/** The order's items once each: two sizes of one shoe are rated together. */
+export function itemsToRate(order: BuyerOrder) {
+  return order.items.filter((item, i) => order.items.findIndex((other) => other.productId === item.productId) === i);
+}
+
 /** Words for the review stars. */
 export const STAR_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
 

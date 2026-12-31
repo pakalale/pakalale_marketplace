@@ -4,11 +4,27 @@ import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 import { averageRating, ratingScore } from "@/lib/rating";
-import { reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
+import { refreshProductRatings } from "@/lib/productRatings";
+import { isLowRating, reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
 import { broadcastToUser } from "@/lib/realtime/server";
 import { userTopic } from "@/lib/realtime/topics";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const isStars = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 5;
+
+/** The stars for each item, or null if the list is not one. */
+function readItems(value: unknown): { productId: string; rating: number }[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 200) return null;
+  const items = new Map<string, number>();
+  for (const row of value) {
+    const { productId, rating } = (row ?? {}) as Record<string, unknown>;
+    if (typeof productId !== "string" || !UUID_PATTERN.test(productId) || !isStars(rating)) return null;
+    items.set(productId, rating);
+  }
+  return [...items].map(([productId, rating]) => ({ productId, rating }));
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,7 +39,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Invalid review target" }, { status: 400 });
     }
 
-    const where = { ...(shopId ? { shopId } : {}), ...(productId ? { productId } : {}) };
+    const where = { ...(shopId ? { shopId } : {}), ...(productId ? { OR: [{ productId }, { items: { some: { productId } } }] } : {}) };
     const [reviews, total, aggregate] = await Promise.all([
       prisma.review.findMany({
         where,
@@ -35,6 +51,8 @@ export async function GET(request: NextRequest) {
           // The shop needs to know which product was rated so it can look it up
           // and restock it if needed.
           product: { select: { id: true, name: true } },
+          items: { select: { productId: true, rating: true, product: { select: { name: true } } } },
+          order: { select: { items: { select: { productId: true } } } },
         },
       }),
       prisma.review.count({ where }),
@@ -44,19 +62,27 @@ export async function GET(request: NextRequest) {
     ]);
 
     return NextResponse.json({
-      reviews: reviews.map((review) => ({
-        id: review.id,
-        customerId: review.customerId,
-        customerName: `${review.customer.firstName} ${review.customer.lastName}`.trim() || "Customer",
-        customerAvatar: review.customer.avatarUrl || undefined,
-        shopId: review.shopId,
-        productId: review.productId,
-        productName: review.product?.name ?? undefined,
-        orderId: review.orderId,
-        rating: review.rating,
-        comment: review.comment,
-        createdAt: review.createdAt,
-      })),
+      reviews: reviews.map((review) => {
+        const forItem = productId ? review.items.find((item) => item.productId === productId) : undefined;
+        // Words about an order with several items may be about another item, so
+        // an item's page leaves them out; the shop's page has them.
+        const aboutItem = !forItem || new Set(review.order.items.map((item) => item.productId)).size === 1;
+        return {
+          id: review.id,
+          customerId: review.customerId,
+          customerName: `${review.customer.firstName} ${review.customer.lastName}`.trim() || "Customer",
+          customerAvatar: review.customer.avatarUrl || undefined,
+          shopId: review.shopId,
+          productId: review.productId,
+          productName: review.product?.name ?? undefined,
+          orderId: review.orderId,
+          // On an item's page, the item's own stars; everywhere else, the shop's.
+          rating: forItem?.rating ?? review.rating,
+          comment: aboutItem ? review.comment : null,
+          items: productId ? [] : review.items.map((item) => ({ productId: item.productId, name: item.product.name, rating: item.rating })),
+          createdAt: review.createdAt,
+        };
+      }),
       total,
       avgRating: aggregate ? averageRating(Number(aggregate._sum.rating ?? 0), aggregate._count._all) : 0,
       page,
@@ -83,16 +109,15 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
-    const { orderId, productId, rating, comment, tags } = body as Record<string, unknown>;
-    if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId) || typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    const { orderId, items, rating, comment, tags } = body as Record<string, unknown>;
+    if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId) || !isStars(rating)) {
       return NextResponse.json({ error: "A valid orderId and a rating from 1 to 5 are required" }, { status: 400 });
     }
     // "What went well?" or "What went wrong?"; keys that don't go with the stars are dropped.
     const allowed = new Set(reviewTagsFor(rating).map((t) => t.key));
     const tagList = Array.isArray(tags) ? [...new Set(tags.filter((t): t is string => typeof t === "string" && allowed.has(t)))] : [];
-    if (productId !== undefined && (typeof productId !== "string" || !UUID_PATTERN.test(productId))) {
-      return NextResponse.json({ error: "Invalid product" }, { status: 400 });
-    }
+    const itemStars = readItems(items);
+    if (!itemStars) return NextResponse.json({ error: "Each item needs a rating from 1 to 5" }, { status: 400 });
     if (comment !== undefined && (typeof comment !== "string" || comment.length > 1000)) {
       return NextResponse.json({ error: "Review comments must be 1,000 characters or fewer" }, { status: 400 });
     }
@@ -100,11 +125,11 @@ export async function POST(request: NextRequest) {
     const outcome = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, customerId: session.id },
-        select: { id: true, shopId: true, status: true, items: { select: { productId: true } } },
+        select: { id: true, shopId: true, status: true, items: { select: { productId: true, productName: true } } },
       });
       if (!order) return { error: "Order not found", status: 404 as const };
       if (order.status !== "Completed") return { error: "You can review an order once it is completed", status: 400 as const };
-      if (typeof productId === "string" && !order.items.some((item) => item.productId === productId)) {
+      if (itemStars.some((stars) => !order.items.some((item) => item.productId === stars.productId))) {
         return { error: "That product was not part of this order", status: 400 as const };
       }
 
@@ -115,11 +140,11 @@ export async function POST(request: NextRequest) {
         data: {
           customerId: session.id,
           shopId: order.shopId,
-          productId: typeof productId === "string" ? productId : null,
           orderId,
           rating,
           comment: typeof comment === "string" && comment.trim() ? comment.trim() : null,
           tags: tagList,
+          items: { create: itemStars },
         },
       });
       const shopAggregate = await tx.review.aggregate({ where: { shopId: order.shopId }, _sum: { rating: true }, _count: { _all: true } });
@@ -132,21 +157,12 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // A review belongs to the order; the product only gets the stars when the
-      // order was for that one product, otherwise the star count would be
-      // attributed to a product the customer never singled out.
-      if (typeof productId === "string") {
-        const productAggregate = await tx.review.aggregate({ where: { productId }, _sum: { rating: true }, _count: { _all: true } });
-        await tx.product.update({
-          where: { id: productId },
-          data: {
-            rating: averageRating(productAggregate._sum.rating ?? 0, productAggregate._count._all),
-            ratingScore: ratingScore(productAggregate._sum.rating ?? 0, productAggregate._count._all),
-            reviews: productAggregate._count._all,
-          },
-        });
-      }
-      return { review, shopId: order.shopId };
+      // The order's stars are the shop's. An item only gets the ones given to it.
+      await refreshProductRatings(tx, itemStars.map((stars) => stars.productId));
+      const lowItems = itemStars
+        .filter((stars) => isLowRating(stars.rating))
+        .map((stars) => `${order.items.find((item) => item.productId === stars.productId)!.productName.slice(0, 40)} ${stars.rating}/5`);
+      return { review, shopId: order.shopId, lowItems };
     });
 
     if ("error" in outcome) return NextResponse.json({ error: outcome.error }, { status: outcome.status });
@@ -160,7 +176,8 @@ export async function POST(request: NextRequest) {
         userId: shop.ownerId,
         type: "review",
         title: "New review on your shop",
-        message: `${rating}/5 stars${tagList.length ? ` · ${reviewTagLabels(tagList).join(", ").toLowerCase()}` : ""}${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
+        // A shop with 5 stars still hears about the item that got 1.
+        message: `${rating}/5 stars${tagList.length ? ` · ${reviewTagLabels(tagList).join(", ").toLowerCase()}` : ""}${outcome.lowItems.length ? ` · ${outcome.lowItems.slice(0, 2).join(", ")}` : ""}${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
         actionUrl: `/shop/orders/${orderId}`,
       });
       // Tell the shop owner's order page and shop home to refresh so the

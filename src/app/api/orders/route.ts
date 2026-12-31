@@ -353,6 +353,7 @@ interface TransitionInput {
   /** Handover: the code the buyer shows, and how they paid. */
   pickupCode?: unknown;
   paymentMethod?: unknown;
+  regeneratePickupCode?: boolean;
 }
 
 const COLLECTED_PAYMENT: Record<string, "Cash" | "AirtelMoney" | "MtnMomo" | "ZamtelKwacha" | "MobileMoney"> = {
@@ -479,13 +480,20 @@ export async function PUT(request: NextRequest) {
         // Only the customer can mark arrived — admin cannot do this on their behalf.
         if (!isCustomer) return forbidden();
         if (existing.deliveryMethod !== "Pickup") return NextResponse.json({ error: transitionError }, { status: 409 });
+        const canRegenerate = next === "arrived" && current === "arrived" && body.regeneratePickupCode === true && !existing.collectedAt;
+        if (canRegenerate && existing.pickupCodeAttempts >= PICKUP_CODE_TRIES) {
+          return NextResponse.json(
+            { error: "Too many wrong codes. Contact support for help with this order.", code: "CODE_LOCKED" },
+            { status: 423 }
+          );
+        }
         const allowed: Record<string, OrderStatus> = {
           approved: "en_route",
           en_route: "arrived",
           // "I'm at the shop": the shop sees who is waiting (question 1).
           ready_for_pickup: "arrived",
         };
-        if (allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
+        if (!canRegenerate && allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
       } else {
         if (!isAdmin && !isShopOwner) return forbidden();
         const allowed: Record<string, OrderStatus | undefined> = {
@@ -508,11 +516,13 @@ export async function PUT(request: NextRequest) {
       }
       if (next === "arrived" && existing.deliveryMethod === "Pickup") {
         // Generate and hash the pickup code now, when the customer says they are
-        // at the shop. The plain code is sent to the customer in the response;
-        // only the bcrypt hash is stored.
+        // at the shop (or requests a fresh code after refreshing). The plain
+        // code is sent to the customer in the response; only the bcrypt hash is stored.
         const plainCode = newPickupCode();
         updateData.pickupCode = await hashPickupCode(plainCode);
-        updateData.pickupCodeAttempts = 0;
+        if (current !== "arrived") {
+          updateData.pickupCodeAttempts = 0;
+        }
         // Return the plain code to the customer so they can show it at the shop.
         // It is attached to the response below, not stored.
         responsePlainPickupCode = plainCode;
@@ -649,18 +659,6 @@ export async function PUT(request: NextRequest) {
     }
 
     if (next) {
-      emitOrderStatusChanged({
-        orderId: existing.id,
-        customerId: existing.customerId,
-        shopOwnerId: existing.shop.ownerId,
-        status: next,
-        previousStatus: current,
-        deliveryMethod: existing.deliveryMethod === "Pickup" ? "pickup" : "yango",
-        actorId: session.id,
-        ...(next === "cancelled" && typeof body.cancellationReason === "string"
-          ? { cancellationReason: String(body.cancellationReason).trim().slice(0, 500) }
-          : {}),
-      });
       invalidateCache("analytics:");
       const orderRef = `#${existing.id.slice(-6).toUpperCase()}`;
       const customerId = existing.customerId.toString();
@@ -750,21 +748,23 @@ export async function PUT(request: NextRequest) {
           actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
-      } else if (next === "arrived" && shopOwnerId) {
-        notices.push({
-          userId: shopOwnerId,
-          type: "order",
-          title: `Customer at the shop ${orderRef}`,
-          message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
-          actionUrl: `/shop/orders/${existing.id}`,
-          relatedId: existing.id,
-        });
+      } else if (next === "arrived") {
+        if (current !== "arrived" && shopOwnerId) {
+          notices.push({
+            userId: shopOwnerId,
+            type: "order",
+            title: `Customer at the shop ${orderRef}`,
+            message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
+            actionUrl: `/shop/orders/${existing.id}`,
+            relatedId: existing.id,
+          });
+        }
         // Tell the customer their pickup code is ready (it was just generated).
         if (existing.customerId) {
           notices.push({
             userId: existing.customerId,
             type: "order",
-            title: `Pickup code ready ${orderRef}`,
+            title: current === "arrived" ? `New pickup code ${orderRef}` : `Pickup code ready ${orderRef}`,
             message: `You're at ${shopName}. Your pickup code is ${responsePlainPickupCode || "****"}. Show it to the shop to collect and pay.`,
             pushMessage: `Your pickup code is ${responsePlainPickupCode || "****"}. Show it at the shop.`,
             actionUrl: `/customer/orders/${existing.id}`,
@@ -839,7 +839,10 @@ export async function PUT(request: NextRequest) {
       });
     }
 
-    const orderResponse = await serializeOrder(existing, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer");
+    const orderForResponse: OrderWithRelations = next
+      ? { ...existing, status: STATUS_TO_DB[next], updatedAt: now }
+      : existing;
+    const orderResponse = await serializeOrder(orderForResponse, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer");
     // When the code was just generated at arrived, send the plain code to the
     // customer so they can show it at the shop. It is not stored in the database.
     if (responsePlainPickupCode && (isCustomer || session.role === "admin")) {

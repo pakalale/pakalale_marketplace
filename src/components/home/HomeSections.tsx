@@ -106,6 +106,19 @@ export function Greeting({ name, className }: { name: string; className?: string
 const WELCOME_KEY = "pakalale-welcome-dismissed";
 const welcomeListeners = new Set<() => void>();
 
+/**
+ * The welcome slides. The pictures are square with their words painted in, so
+ * each says which part to keep when the slider crops it.
+ *
+ * Slides 1, 3 and 6 are still in public/landing but promise delivery, so they
+ * stay out until it is live (DELIVERY_INTEGRATION_ENABLED).
+ */
+const WELCOME_SLIDES = [
+  { src: "/landing/landing%20page_2.jpeg", focus: "50% 58%" },
+  { src: "/landing/landing%20page_4.jpeg", focus: "50% 12%" },
+  { src: "/landing/landing%20page_5.jpeg", focus: "50% 77%" },
+];
+
 /** Logged out: what Pakalale is, and the two ways in. "Not now" hides it on this device. */
 export function WelcomeCard() {
   const dismissed = useSyncExternalStore(
@@ -118,15 +131,6 @@ export function WelcomeCard() {
     () => true,
   );
 
-  // The six landing images, in numbered order.
-  const images = [
-    "/landing/landing%20page_1.jpeg",
-    "/landing/landing%20page_2.jpeg",
-    "/landing/landing%20page_3.jpeg",
-    "/landing/landing%20page_4.jpeg",
-    "/landing/landing%20page_5.jpeg",
-    "/landing/landing%20page_6.jpeg",
-  ];
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -134,9 +138,10 @@ export function WelcomeCard() {
 
   useEffect(() => {
     if (dismissed || paused) return;
-    const id = setInterval(() => setCurrent((c) => (c + 1) % images.length), 4000);
-    return () => clearInterval(id);
-  }, [dismissed, paused, images.length]);
+    // Restarted on every change, so a slide someone picked stays its full time.
+    const id = setTimeout(() => setCurrent((c) => (c + 1) % WELCOME_SLIDES.length), 4000);
+    return () => clearTimeout(id);
+  }, [dismissed, paused, current]);
 
   if (dismissed) return null;
 
@@ -158,8 +163,8 @@ export function WelcomeCard() {
           if (touchStartX.current !== null && touchEndX.current !== null) {
             const diff = touchStartX.current - touchEndX.current;
             if (Math.abs(diff) > 50) {
-              if (diff > 0) setCurrent((c) => (c + 1) % images.length);
-              else setCurrent((c) => (c - 1 + images.length) % images.length);
+              if (diff > 0) setCurrent((c) => (c + 1) % WELCOME_SLIDES.length);
+              else setCurrent((c) => (c - 1 + WELCOME_SLIDES.length) % WELCOME_SLIDES.length);
             }
           }
           touchStartX.current = null;
@@ -167,12 +172,12 @@ export function WelcomeCard() {
           setPaused(false);
         }}
       >
-        <div className="relative aspect-square w-full lg:max-w-xl lg:mx-auto">
+        <div className="relative aspect-[5/3] w-full lg:max-w-xl lg:mx-auto">
           <div
             className="flex h-full w-full transition-transform duration-700 ease-in-out"
             style={{ transform: `translateX(-${current * 100}%)` }}
           >
-            {images.map((src, i) => (
+            {WELCOME_SLIDES.map(({ src, focus }, i) => (
               <img
                 key={src}
                 src={src}
@@ -180,31 +185,29 @@ export function WelcomeCard() {
                 aria-hidden
                 loading={i === 0 ? "eager" : "lazy"}
                 className="h-full w-full flex-shrink-0 object-cover"
-              />
-            ))}
-          </div>
-          {/* Dots */}
-          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setCurrent(i)}
-                aria-label={`Go to image ${i + 1}`}
-                className={cn(
-                  "size-2 rounded-full transition",
-                  i === current ? "bg-white" : "bg-white/50 hover:bg-white/75",
-                )}
+                style={{ objectPosition: focus }}
               />
             ))}
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-2 px-1 pt-3">
-        <Button href="/signup" variant="primary" size="lg" className="flex-1">
+      {/* Under the picture: the words in some slides run along the bottom. */}
+      <div className="flex justify-center gap-1.5">
+        {WELCOME_SLIDES.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setCurrent(i)}
+            aria-label={`Go to image ${i + 1}`}
+            className={cn("size-2 rounded-full transition", i === current ? "bg-ink-brand" : "bg-line-strong/50 hover:bg-line-strong")}
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-2 px-1">
+        <Button href="/signup" variant="primary" size="lg" className="min-w-0 flex-1 px-2">
           Create account
         </Button>
-        <Button href="/markets" variant="secondary" size="lg" className="flex-1">
+        <Button href="/markets" variant="secondary" size="lg" className="min-w-0 flex-1 px-2">
           Browse markets
         </Button>
       </div>

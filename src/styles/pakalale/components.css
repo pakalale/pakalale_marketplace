@@ -347,7 +347,7 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
 
 /* ---------- Sidebar ---------- */
 .pk-sidebar { width: var(--sidebar-w); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--chrome); border-right: 1px solid var(--line); }
-.pk-side-logo { height: 32px; width: auto; margin: var(--space-1) var(--space-2) var(--space-4); align-self: flex-start; }
+.pk-side-logo { flex: none; height: 32px; width: auto; margin: var(--space-1) var(--space-2) var(--space-4); align-self: flex-start; }
 .pk-side-item { display: flex; align-items: center; gap: var(--space-3); height: 48px; flex: none; padding: 0 var(--space-2); border-radius: 14px; color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none; }
 .pk-side-item:hover { background: var(--fill-hover); }
 .pk-side-item[aria-current="page"] { background: var(--active-tint); color: var(--ink-brand); }

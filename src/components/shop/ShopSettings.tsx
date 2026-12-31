@@ -23,6 +23,7 @@ import {
   TopBar,
   detectNetwork,
 } from "@/components/pk";
+import { deviceWord } from "@/lib/deviceWord";
 import { useKept } from "@/lib/pageMemory";
 import { Icons } from "@/components/icons";
 import ImageViewerModal from "@/components/ImageViewerModal";
@@ -489,7 +490,7 @@ function LocationForm({ shop, save }: { shop: ShopData; save: ReturnType<typeof 
   const onMove = useCallback((p: Pin) => setPin(p), []);
 
   const locate = (silent = false) => {
-    if (!navigator.geolocation) { if (!silent) toast.error("This phone can't share its location"); return; }
+    if (!navigator.geolocation) { if (!silent) toast.error(`This ${deviceWord()} can't share its location`); return; }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => setFlyTo({ at: { lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) }, key: Date.now() }),
       () => { if (!silent) toast.error("Location is off. Move the map by hand instead."); },

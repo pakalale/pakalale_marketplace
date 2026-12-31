@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useDeviceWord } from "@/lib/deviceWord";
 import { useKept } from "@/lib/pageMemory";
 import { DiscoverProductGrid } from "@/components/discover/ProductBrowser";
 import { DesktopBar, useFollowShops, useSignedInCustomer } from "@/components/discover/shared";
@@ -101,6 +102,7 @@ function PostRow({ post, onRemove }: { post: SavedPost; onRemove: () => void }) 
 
 /** Saved (Phase 4b): hearted products, shops you follow and saved posts. */
 export function SavedView() {
+  const device = useDeviceWord();
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
@@ -153,7 +155,7 @@ export function SavedView() {
 
   const signInPrompt = (what: string) => (
     <EmptyState icon={Icons.account} title={`Sign in to see ${what}`} action={<Button variant="primary" href={`/login?next=${encodeURIComponent("/customer/saved")}`}>Sign in</Button>} className="pt-16">
-      Your saved things follow your account on every phone.
+      Your saved things follow your account on every {device}.
     </EmptyState>
   );
 
@@ -178,7 +180,7 @@ export function SavedView() {
           </Banner>
         ) : (
           <Banner tone="brand" icon={Icons.account} actions={<Button size="sm" href="/login?next=%2Fcustomer%2Fsaved">Sign in</Button>}>
-            Saved on this phone only. Sign in to keep them and hear about price drops.
+            Saved on this {device} only. Sign in to keep them and hear about price drops.
           </Banner>
         )}
         <DiscoverProductGrid products={products} />

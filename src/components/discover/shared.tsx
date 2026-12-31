@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Car, Dumbbell, Shapes, Smartphone } from "lucide-react";
+import { BookOpen, Car, Dumbbell, Shapes, Smartphone, Sofa } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ElementType, type ReactNode } from "react";
 import { useKept } from "@/lib/pageMemory";
@@ -18,7 +18,7 @@ const CATEGORY_ICONS: Record<string, ElementType> = {
   phones: Smartphone,
   electronics: Icons.electronics,
   fashion: Icons.fashion,
-  "home-and-kitchen": Icons.home,
+  "home-and-kitchen": Sofa,
   services: Icons.takePhoto,
   "food-and-groceries": Icons.food,
   "beauty-and-health": Icons.beauty,

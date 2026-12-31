@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceWord } from "@/lib/deviceWord";
 import { forgetKept, useKept } from "@/lib/pageMemory";
 import { cdnUrl } from "@/lib/cdnImage";
 import { Copy, Mic, Trash2 } from "lucide-react";
@@ -528,7 +529,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
 
   const shareLocation = () => {
     setSheet(null);
-    if (!navigator.geolocation) return showToast("This phone can't share its location.");
+    if (!navigator.geolocation) return showToast(`This ${deviceWord()} can't share its location.`);
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => void sendCard({ kind: "location", lat: pos.coords.latitude, lng: pos.coords.longitude }),

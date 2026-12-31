@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceWord } from "@/lib/deviceWord";
 import { useEffect } from "react";
 import toast from "react-hot-toast";
 import { isAppleMobile, isInstalledApp } from "@/lib/installPrompt";
@@ -8,7 +9,7 @@ import { usePushStore } from "@/store/pushStore";
 
 function unblockSteps() {
   if (isAppleMobile()) return "Open your iPhone's Settings, tap Notifications, then Pakalale, and allow them.";
-  if (isInstalledApp()) return "Open your device's settings, find Pakalale under Apps, and allow notifications.";
+  if (isInstalledApp()) return `Open your ${deviceWord()}'s settings, find Pakalale under Apps, and allow notifications.`;
   return "Tap the icon next to the web address, open the site's permissions, and allow notifications.";
 }
 
@@ -33,7 +34,7 @@ export default function PushSettings({ description }: { description: string }) {
 
   const help =
     status === "blocked"
-      ? `Notifications are blocked on this device. ${unblockSteps()}`
+      ? `Notifications are blocked on this ${deviceWord()}. ${unblockSteps()}`
       : status === "needs-install"
         ? "On iPhone and iPad, add Pakalale to your home screen first. Then open it from there to turn on notifications."
         : status === "unsupported"
@@ -44,7 +45,7 @@ export default function PushSettings({ description }: { description: string }) {
     <div className="py-2">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <span id="push-label" className="text-sm font-medium">Push notifications on this device</span>
+          <span id="push-label" className="text-sm font-medium">Push notifications on this {deviceWord()}</span>
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
         <button

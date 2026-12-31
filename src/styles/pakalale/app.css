@@ -105,7 +105,7 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
   .pk-shell-frame > .pk-sidebar { display: flex; }
   .pk-shell-frame {
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr);
     max-width: calc(var(--content-max) + var(--sidebar-w));
     margin: 0 auto;
     min-height: 100dvh;
@@ -115,7 +115,8 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 @media (min-width: 1280px) {
   .pk-shell-frame { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
 }
-.pk-shell-frame > .pk-sidebar { position: sticky; top: 0; height: 100dvh; z-index: var(--z-nav); }
+/* A long menu on a short window scrolls on its own, so Settings stays in reach. */
+.pk-shell-frame > .pk-sidebar { position: sticky; top: 0; height: 100dvh; z-index: var(--z-nav); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; }
 .pk-shell-columns { display: flex; gap: var(--space-6); justify-content: center; align-items: flex-start; padding: var(--space-6); }
 .pk-shell-feed { width: 100%; max-width: var(--feed-w); min-width: 0; }
 .pk-shell-wide { width: 100%; min-width: 0; }
@@ -134,13 +135,22 @@ a.pk-btn, a.pk-iconbtn { text-decoration: none; }
 .pk-topbar-desktop { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); height: var(--topbar-h-desktop); padding: 0 var(--space-6); background: var(--chrome); border-bottom: 1px solid var(--line); }
 @media (max-width: 1023.98px) { .pk-topbar-desktop { display: none; } }
 .pk-topbar-desktop .pk-search { flex: 1; max-width: var(--feed-w); }
+/* Screens wider than the frame (sidebar + content, 1488px): the page stays in
+   the middle, and the white of the top bar and the sidebar runs to the edges. */
+@media (min-width: 1489px) {
+  .pk-shell { overflow-x: clip; }
+  .pk-shell-main { overflow-x: visible; }
+  .pk-shell-frame::before { content: ""; position: fixed; inset: 0 auto 0 0; width: calc((100vw - var(--content-max) - var(--sidebar-w)) / 2); background: var(--chrome); }
+  .pk-shell-frame .pk-topbar-desktop::after { content: ""; position: absolute; top: 0; bottom: -1px; left: 100%; width: calc((100vw - var(--content-max) - var(--sidebar-w)) / 2); background: inherit; border-bottom: 1px solid var(--line); }
+}
 
-/* Sidebar shrinks to a 72px icon rail between 1024 and 1279. */
+/* Sidebar shrinks to a 96px rail between 1024 and 1279: icon with its name under it. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
-  .pk-sidebar { width: 72px; align-items: center; padding: var(--space-3) var(--space-2); }
-  .pk-sidebar .pk-side-label, .pk-sidebar .pk-side-head, .pk-sidebar .pk-side-user-text, .pk-sidebar .pk-side-footer { display: none; }
-  .pk-sidebar .pk-side-item { width: 48px; justify-content: center; padding: 0; position: relative; }
-  .pk-sidebar .pk-side-item .pk-side-n { position: absolute; top: 2px; right: 0; margin: 0; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; }
+  .pk-sidebar { width: 96px; align-items: center; padding: var(--space-3) var(--space-1); }
+  .pk-sidebar .pk-side-head, .pk-sidebar .pk-side-user-text, .pk-sidebar .pk-side-footer { display: none; }
+  .pk-sidebar .pk-side-item, .pk-sidebar .pk-side-item.pk-side-item-sm { width: 86px; height: auto; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; position: relative; font-size: 12px; line-height: 14px; text-align: center; }
+  .pk-sidebar .pk-side-item > .pk-ico, .pk-sidebar .pk-side-item.pk-side-item-sm > .pk-ico { width: 32px; height: 32px; padding: 7px; border-radius: 10px; }
+  .pk-sidebar .pk-side-item .pk-side-n { position: absolute; top: 1px; right: 14px; margin: 0; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; }
   .pk-sidebar .pk-side-logo { margin: var(--space-1) 0 var(--space-4); align-self: center; }
   .pk-sidebar .pk-side-user { justify-content: center; width: 48px; padding: var(--space-2) 0; }
 }

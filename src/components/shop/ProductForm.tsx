@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, ExternalLink, EyeOff, Lightbulb } from "lucide-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { deviceWord } from "@/lib/deviceWord";
 import { scrollPageTo } from "@/lib/appScroll";
 import { Icons } from "@/components/icons";
 import {
@@ -272,7 +273,7 @@ export function ProductForm({ productId }: { productId?: string }) {
     try {
       localStorage.setItem(draftKey(user.id), JSON.stringify(values));
       setInitial(JSON.stringify(values));
-      showToast("Draft saved on this phone");
+      showToast(`Draft saved on this ${deviceWord()}`);
     } catch {
       showToast("Couldn't save the draft");
     }
@@ -629,7 +630,7 @@ export function ProductForm({ productId }: { productId?: string }) {
               </>
             }
           >
-            {draft.name ? `${draft.name}, saved on this device.` : "Saved on this device."}
+            {draft.name ? `${draft.name}, saved on this ${deviceWord()}.` : `Saved on this ${deviceWord()}.`}
           </Banner>
         )}
 
@@ -700,7 +701,7 @@ export function ProductForm({ productId }: { productId?: string }) {
         open={leaving}
         onOpenChange={setLeaving}
         title={editing ? "Leave without saving?" : "Leave this product?"}
-        description={editing ? "Your changes will be lost." : "Save it as a draft on this device to finish it later."}
+        description={editing ? "Your changes will be lost." : `Save it as a draft on this ${deviceWord()} to finish it later.`}
         actions={
           <>
             <Button onClick={() => setLeaving(false)}>Keep editing</Button>

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
 import { clearOrderSteps, createNotification } from "@/lib/notifications";
 import { getShopAvailability } from "@/lib/shopAvailability";
+import { collectSentence } from "@/lib/pickupDay";
 import { getSessionUser } from "@/lib/session";
 import { emitOrderStatusChanged, emitPickupLocationUpdated } from "@/lib/orderRealtime";
 import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/lib/pickupProximity";
@@ -689,12 +690,13 @@ export async function PUT(request: NextRequest) {
           relatedId: existing.id,
         });
       } else if (next === "ready_for_pickup") {
+        const when = await collectSentence(existing.shopId, existing.collectBy);
         notices.push({
           userId: existing.customerId,
           type: "order",
           title: `Ready for pickup ${orderRef}`,
-          message: `Your order is ready at ${shopName}. Show your pickup code at the shop when you collect, and pay then.`,
-          pushMessage: `Your order is ready at ${shopName}. Tap for your pickup code.`,
+          message: `Your order is ready at ${shopName}.${when} Show your pickup code at the shop when you collect, and pay then.`,
+          pushMessage: `Your order is ready at ${shopName}.${when} Tap for your pickup code.`,
           actionUrl: `/customer/orders/${existing.id}`,
           relatedId: existing.id,
         });

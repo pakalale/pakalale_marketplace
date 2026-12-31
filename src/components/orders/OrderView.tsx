@@ -27,6 +27,7 @@ import {
   VerifiedTick,
   showToast,
 } from "@/components/pk";
+import { collectText, pickupDayText } from "@/lib/collectDay";
 import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/format";
 import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
@@ -38,7 +39,6 @@ import {
   STAR_WORDS,
   cancelReason,
   cancelTitle,
-  collectDayText,
   dayAndTime,
   designOf,
   itemCount,
@@ -151,6 +151,16 @@ function CodeBox({ code }: { code: string }) {
   );
 }
 
+/** Where the code will be, so nobody looks for it too early. */
+function CodeLater() {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-[var(--radius-md)] bg-fill-muted px-4 py-3">
+      <span className="text-caption font-medium text-ink">Pickup code</span>
+      <span className="text-caption text-ink-muted">Your 4-digit code will show here when it’s ready.</span>
+    </div>
+  );
+}
+
 function Stars({ value, onPick, size = 44 }: { value: number; onPick: (n: number) => void; size?: number }) {
   return (
     <div className="-ml-2 flex" role="radiogroup" aria-label="Rating">
@@ -228,6 +238,65 @@ function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerO
         </legend>
         {CANCEL_REASONS.map((r) => (
           <Radio key={r} name="cancel-reason" label={r} checked={reason === r} onChange={() => setReason(r)} className="min-h-11" />
+        ))}
+      </fieldset>
+      {error && (
+        <Banner tone="danger" className="mt-2">
+          {error}
+        </Banner>
+      )}
+    </SheetOrDialog>
+  );
+}
+
+/** Another day to collect, from the days the shop is open. */
+function PickupDaySheet({ order, open, onOpenChange, onChanged }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onChanged: () => void }) {
+  const [date, setDate] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (!date) {
+      setError("Choose a day.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/customer/orders/${order.id}/pickup-day`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date }),
+    }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => null);
+      setError(data?.error ?? "Couldn't change the day. Try again.");
+      // The days or the order may have moved on since this opened.
+      if (res?.status === 409) onChanged();
+      return;
+    }
+    onOpenChange(false);
+    setDate(null);
+    showToast(`Pickup day changed. ${order.shop.name} has been told.`);
+    onChanged();
+  };
+
+  return (
+    <SheetOrDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Change pickup day"
+      description={`${order.collectBy ? `Now: ${pickupDayText(order.collectBy, order.collectCloses)}. ` : ""}We’ll tell ${order.shop.name}.`}
+      footer={
+        <Button variant="primary" size="lg" block loading={busy} onClick={save}>
+          Save day
+        </Button>
+      }
+    >
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+        <legend className="sr-only">Days {order.shop.name} is open</legend>
+        {order.otherDays.map((d) => (
+          <Radio key={d.date} name="pickup-day" label={d.label} checked={date === d.date} onChange={() => setDate(d.date)} className="min-h-11" />
         ))}
       </fieldset>
       {error && (
@@ -336,14 +405,10 @@ function ReviewSheet({
 
 /* ---------------------------------------------------------------- Page sections */
 
-function itemsWord(order: BuyerOrder) {
-  return order.items.length === 1 ? order.items[0].name : "order";
-}
-
-function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArrived: () => void; arriving: boolean }) {
+function StatusCard({ order, onArrived, arriving, onChangeDay }: { order: BuyerOrder; onArrived: () => void; arriving: boolean; onChangeDay: () => void }) {
   const status = designOf(order);
   const opens = hourStartsLater(order.confirmBy);
-  const collectBy = order.collectBy ? `Collect by ${collectDayText(order.collectBy)}` : null;
+  const collectBy = order.collectBy ? collectText(order.collectBy, order.collectCloses) : null;
   let title: string;
   let text: ReactNode = null;
   if (status === "awaiting") {
@@ -363,7 +428,7 @@ function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArriv
   } else if (status === "on_the_way") {
     title = "Your order is on the way";
   } else {
-    title = `Your ${order.items.length === 1 ? itemsWord(order).toLowerCase() : "order"} is ready at ${order.shop.name}`;
+    title = `Your order is ready at ${order.shop.name}`;
   }
   return (
     <Card className="gap-3.5">
@@ -374,10 +439,19 @@ function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArriv
       <h2 className="m-0 text-title font-semibold">{title}</h2>
       {text && <p className="m-0 text-body text-ink-muted">{text}</p>}
       {(status === "ready" || status === "at_shop") && order.pickupCode && <CodeBox code={order.pickupCode} />}
+      {(status === "awaiting" || status === "confirmed") && order.method === "pickup" && <CodeLater />}
       <OrderTracker steps={stepsOf(order)} current={stepOf(order)} />
       {status === "ready" && order.method === "pickup" && (
-        <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>
-          I’m at the shop
+        <div className="flex flex-col gap-1.5">
+          <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>
+            I’m at the shop
+          </Button>
+          <p className="m-0 text-center text-caption text-ink-muted">Tap when you arrive. {order.shop.name} gets an alert that you’re there.</p>
+        </div>
+      )}
+      {order.otherDays.length > 0 && (
+        <Button size="sm" variant="ghost" onClick={onChangeDay} className="self-center">
+          Change pickup day
         </Button>
       )}
     </Card>
@@ -395,7 +469,7 @@ function ItemsCard({ order }: { order: BuyerOrder }) {
       <div className="flex flex-col gap-3 border-t border-line pt-3">
         {status === "awaiting" ? (
           <>
-            {order.collectBy && <Row label="Collect by">{collectDayText(order.collectBy)}</Row>}
+            {order.collectBy && <Row label="Pickup day">{pickupDayText(order.collectBy, order.collectCloses)}</Row>}
             <Row label="Payment">{paymentPlan(order)}</Row>
           </>
         ) : (
@@ -520,6 +594,7 @@ export function OrderView({ orderId }: { orderId: string }) {
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [dayOpen, setDayOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(params.get("review") === "1");
   const [stars, setStars] = useState(0);
   const [arriving, setArriving] = useState(false);
@@ -718,7 +793,7 @@ export function OrderView({ orderId }: { orderId: string }) {
     main = (
       <>
         {reportedBanner}
-        <StatusCard order={order} onArrived={arrived} arriving={arriving} />
+        <StatusCard order={order} onArrived={arrived} arriving={arriving} onChangeDay={() => setDayOpen(true)} />
         <ShopCard order={order} onMessage={messageShop} messaging={messaging} className="lg:hidden" />
         <ItemsCard order={order} />
         {status !== "awaiting" && <HistoryCard order={order} />}
@@ -770,6 +845,7 @@ export function OrderView({ orderId }: { orderId: string }) {
         )}
       </div>
 
+      {order && order.otherDays.length > 0 && <PickupDaySheet order={order} open={dayOpen} onOpenChange={setDayOpen} onChanged={reload} />}
       {order && cancellable && <CancelSheet order={order} open={cancelOpen} onOpenChange={setCancelOpen} onCancelled={reload} />}
       {order && (status === "collected" || status === "delivered") && !order.review && (
         <ReviewSheet

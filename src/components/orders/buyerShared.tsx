@@ -43,13 +43,6 @@ export function listDate(value: string) {
   return calendarDaysBetween(value, new Date()) === 0 ? `Today, ${formatTime(value)}` : formatDate(value);
 }
 
-/** "Today", "Tomorrow", "Mon 16 Dec" for a YYYY-MM-DD day. */
-export function collectDayText(date: string) {
-  const noon = `${date}T12:00:00Z`;
-  const days = calendarDaysBetween(new Date(), noon);
-  return days === 0 ? "Today" : days === 1 ? "Tomorrow" : formatDate(noon);
-}
-
 export function itemCount(order: BuyerOrder) {
   return order.items.reduce((n, i) => n + i.quantity, 0);
 }

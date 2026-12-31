@@ -158,7 +158,7 @@ function hoursOn(week: DayHours[] | null, specials: SpecialDay[], date: string):
   return day.closed ? { closed: true } : { closed: false, open: day.open, close: day.close };
 }
 
-interface ShopHoursInput {
+export interface ShopHoursInput {
   week: DayHours[] | null;
   specials: SpecialDay[];
 }
@@ -168,10 +168,10 @@ interface ShopHoursInput {
  * chosen). Today is offered while the shops stay open long enough, and says
  * by when: "Today, by 17:00". Shops that never set hours don't restrict.
  */
-export function collectDays(shops: ShopHoursInput[], now = new Date()): CollectDay[] {
+export function collectDays(shops: ShopHoursInput[], now = new Date(), choices = COLLECT_CHOICES): CollectDay[] {
   const { date: today, minutes } = lusakaNow(now);
   const days: CollectDay[] = [];
-  for (let i = 0; i < COLLECT_LOOKAHEAD_DAYS && days.length < COLLECT_CHOICES; i++) {
+  for (let i = 0; i < COLLECT_LOOKAHEAD_DAYS && days.length < choices; i++) {
     const date = addDays(today, i);
     const hours = shops.map((s) => hoursOn(s.week, s.specials, date));
     if (hours.some((h) => h?.closed)) continue;
@@ -185,6 +185,12 @@ export function collectDays(shops: ShopHoursInput[], now = new Date()): CollectD
     days.push({ date, label: formatDate(`${date}T12:00:00Z`, now) });
   }
   return days;
+}
+
+/** When the shop closes on a date ("17:30"); null when it is closed, open past midnight, or never set its hours. */
+export function closesOn({ week, specials }: ShopHoursInput, date: string): string | null {
+  const h = hoursOn(week, specials, date);
+  return h && !h.closed && h.close > h.open ? clock(h.close) : null;
 }
 
 /**

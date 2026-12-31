@@ -341,7 +341,7 @@ function OrderCard({ order: o }: { order: ShopOrder }) {
         ))}
       </ul>
       <dl className="m-0 flex flex-col gap-1 border-t border-line pt-3 text-body-sm">
-        {o.collectBy && o.status !== "cancelled" && <Row label="Collect by">{dayText(o.collectBy)}</Row>}
+        {o.collectBy && o.status !== "cancelled" && <Row label="Pickup day">{dayText(o.collectBy)}</Row>}
         <Row label="Payment">{o.paidWith ? `${paymentWord(o.paidWith)}, paid` : `${paymentWord(o.payment)} at pickup`}</Row>
         {o.note && <Row label="Buyer's note">{o.note}</Row>}
         {notes.length > 0 && <Row label="Your pickup note">{notes.join(" ")}</Row>}
@@ -429,6 +429,7 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
           {o.readyAt && <span className="text-caption text-ink-muted">Ready since {whenPlaced(o.readyAt)}</span>}
         </div>
         <h2 className="m-0 text-title font-semibold text-ink">Hand over to {first}</h2>
+        {o.collectBy && <p className="m-0 text-body text-ink-muted">Pickup day: {dayText(o.collectBy)}</p>}
         <OrderTracker steps={PICKUP_STEPS} current={2} className="mt-1" />
       </Card>
 

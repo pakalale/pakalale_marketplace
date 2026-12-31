@@ -373,7 +373,7 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
   // stays grayed out until then, even if a payment was already chosen.
   const needsCode = o.method === "pickup";
   const codeFilled = !needsCode || full.length === 4;
-  const ready = Boolean(paidWith) && o.hasCode && codeFilled && !locked;
+  const ready = Boolean(paidWith) && codeFilled && !locked;
 
   const type = (i: number, raw: string) => {
     const digits = raw.replace(/\D/g, "");
@@ -408,13 +408,17 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
       return;
     }
     if (d?.code === "WRONG_CODE") {
-      setCode(["", "", "", ""]);
       boxes.current[0]?.focus();
+      boxes.current[0]?.select();
       if (!d.triesLeft) setLocked(true);
       setError(d.triesLeft ? `That code doesn't match this order. ${d.triesLeft === 1 ? "1 try" : `${d.triesLeft} tries`} left.` : null);
       return;
     }
     if (d?.code === "CODE_LOCKED") return setLocked(true);
+    if (d?.code === "PICKUP_CODE_NOT_READY") {
+      setError("The buyer needs to mark that they are at the shop before you can collect this order.");
+      return;
+    }
     setError(r?.status === 409 ? "This order changed. Go back to your orders and look again." : (d?.error ?? "Couldn't save. Try again."));
   };
 

@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { Prisma } from "@prisma/client";
 import { shortOrderId } from "@/lib/format";
@@ -26,6 +26,9 @@ export async function hashPickupCode(code: string): Promise<string> {
 
 /** Check a plain pickup code against a stored bcrypt hash. */
 export async function verifyPickupCode(code: string, hash: string): Promise<boolean> {
+  if (/^\d{4}$/.test(hash)) {
+    return /^\d{4}$/.test(code) && timingSafeEqual(Buffer.from(code), Buffer.from(hash));
+  }
   return bcrypt.compare(code, hash);
 }
 

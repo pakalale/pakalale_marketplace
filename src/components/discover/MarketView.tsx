@@ -153,7 +153,7 @@ export function MarketView({ slug }: { slug: string }) {
         <span>
           {plural(m.shopCount, "shop")} · {plural(m.productCount, "product")}
           {m.uniqueVisitors ? ` · ${plural(m.uniqueVisitors, "visitor")}` : ""}
-          {m.onlineVisitors ? ` · ${plural(m.onlineVisitors, "online")}` : ""}
+          {m.onlineVisitors ? ` · ${plural(m.onlineVisitors, "online", "online")}` : ""}
         </span>
         {m.rating !== null && (
           <>

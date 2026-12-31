@@ -12,7 +12,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 
 interface Item {
   id: string;
-  type: "order" | "message" | "saved" | "review" | "shop" | "like" | "comment" | "system";
+  type: "order" | "message" | "saved" | "review" | "shop" | "like" | "comment" | "system" | "followedshop";
   title: string;
   message: string;
   isRead: boolean;
@@ -67,6 +67,7 @@ function look(n: Item): { icon: ElementType; tint: string } {
   if (n.type === "saved") return { icon: Icons.promo, tint: "bg-warning-soft text-warning" };
   if (n.type === "review") return { icon: Icons.rating, tint: "bg-warning-soft text-warning" };
   if (n.type === "shop") return { icon: Icons.shop, tint: "bg-fill-muted text-ink-muted" };
+  if (n.type === "followedshop") return { icon: Icons.users, tint: "bg-brand-soft text-brand" };
   if (n.type === "like") return { icon: Icons.likePost, tint: "bg-brand-soft text-brand" };
   if (t.includes("post")) return { icon: Icons.featured, tint: "bg-brand-soft text-brand" };
   return { icon: Icons.info, tint: "bg-fill-muted text-ink-muted" };

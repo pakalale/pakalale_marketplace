@@ -243,7 +243,7 @@ function MarketStatus({ m }: { m: HomeMarket }) {
   return (
     <span className="pk-market-status">
       <span className={cn("pk-status-dot", m.open && "pk-status-dot-on")} aria-hidden />
-      <span className="truncate">{[plural(m.shopCount, "shop"), m.uniqueVisitors ? `${m.uniqueVisitors} visitors` : null, m.onlineVisitors ? `${m.onlineVisitors} online` : null, m.status].filter(Boolean).join(" · ")}</span>
+      <span className="truncate">{[plural(m.shopCount, "shop"), m.uniqueVisitors ? plural(m.uniqueVisitors, "visitor") : null, m.onlineVisitors ? `${m.onlineVisitors} online` : null, m.status].filter(Boolean).join(" · ")}</span>
     </span>
   );
 }

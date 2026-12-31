@@ -322,7 +322,7 @@ export function MarketCard({ market: m, variant = "row", action, className }: Ma
       <span>{plural(m.shopCount, "shop")}</span>
       <span>{plural(m.productCount, "product")}</span>
       {m.uniqueVisitors ? <span>{plural(m.uniqueVisitors, "visitor")}</span> : null}
-      {m.onlineVisitors ? <span>{plural(m.onlineVisitors, "online")}</span> : null}
+      {m.onlineVisitors ? <span>{plural(m.onlineVisitors, "online", "online")}</span> : null}
       {m.status && <span className={STATUS_TONE[m.status.tone] ?? "text-ink-muted"}>{m.status.label}</span>}
     </span>
   );

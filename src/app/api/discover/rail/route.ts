@@ -5,6 +5,7 @@ import { getShopsAvailability } from "@/lib/shopAvailability";
 import { getCached, setCache } from "@/lib/cache";
 import { marketHours } from "@/lib/openingHours";
 import { marketImage } from "@/lib/marketImages";
+import { NO_VISITORS, marketVisitors } from "@/lib/marketVisitors";
 
 /**
  * The home page's right rail: markets near the visitor, and (signed in) a few
@@ -15,28 +16,21 @@ export async function GET(request: NextRequest) {
     const session = await getSessionUser(request);
     const viewer = session ? await prisma.user.findUnique({ where: { id: session.id }, select: { location: true } }) : null;
 
-    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
     const marketsKey = `rail:markets:${viewer?.location ?? ""}`;
     let markets = getCached(marketsKey) as { name: string; slug: string; image: string | null; shopCount: number; status: string | null; open: boolean; uniqueVisitors: number; onlineVisitors: number }[] | null;
     if (!markets) {
-      const [rows, activities] = await Promise.all([
+      const [rows, visitors] = await Promise.all([
         prisma.location.findMany({
           where: { locationType: "Area", status: { not: "Inactive" } },
           select: { name: true, slug: true, image: true, hours: true, _count: { select: { shops: { where: { status: { in: ["Verified", "Pending"] } } } } } },
         }),
-        prisma.locationActivity.findMany({
-          where: { activityType: "LocationVisit" },
-          select: { locationSlug: true, visitorKey: true, timestamp: true },
-        }),
+        marketVisitors(),
       ]);
       markets = rows
         .map((row) => {
           const status = marketHours(row.hours).status;
-          const slug = row.slug.toLowerCase();
-          const locActs = activities.filter((a) => a.locationSlug === slug);
-          const uniqueKeys = new Set(locActs.map((a) => a.visitorKey));
-          const onlineKeys = new Set(locActs.filter((a) => a.timestamp >= fiveMinAgo).map((a) => a.visitorKey));
-          return { name: row.name, slug: row.slug, image: row.image || marketImage(row.slug, null) || null, shopCount: row._count.shops, status: status?.label ?? null, open: status?.tone === "success", uniqueVisitors: uniqueKeys.size, onlineVisitors: onlineKeys.size };
+          const { uniqueVisitors, onlineVisitors } = visitors.get(row.slug.toLowerCase()) ?? NO_VISITORS;
+          return { name: row.name, slug: row.slug, image: row.image || marketImage(row.slug, null) || null, shopCount: row._count.shops, status: status?.label ?? null, open: status?.tone === "success", uniqueVisitors, onlineVisitors };
         })
         // A market with no shops yet has nothing to show a buyer.
         .filter((market) => market.shopCount > 0)

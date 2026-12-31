@@ -154,7 +154,7 @@ export function MyShop() {
 
           <div className="mt-3 grid grid-cols-3 gap-2 px-4">
             <Stat label="Rating" value={data.rating === null ? "New" : data.rating.toFixed(1)} sub={data.reviews ? `${formatNumber(data.reviews)} review${data.reviews === 1 ? "" : "s"}` : "No reviews yet"} />
-            <Stat label="Followers" value={formatNumber(data.followers)} sub=" " />
+            <Stat label="Followers" value={formatNumber(data.followers)} sub=" " href={`/s/${s.id}`} />
             <Stat label="Products" value={formatNumber(data.products)} sub={data.hidden ? `${formatNumber(data.hidden)} hidden` : "All showing"} href="/shop/products" />
           </div>
         </section>

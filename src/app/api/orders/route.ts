@@ -431,31 +431,35 @@ export async function PUT(request: NextRequest) {
         }
         // The order page says who cancelled ("Technology Space cancelled this order").
         updateData.cancelledBy = isShopOwner ? "Shop" : isCustomer ? "Buyer" : "Admin";
-      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && (current === "ready_for_pickup" || current === "arrived")) {
+      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && current === "arrived") {
         // Handover at the shop: the shop types the buyer's pickup code, which
         // closes the order and records the sale. The plain code is never stored;
         // only its bcrypt hash is. Every handover must verify the code — admin
         // cannot skip it, because the settlement review needs real proof.
         if (!isAdmin && !isShopOwner) return forbidden();
-        if (existing.pickupCode) {
-          if (existing.pickupCodeAttempts >= PICKUP_CODE_TRIES) {
-            return NextResponse.json({ error: "Too many wrong codes. Ask the buyer to show the code in their Pakalale app, or contact support.", code: "CODE_LOCKED" }, { status: 423 });
-          }
-          if (typeof body.pickupCode !== "string") {
-            const tries = await prisma.order.update({ where: { id: existing.id }, data: { pickupCodeAttempts: { increment: 1 } }, select: { pickupCodeAttempts: true } });
-            return NextResponse.json(
-              { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - tries.pickupCodeAttempts) },
-              { status: 400 }
-            );
-          }
-          const codeMatches = await verifyPickupCode(body.pickupCode.trim(), existing.pickupCode);
-          if (!codeMatches) {
-            const tries = await prisma.order.update({ where: { id: existing.id }, data: { pickupCodeAttempts: { increment: 1 } }, select: { pickupCodeAttempts: true } });
-            return NextResponse.json(
-              { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - tries.pickupCodeAttempts) },
-              { status: 400 }
-            );
-          }
+        if (!existing.pickupCode) {
+          return NextResponse.json({ error: "The buyer must arrive before this order can be handed over", code: "PICKUP_CODE_NOT_READY" }, { status: 409 });
+        }
+        const attempt = await prisma.order.updateMany({
+          where: {
+            id: existing.id,
+            status: existing.status,
+            pickupCode: existing.pickupCode,
+            pickupCodeAttempts: { lt: PICKUP_CODE_TRIES },
+          },
+          data: { pickupCodeAttempts: { increment: 1 } },
+        });
+        if (attempt.count !== 1) {
+          return NextResponse.json({ error: "Too many wrong codes. Ask the buyer to show the code in their Pakalale app, or contact support.", code: "CODE_LOCKED" }, { status: 423 });
+        }
+        const attempts = await prisma.order.findUniqueOrThrow({ where: { id: existing.id }, select: { pickupCodeAttempts: true } });
+        const submittedCode = typeof body.pickupCode === "string" ? body.pickupCode.trim() : "";
+        const codeMatches = /^\d{4}$/.test(submittedCode) && await verifyPickupCode(submittedCode, existing.pickupCode);
+        if (!codeMatches) {
+          return NextResponse.json(
+            { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - attempts.pickupCodeAttempts) },
+            { status: 400 }
+          );
         }
         updateData.collectedAt = new Date();
         updateData.handedOverById = session.id;
@@ -502,12 +506,13 @@ export async function PUT(request: NextRequest) {
         // marks the order as arrived, so the database never holds a plain-text
         // code before that point.
       }
-      if (next === "arrived" && existing.deliveryMethod === "Pickup" && !existing.pickupCode) {
+      if (next === "arrived" && existing.deliveryMethod === "Pickup") {
         // Generate and hash the pickup code now, when the customer says they are
         // at the shop. The plain code is sent to the customer in the response;
         // only the bcrypt hash is stored.
         const plainCode = newPickupCode();
         updateData.pickupCode = await hashPickupCode(plainCode);
+        updateData.pickupCodeAttempts = 0;
         // Return the plain code to the customer so they can show it at the shop.
         // It is attached to the response below, not stored.
         responsePlainPickupCode = plainCode;

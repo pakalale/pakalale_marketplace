@@ -17,7 +17,8 @@ import { ProductBrowser } from "./ProductBrowser";
 import { Reviews } from "./Reviews";
 import { SearchInput } from "./SearchInput";
 import { ShopSearchMiss } from "./ShopSearchMiss";
-import { DesktopBar, directionsUrl, shareLink, useFollowShops, useMessageShop, useSignedInCustomer } from "./shared";
+import { DesktopBar, directionsUrl, shareLink, useFollowShops, useMessageShop, useOtherRole, useSignedInCustomer } from "./shared";
+import { ShopFollowers } from "./ShopFollowers";
 
 interface Shop {
   id: string;
@@ -46,6 +47,7 @@ interface Shop {
   /** "Replies in about 1 hour", from real chat answers; null with too few. */
   replies: string | null;
   following: boolean;
+  isOwner: boolean;
 }
 
 type Tab = "products" | "posts" | "reviews" | "about";
@@ -108,6 +110,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const signedIn = useSignedInCustomer();
+  const otherRole = useOtherRole();
   const userId = useAuthStore((s) => s.user?.id);
   const askToSignIn = useSignInPrompt((s) => s.open);
   const follow = useFollowShops();
@@ -116,6 +119,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
   const [attempt, setAttempt] = useState(0);
   const { messaging, message } = useMessageShop();
   const [viewingCover, setViewingCover] = useState<string | null>(null);
+  const [followersOpen, setFollowersOpen] = useState(false);
   const tracked = useRef(false);
 
   // On desktop About is the card beside the products, not a tab.
@@ -247,7 +251,11 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           </p>
           <p className="m-0 flex flex-wrap items-center gap-x-1 text-caption text-ink-muted">
             <span>{plural(shop.productCount, "product")}</span>
-            {followers > 0 && <span>· {plural(followers, "follower")}</span>}
+            {followers > 0 && (
+              <button type="button" className="text-inherit underline decoration-dotted underline-offset-2" onClick={() => setFollowersOpen(true)}>
+                · {plural(followers, "follower")}
+              </button>
+            )}
             {shop.replies && <span>· {shop.replies}</span>}
             {shop.reviewCount > 0 && (
               <>
@@ -258,12 +266,16 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant={following ? "secondary" : "brand"} className="flex-1 lg:flex-none" aria-pressed={following} onClick={() => void follow.toggle(shop)}>
-            {following ? "Following" : "Follow"}
-          </Button>
-          <Button icon={Icons.messages} className="flex-1 lg:flex-none" loading={messaging} onClick={() => void message(shop, `/s/${shop.id}`)}>
-            Message
-          </Button>
+          {!shop.isOwner && otherRole !== "admin" && (
+            <Button variant={following ? "secondary" : "brand"} className="flex-1 lg:flex-none" aria-pressed={following} onClick={() => void follow.toggle(shop)}>
+              {following ? "Following" : "Follow"}
+            </Button>
+          )}
+          {!shop.isOwner && !otherRole && (
+            <Button icon={Icons.messages} className="flex-1 lg:flex-none" loading={messaging} onClick={() => void message(shop, `/s/${shop.id}`)}>
+              Message
+            </Button>
+          )}
           {shop.hasPhone &&
             (shop.phone ? (
               <IconButton icon={Icons.call} label={`Call ${shop.name}`} href={`tel:${shop.phone}`} variant="filled" />
@@ -409,6 +421,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
           </>
         )}
       </div>
+      {shop && <ShopFollowers shopId={shop.id} shopName={shop.name} open={followersOpen} onOpenChange={setFollowersOpen} />}
       {viewingCover && (
         <ImageViewerModal isOpen onClose={() => setViewingCover(null)} images={[viewingCover]} alt={shop?.name ?? "Cover image"} />
       )}

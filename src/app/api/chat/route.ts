@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MessageType, Prisma, SenderRole } from "@prisma/client";
+import { isDeletedEmail } from "@/lib/accountDeletion";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getMessageReplyPreview, locationText } from "@/lib/chat";
@@ -178,8 +179,9 @@ export async function POST(request: NextRequest) {
       if (typeof chatId !== "string" || !UUID_PATTERN.test(chatId)) return NextResponse.json({ error: "Invalid chatId" }, { status: 400 });
       if (body.senderId && body.senderId !== session.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       if (session.role === "admin") return NextResponse.json({ error: "This account cannot send chat messages" }, { status: 403 });
-      const chat = await prisma.chat.findFirst({ where: { id: chatId, participants: { some: { userId: session.id } }, isActive: true }, include: { participants: { select: { userId: true } } } });
+      const chat = await prisma.chat.findFirst({ where: { id: chatId, participants: { some: { userId: session.id } }, isActive: true }, include: { participants: { select: { userId: true, user: { select: { email: true } } } } } });
       if (!chat) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
+      if (chat.participants.some((participant) => isDeletedEmail(participant.user.email))) return NextResponse.json({ error: "This person deleted their account", code: "ACCOUNT_DELETED" }, { status: 409 });
       const card = await readCard(body.meta, chat.participants.map((participant) => participant.userId), session.id);
       if (card && "error" in card) return NextResponse.json({ error: card.error, code: "INVALID_CARD" }, { status: 400 });
       if (card) body.content = card.content;

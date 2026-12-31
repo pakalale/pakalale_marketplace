@@ -44,6 +44,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Waiting to be deleted: the cookie only opens the "Keep my account" page.
+    if (user.deletionScheduledFor) {
+      const response = NextResponse.json({ closing: { on: user.deletionScheduledFor.toISOString() } });
+      setSessionCookie(request, response, user.id);
+      return response;
+    }
+
     const payload: Record<string, unknown> = { user: toClientUser(user) };
     if (user.role === "ShopOwner") {
       const shop = await prisma.shop.findFirst({ where: { ownerId: user.id }, select: { id: true } });

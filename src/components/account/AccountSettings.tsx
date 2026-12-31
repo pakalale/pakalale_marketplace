@@ -131,7 +131,7 @@ function useSummary() {
   return { data, setData, failed: failed && !data, retry };
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState icon={Icons.error} title="This didn't load" action={<Button variant="primary" onClick={onRetry}>Try again</Button>}>
       Check your internet and try again.
@@ -139,7 +139,7 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("flex flex-col gap-2", className)}>
       {title && <h2 className="m-0 px-1 text-title-sm text-ink">{title}</h2>}
@@ -545,6 +545,11 @@ export function PrivacySettings() {
 
         <Group title="Your data">
           <ListRow icon={Download} title="Download my data" subtitle="Your orders, messages, posts and saved items, as a file" href="/api/user/export" />
+          {scope.kind === "customer" ? (
+            <ListRow icon={Icons.delete} title="Delete my account" subtitle="30 days to change your mind" href={`${scope.base}/privacy/delete`} />
+          ) : (
+            <ListRow icon={Icons.delete} title="Close my shop and account" subtitle="Message us and we'll do it with you" href="/contact" />
+          )}
         </Group>
       </div>
 

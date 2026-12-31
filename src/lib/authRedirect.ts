@@ -11,7 +11,7 @@ export function homeForRole(role?: string) {
  * would reject all of them.
  */
 const NOT_A_DESTINATION = ["", "/"];
-const NOT_A_DESTINATION_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/google-done", "/chickenpoop", "/api/"];
+const NOT_A_DESTINATION_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/google-done", "/account-closing", "/chickenpoop", "/api/"];
 
 /** Only same-site paths, so a crafted ?next= cannot send people off-site. */
 export function safeNextPath(value: string | null | undefined) {
@@ -36,6 +36,9 @@ export function destinationAfterLogin(role: string, requested: string | null | u
   if (area && area !== role) return homeForRole(role);
   return next;
 }
+
+/** Where someone lands who signs in while their account is waiting to be deleted. */
+export const CLOSING_PAGE = "/account-closing";
 
 /** Remembers where to return after signing in (used by buttons that need an account). */
 export function rememberReturnPath(path: string) {

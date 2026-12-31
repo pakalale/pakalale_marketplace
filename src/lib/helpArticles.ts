@@ -160,6 +160,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: "push alerts notifications turn off",
   },
   {
+    slug: "delete-account",
+    category: "account",
+    title: "Delete my account",
+    intro: "You can delete a buyer account yourself. You have 30 days to change your mind.",
+    steps: [
+      { lead: "Collect or cancel", text: "any order that is still open.", href: "/customer/orders" },
+      { lead: "Open Settings, Privacy and security,", text: "then Delete my account.", href: "/customer/settings/privacy/delete" },
+      { lead: "Enter your password.", text: "Your account closes now and is deleted after 30 days." },
+    ],
+    note: "To keep it, sign in within the 30 days and tap Keep my account. To close a shop, message us.",
+    related: ["reset-password"],
+    keywords: "delete remove close account data privacy",
+  },
+  {
     slug: "open-a-shop",
     category: "selling",
     title: "How do I open a shop?",

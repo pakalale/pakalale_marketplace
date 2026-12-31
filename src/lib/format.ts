@@ -85,6 +85,11 @@ export function formatDate(value: DateInput, now: DateInput = new Date()): strin
   return p.year === lusakaParts(now).year ? base : `${base} ${p.year}`;
 }
 
+/** "30 January 2027", for dates people plan around. */
+export function formatLongDate(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lusaka" }).format(new Date(value));
+}
+
 /** "Thu 12 Dec, 17:45". */
 export function formatDateTime(value: DateInput, now: DateInput = new Date()): string {
   return `${formatDate(value, now)}, ${formatTime(value)}`;

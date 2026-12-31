@@ -7,7 +7,7 @@ import { Button, Skeleton } from "@/components/pk";
 import { Icons } from "@/components/icons";
 import { AuthFrame, FormAlert, PasswordInput, StrengthMeter } from "@/components/auth/AuthFrame";
 import { useAuthStore } from "@/store/authStore";
-import { homeForRole } from "@/lib/authRedirect";
+import { CLOSING_PAGE, homeForRole } from "@/lib/authRedirect";
 
 function ResetForm() {
   const router = useRouter();
@@ -55,6 +55,7 @@ function ResetForm() {
         else setProblem(result.error || "We couldn't save it. Try again.");
         return;
       }
+      if (result.closing) return router.replace(CLOSING_PAGE);
       login(result.user);
       toast.success("New password saved");
       router.replace(homeForRole(result.user.role));

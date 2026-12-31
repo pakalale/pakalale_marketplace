@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { NextRequest } from "next/server";
+import { formatLongDate } from "@/lib/format";
 
 let transporter: Transporter | null | undefined;
 
@@ -90,6 +91,21 @@ export async function sendPasswordResetEmail(to: string, firstName: string, url:
       html: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#0b1736"><h1>Hi ${safeName},</h1><p>Use this link to set a new password for your Pakalale account.</p><p><a href="${url}">Set a new password</a></p><p>The link works for 1 hour and only once. If you did not ask for it, ignore this email: your password stays the same.</p></body></html>`,
     },
     "Reset password",
+    url,
+  );
+}
+
+export async function sendAccountClosingEmail(to: string, firstName: string, on: Date, url: string) {
+  const safeName = escapeHtml(firstName);
+  const date = formatLongDate(on);
+  await deliver(
+    {
+      to,
+      subject: "Your Pakalale account will be deleted",
+      text: `Hi ${firstName}, you asked us to delete your Pakalale account. It is closed now and will be deleted after ${date}.\n\nChanged your mind, or wasn't this you? Sign in before then and tap Keep my account: ${url}\n\nAfter ${date} we can't bring it back.`,
+      html: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#0b1736"><h1>Hi ${safeName},</h1><p>You asked us to delete your Pakalale account. It is closed now and will be deleted after <strong>${date}</strong>.</p><p>Changed your mind, or wasn't this you? <a href="${url}">Sign in</a> before then and tap Keep my account.</p><p>After ${date} we can't bring it back.</p></body></html>`,
+    },
+    "Account closing",
     url,
   );
 }

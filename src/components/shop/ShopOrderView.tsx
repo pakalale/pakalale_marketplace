@@ -369,11 +369,11 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
   const first = o.buyer.firstName;
   const full = code.join("");
 
-  // Pickup handover needs the customer-generated pickup code. If the customer
-  // has not yet marked the order as at the shop, no code exists yet and the
-  // shop cannot complete the transaction from here.
+  // For pickup, the handover is only active once the code is typed. The button
+  // stays grayed out until then, even if a payment was already chosen.
   const needsCode = o.method === "pickup" && o.hasCode;
-  const ready = Boolean(paidWith) && (needsCode ? full.length === 4 : true) && !locked;
+  const codeFilled = !needsCode || full.length === 4;
+  const ready = Boolean(paidWith) && codeFilled && !locked;
 
   const type = (i: number, raw: string) => {
     const digits = raw.replace(/\D/g, "");
@@ -461,17 +461,19 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
         <h2 id="type-code" className="m-0 text-body font-semibold text-ink">
           2. Type the buyer&rsquo;s pickup code
         </h2>
-        {!needsCode ? (
-          <Banner tone="warning" title="Wait for the pickup code">
-            This pickup order has no pickup code yet. Ask {o.buyer.firstName} to mark the order as at the shop in their app so the code appears here.
-          </Banner>
-        ) : locked ? (
+        {locked ? (
           <Banner tone="danger" title="Too many wrong codes">
             Ask {first} to show the code in their Pakalale app, or contact support.
           </Banner>
         ) : (
           <>
-            <p className="m-0 text-body-sm text-ink-muted">{first} can see it on the order page. It proves the right person is collecting.</p>
+            {needsCode ? (
+              <p className="m-0 text-body-sm text-ink-muted">{first} can see the code on the order page. Type it to complete the handover.</p>
+            ) : (
+              <p className="m-0 text-body-sm text-ink-muted">
+                This pickup order does not have a pickup code yet. Ask {o.buyer.firstName} to mark the order as at the shop in their app so the code appears here.
+              </p>
+            )}
             <div className="grid max-w-[340px] grid-cols-4 gap-2">
               {code.map((d, i) => (
                 <input
@@ -495,6 +497,11 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
                 />
               ))}
             </div>
+            <p className="pk-help m-0">
+              {needsCode
+                ? "Enter all 4 digits, then tap Mark as collected."
+                : "The code field is here when the order gets one."}
+            </p>
           </>
         )}
         {error && (

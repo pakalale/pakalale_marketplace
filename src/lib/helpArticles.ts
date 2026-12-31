@@ -56,7 +56,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { lead: "Tap Cancel order", text: "and say why, if you like. The shop is told straight away." },
       { lead: "That's it.", text: "The items go back into the shop's stock." },
     ],
-    note: "A shop has 1 hour to confirm a new order. If it doesn't, the order cancels itself and we tell you.",
+    note: "A shop has 1 hour to confirm a new order. If it's closed when you order, the hour starts when it opens. If it doesn't confirm, the order cancels itself and we tell you.",
     related: ["shop-closed", "how-to-pay"],
     keywords: "cancel stop remove order",
   },
@@ -191,7 +191,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "reply-in-time",
     category: "selling",
     title: "How long do I have to confirm an order?",
-    intro: "1 hour. If you don't confirm or decline a new order within the hour, it cancels itself and the buyer is told.",
+    intro: "1 hour. If you're closed when the order comes in, the hour starts when you open. If you don't confirm or decline in time, the order cancels itself and the buyer is told.",
     steps: [
       { lead: "Turn on notifications", text: "so new orders reach your phone." },
       { lead: "Can't fill it?", text: "Decline it with a reason, so the buyer can order elsewhere." },

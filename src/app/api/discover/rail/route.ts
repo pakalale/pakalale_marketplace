@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
           id: { notIn: followed.map((f) => f.shopId) },
           products: { some: { isAvailable: true } },
         },
-        orderBy: [{ status: "desc" }, { rating: { sort: "desc", nulls: "last" } }, { totalReviews: "desc" }],
+        orderBy: [{ status: "desc" }, { ratingScore: { sort: "desc", nulls: "last" } }, { totalReviews: "desc" }],
         take: 8,
         select: {
           id: true, name: true, ownerId: true, status: true, profileImageUrl: true,

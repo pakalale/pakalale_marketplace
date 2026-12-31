@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ElementType, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { formatEndsAt, formatNumber, formatRelative, plural } from "@/lib/format";
+import { formatDate, formatNumber, formatRelative, plural } from "@/lib/format";
 import type { Photo } from "@/lib/photoShape";
 import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
@@ -43,6 +43,8 @@ export interface FeedPostData {
     href: string;
     /** Promos: when the price goes back. */
     endsAt?: string | Date | null;
+    /** The promotion this post announced is over; the price shown is today's. */
+    promoEndedAt?: string | Date | null;
   } | null;
   likes: number;
   comments: number;
@@ -97,6 +99,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
   const soldOut = Boolean(p.product && !p.product.isService && p.product.stock <= 0);
   const ending = p.kind === "promo" ? p.product?.endsAt : null;
   const isPromoEnded = Boolean(ending && new Date(ending).getTime() < Date.now());
+  const endedAt = p.product?.promoEndedAt ?? (isPromoEnded ? ending : null);
   const originalPrice = p.product?.wasPrice ?? p.product?.price;
   const displayPrice = isPromoEnded
     ? { price: originalPrice, wasPrice: undefined }
@@ -151,10 +154,10 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             </Link>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <Price amount={(displayPrice?.price ?? p.product.price)} was={displayPrice?.wasPrice} />
-              {isPromoEnded ? (
-                <span className="pk-ends">
+              {endedAt ? (
+                <span className="pk-ends whitespace-normal!">
                   <Icons.time aria-hidden />
-                  Promotion ended {formatEndsAt(ending!)}
+                  Promotion ended {formatDate(endedAt)}
                 </span>
               ) : ending && !soldOut ? (
                 <span className="pk-ends">

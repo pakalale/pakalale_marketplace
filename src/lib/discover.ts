@@ -16,6 +16,18 @@ export function activePromotionWhere(now = new Date()): Prisma.PromotionWhereInp
   return { startsAt: { lte: now }, endsAt: { gt: now }, stoppedAt: null };
 }
 
+/**
+ * Posts whose promotion is over, with when it ended. Their words often name the
+ * old price ("K650 this week only"), so feeds leave them out.
+ */
+export async function endedPromotionPosts(now = new Date()): Promise<Map<string, Date>> {
+  const rows = await prisma.promotion.findMany({
+    where: { postId: { not: null }, OR: [{ stoppedAt: { not: null } }, { endsAt: { lte: now } }] },
+    select: { postId: true, endsAt: true, stoppedAt: true },
+  });
+  return new Map(rows.map((r) => [r.postId!, r.stoppedAt && r.stoppedAt < r.endsAt ? r.stoppedAt : r.endsAt]));
+}
+
 export const PRODUCT_CARD_SELECT = {
   id: true,
   name: true,

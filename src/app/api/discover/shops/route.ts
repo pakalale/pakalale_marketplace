@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       // Only what the order needs; the cards are loaded for one page at a time.
       prisma.shop.findMany({
         where: { ...LIVE_SHOP, AND: shopSearchWhere(words) },
-        select: { id: true, name: true, status: true, rating: true, location: { select: { slug: true } } },
+        select: { id: true, name: true, status: true, ratingScore: true, location: { select: { slug: true } } },
       }),
     ]);
 
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
         (a, b) =>
           Number(!!viewer?.location && b.location?.slug === viewer.location) - Number(!!viewer?.location && a.location?.slug === viewer.location) ||
           Number(b.status === "Verified") - Number(a.status === "Verified") ||
-          Number(b.rating ?? 0) - Number(a.rating ?? 0) ||
+          Number(b.ratingScore ?? 0) - Number(a.ratingScore ?? 0) ||
           a.name.localeCompare(b.name) ||
           a.id.localeCompare(b.id)
       );

@@ -5,7 +5,7 @@ import { hasSentDocuments } from "@/lib/shopVerification";
 import { lusakaMidnight } from "@/lib/shopHome";
 import { lusakaNow } from "@/lib/openingHours";
 import { shortOrderId } from "@/lib/format";
-import { NO_REPLY_MINUTES } from "@/lib/adminOrders";
+import { noReplyWhere, waitingSince } from "@/lib/adminOrders";
 import { expireUnconfirmed } from "@/lib/orderFlow";
 
 const DAY = 86_400_000;
@@ -51,7 +51,7 @@ export async function adminDashboard() {
     prisma.report.count({ where: { kind: "Report", status: "Open", isUrgent: true } }),
     prisma.report.count({ where: { kind: "Dispute", status: "Open" } }),
     prisma.report.count({ where: { kind: "Dispute", status: "Open", replyDueAt: { lt: endOfToday } } }),
-    prisma.order.findMany({ where: { status: "OrderPlaced", createdAt: { lte: new Date(now.getTime() - NO_REPLY_MINUTES * 60_000) } }, select: { createdAt: true }, orderBy: { createdAt: "asc" } }),
+    prisma.order.findMany({ where: noReplyWhere(now), select: { createdAt: true, confirmBy: true } }),
     prisma.order.aggregate({ where: { createdAt: { gte: today }, status: { not: "Cancelled" } }, _count: { _all: true }, _sum: { total: true } }),
     // Yesterday up to this time of day, so "so far" compares like with like.
     prisma.order.count({ where: { createdAt: { gte: yesterday, lt: new Date(yesterday.getTime() + sinceMidnight) }, status: { not: "Cancelled" } } }),
@@ -92,7 +92,7 @@ export async function adminDashboard() {
       verify: { count: toVerify.length, oldestSince: oldestSent?.toISOString() ?? null },
       reports: { count: reportsOpen, urgent: reportsUrgent },
       disputes: { count: disputesOpen, dueToday: disputesDue },
-      noReply: { count: noReply.length, oldestMinutes: noReply[0] ? Math.floor((now.getTime() - noReply[0].createdAt.getTime()) / 60_000) : null },
+      noReply: { count: noReply.length, oldestMinutes: noReply.length ? Math.floor((now.getTime() - Math.min(...noReply.map((o) => waitingSince(o).getTime()))) / 60_000) : null },
     },
     stats: {
       ordersToday: ordersToday._count._all,

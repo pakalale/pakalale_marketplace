@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useKept } from "@/lib/pageMemory";
+import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import { DesktopBar } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
 import { Banner, Button, IconButton, OrderStatusPill, OrderTimeline, Skeleton, toDesignStatus } from "@/components/pk";
@@ -15,6 +16,7 @@ interface PlacedOrder {
   deliveryMethod: string;
   total: number;
   createdAt: string;
+  confirmBy: string | null;
   collectBy: string | null;
   shopId: { name: string };
   items: { quantity: number }[];
@@ -58,6 +60,7 @@ export function PlacedView() {
   const count = orders?.length ?? 0;
   const first = orders?.[0];
   const collectBy = orders?.find((o) => o.collectBy)?.collectBy ?? null;
+  const opens = orders?.map((o) => hourStartsLater(o.confirmBy)).find(Boolean) ?? null;
 
   const close = (
     <header className="pk-topbar pk-shell-mobile-only">
@@ -131,7 +134,7 @@ export function PlacedView() {
                 current={1}
                 steps={[
                   { label: count > 1 ? "Orders sent" : "Order sent", time: first ? dayAndTime(first.createdAt) : undefined },
-                  { label: count > 1 ? "Each shop confirms" : "The shop confirms", time: "Usually within 1 hour" },
+                  { label: count > 1 ? "Each shop confirms" : "The shop confirms", time: opens ? (count > 1 ? "Closed shops confirm after they open" : `After they open at ${timeAndDay(opens)}`) : "Usually within 1 hour" },
                   { label: "We tell you it’s ready", time: "In a notification" },
                   { label: "You collect and pay", time: collectBy ? collectDayText(collectBy) : undefined },
                 ]}

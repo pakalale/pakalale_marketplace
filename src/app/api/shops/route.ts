@@ -203,7 +203,7 @@ export async function GET(request: NextRequest) {
             ...(ownerId && UUID_PATTERN.test(ownerId) ? { ownerId } : {}),
             ...(status ? { status } : {}),
           },
-          orderBy: trending ? { updatedAt: "desc" } : ({ [sort === "name" || sort === "createdAt" || sort === "totalViews" ? sort : "rating"]: direction } as Prisma.ShopOrderByWithRelationInput),
+          orderBy: trending ? { updatedAt: "desc" } : ({ [sort === "name" || sort === "createdAt" || sort === "totalViews" ? sort : "ratingScore"]: direction } as Prisma.ShopOrderByWithRelationInput),
           take: 100,
           include: {
             owner: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } },
@@ -234,7 +234,7 @@ export async function GET(request: NextRequest) {
         previewProducts.push(productDto(product, shop.id));
       }
       const daysSinceUpdate = (Date.now() - shop.updatedAt.getTime()) / 86_400_000;
-      const trendingScore = shop.totalViews * 0.3 + shop._count.products * 10 + Number(shop.rating || 0) * 20 + shop.totalReviews * 5
+      const trendingScore = shop.totalViews * 0.3 + shop._count.products * 10 + Number(shop.ratingScore || 0) * 20 + shop.totalReviews * 5
         + (daysSinceUpdate < 1 ? 50 : daysSinceUpdate < 7 ? 30 : daysSinceUpdate < 30 ? 10 : 0);
       return {
         id: shop.id,

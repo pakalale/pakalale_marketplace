@@ -29,6 +29,7 @@ import {
 import { useUpload } from "@/hooks/useUpload";
 import { cdnUrl } from "@/lib/cdnImage";
 import { formatDate, formatMoney } from "@/lib/format";
+import { priceMismatch } from "@/lib/textPrices";
 import { cn } from "@/lib/utils";
 import type { OwnShopInfo } from "./useOwnShop";
 
@@ -118,7 +119,8 @@ export function ShopComposer({ shop, open, onClose, onPosted, featured }: ShopCo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [restored, setRestored] = useState(false);
-  const [openedAs, setOpenedAs] = useState(open);
+  // Starts empty: it can mount already open (a link, or a tap while the shop loads).
+  const [openedAs, setOpenedAs] = useState<ShopComposerProps["open"]>(null);
 
   // Each opening starts from the kind asked for, or from a saved draft.
   if (open !== openedAs) {
@@ -418,6 +420,11 @@ function ComposeForm({
   const [pickDate, setPickDate] = useState(pickedOther);
   const product = draft.product;
   const promo = Number(draft.promoPrice);
+  // Waits for the promo price: until then there is nothing to compare with.
+  const wrongPrice =
+    draft.product && (draft.kind !== "promotion" || promo > 0)
+      ? priceMismatch(draft.text, draft.kind === "promotion" ? promo : draft.product.price, draft.product.price)
+      : null;
   const off = product && promo > 0 && promo < product.price ? Math.round((1 - promo / product.price) * 100) : null;
 
   if (picking) {
@@ -563,6 +570,7 @@ function ComposeForm({
         value={draft.text}
         onChange={(e) => set({ text: e.target.value })}
       />
+      {wrongPrice && <Banner tone="warning" icon={Icons.warning} title={wrongPrice} />}
 
       <Photos
         images={draft.images}

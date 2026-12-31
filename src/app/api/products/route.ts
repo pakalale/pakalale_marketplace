@@ -28,7 +28,7 @@ const SORT_COLUMNS: Record<string, string> = {
   createdAt: 'p."created_at"',
   updatedAt: 'p."updated_at"',
   price: 'p."price"',
-  rating: 'p."rating"',
+  rating: 'p."rating_score"',
   views: 'p."views"',
   soldCount: 'p."sold_count"',
   name: 'p."name"',

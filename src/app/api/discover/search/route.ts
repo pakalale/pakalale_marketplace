@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       prisma.shop.findMany({
         where: shopWhere,
         take: 40,
-        orderBy: [{ status: "desc" }, { rating: { sort: "desc", nulls: "last" } }],
+        orderBy: [{ status: "desc" }, { ratingScore: { sort: "desc", nulls: "last" } }],
         select: SHOP_CARD_SELECT,
       }),
       prisma.location.findMany({

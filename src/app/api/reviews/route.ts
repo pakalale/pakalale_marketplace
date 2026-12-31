@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
-import { fairRating } from "@/lib/rating";
+import { averageRating, ratingScore } from "@/lib/rating";
 import { broadcastToUser } from "@/lib/realtime/server";
 import { userTopic } from "@/lib/realtime/topics";
 
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
         createdAt: review.createdAt,
       })),
       total,
-      avgRating: aggregate ? fairRating(Number(aggregate._sum.rating ?? 0), aggregate._count._all) : 0,
+      avgRating: aggregate ? averageRating(Number(aggregate._sum.rating ?? 0), aggregate._count._all) : 0,
       page,
       totalPages: Math.ceil(total / limit),
     });
@@ -127,7 +127,8 @@ export async function POST(request: NextRequest) {
         where: { id: order.shopId },
         data: {
           totalReviews: shopAggregate._count._all,
-          rating: fairRating(Number(shopAggregate._sum.rating ?? 0), shopAggregate._count._all),
+          rating: averageRating(shopAggregate._sum.rating ?? 0, shopAggregate._count._all),
+          ratingScore: ratingScore(shopAggregate._sum.rating ?? 0, shopAggregate._count._all),
         },
       });
 
@@ -139,7 +140,8 @@ export async function POST(request: NextRequest) {
         await tx.product.update({
           where: { id: productId },
           data: {
-            rating: fairRating(Number(productAggregate._sum.rating ?? 0), productAggregate._count._all),
+            rating: averageRating(productAggregate._sum.rating ?? 0, productAggregate._count._all),
+            ratingScore: ratingScore(productAggregate._sum.rating ?? 0, productAggregate._count._all),
             reviews: productAggregate._count._all,
           },
         });

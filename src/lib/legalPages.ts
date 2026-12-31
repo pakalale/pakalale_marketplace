@@ -47,7 +47,7 @@ export const LEGAL_PAGES: LegalPage[] = [
     sections: [
       { title: "What Pakalale is", text: ["Pakalale is a place to find what shops at your markets have, order it, and collect it. Pakalale doesn't sell the items and doesn't hold or take any money: buyers pay shops directly, in cash or mobile money, when they collect."] },
       { title: "Your account", missing: "Who can have an account, keeping it safe, and what happens if it's misused." },
-      { title: "Ordering and collecting", text: ["A shop has 1 hour to confirm a new order, or it cancels itself. You can cancel an order any time before you collect."], missing: "What buyers agree to when they place an order." },
+      { title: "Ordering and collecting", text: ["A shop has 1 hour to confirm a new order, counted from when it opens if it was closed, or the order cancels itself. You can cancel an order any time before you collect."], missing: "What buyers agree to when they place an order." },
       { title: "Selling on Pakalale", text: ["Opening a shop and getting orders is free while Pakalale is new. If that changes, shops are told at least 30 days before."], missing: "What shops agree to: honest prices and photos, keeping items aside, the rules for shops." },
       { title: "What's not allowed", missing: "Items and behaviour that aren't allowed, and what Pakalale does about them." },
       { title: "Ending an account", missing: "When Pakalale can suspend or close an account, and how people close their own." },

@@ -22,6 +22,7 @@ import {
   type MenuAction,
 } from "@/components/pk";
 import { formatDateTime, formatMoney, formatNumber, shortOrderId } from "@/lib/format";
+import { timeAndDay } from "@/lib/replyLimit";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { DeclineSheet, useMessageBuyer, useOrderSteps } from "./OrderActions";
@@ -236,7 +237,7 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       text = (
         <>
           Confirm if you can have it ready{by ? ` by ${by === "Today" || by === "Tomorrow" ? by.toLowerCase() : by}` : ""}.{" "}
-          {left !== null && (left > 0 ? `If you don't reply in ${minutesText(left)}, it cancels.` : "It's about to cancel. Reply now.")}
+          {left !== null && (left > 60 && o.confirmBy ? `If you don't reply by ${timeAndDay(o.confirmBy)}, it cancels.` : left > 0 ? `If you don't reply in ${minutesText(left)}, it cancels.` : "It's about to cancel. Reply now.")}
         </>
       );
       break;
@@ -251,7 +252,7 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       break;
     case "cancelled":
       heading = o.cancelledBy === "shop" ? "You declined this order" : o.cancelledBy === "buyer" ? `${first} cancelled this order` : o.cancelledBy === "system" ? "This order cancelled itself" : "This order was cancelled";
-      text = o.cancelledBy === "system" ? `It wasn't confirmed within the hour, so ${first} was told and nothing was taken from your stock.` : cancelLine(o);
+      text = o.cancelledBy === "system" ? `It wasn't confirmed in time, so ${first} was told and nothing was taken from your stock.` : cancelLine(o);
       break;
     default:
       heading = `${first} is on the way`;

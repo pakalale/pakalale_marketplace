@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { countsStock } from "@/lib/stockCount";
 import { Prisma } from "@prisma/client";
-import { activePromotions } from "@/lib/discover";
+import { activePromotions, endedPromotionPosts } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { feedKind } from "@/lib/feedKind";
@@ -85,11 +85,18 @@ export async function GET(request: NextRequest) {
       ...(idParam ? { id: UUID_PATTERN.test(idParam) ? idParam : "00000000-0000-0000-0000-000000000000" } : {}),
       ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };
+    const endedPromos = await endedPromotionPosts();
     // A Looking-for post comes down when the buyer closes it or after 7 days.
     // Its own page still opens (id=), to say so.
     if (!idParam) {
       const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
       where.AND = [...and, { NOT: { lookingFor: { is: { OR: [{ closedAt: { not: null } }, { expiresAt: { lte: new Date() } }] } } } }];
+      // A promotion's post comes down when the promotion ends, so nobody reads
+      // the old price next to today's. The shop still sees its own, marked ended.
+      if (endedPromos.size) {
+        const over = { id: { in: [...endedPromos.keys()] } };
+        where.AND.push(session ? { NOT: { ...over, authorId: { not: session.id } } } : { NOT: over });
+      }
     }
     const [candidates, searches, viewer] = await Promise.all([
       prisma.feedPost.findMany({
@@ -119,12 +126,14 @@ export async function GET(request: NextRequest) {
       const shop = post.author.shops[0];
       const authorName = post.author.role === "ShopOwner" ? shop?.name : `${post.author.firstName} ${post.author.lastName}`.trim();
       const promo = post.relatedProduct ? promos.get(post.relatedProduct.id) : undefined;
+      const promoEndedAt = endedPromos.get(post.id);
       const product = post.relatedProduct ? {
         id: post.relatedProduct.id,
         name: post.relatedProduct.name,
         price: promo ? Number(promo.promoPrice) : Number(post.relatedProduct.price),
         originalPrice: promo ? Number(promo.normalPrice) : post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
         endsAt: promo ? promo.endsAt.toISOString() : null,
+        promoEndedAt: promoEndedAt ? promoEndedAt.toISOString() : null,
         discount: post.relatedProduct.discount === null ? undefined : Number(post.relatedProduct.discount),
         image: post.relatedProduct.imagesUrl[0],
         shopId: post.relatedProduct.shopId,

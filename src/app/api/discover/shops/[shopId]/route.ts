@@ -4,7 +4,7 @@ import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus, weekSummary } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
 import { shopReplyLine } from "@/lib/replyTime";
-import { fairRating } from "@/lib/rating";
+import { averageRating } from "@/lib/rating";
 import { getSessionUser } from "@/lib/session";
 import { getShopAvailability, redactShopContact } from "@/lib/shopAvailability";
 
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         productCount: products.length,
         followerCount: shop._count.followers,
         postCount: shop._count.feedPosts,
-        rating: reviewCount ? Math.round(fairRating(reviews._sum.rating ?? 0, reviewCount) * 10) / 10 : null,
+        rating: reviewCount ? Math.round(averageRating(reviews._sum.rating ?? 0, reviewCount) * 10) / 10 : null,
         reviewCount,
         address: contact.physicalAddress || null,
         lat,

@@ -40,6 +40,8 @@ export interface ViewShop {
   address: string | null;
   statusLabel: string | null;
   today: string | null;
+  /** When it opens next, if it is closed now. */
+  opensAt: string | null;
   trading: boolean;
   reason: string | null;
   lines: ViewLine[];
@@ -172,6 +174,7 @@ function groupByShop(items: CartItem[], check: CartCheck | null, notes: Record<s
         address: info?.address ?? null,
         statusLabel: info?.status?.label ?? null,
         today: info?.today ?? null,
+        opensAt: info?.opensAt ?? null,
         trading: info?.trading ?? true,
         reason: info?.reason ?? null,
         lines: [],

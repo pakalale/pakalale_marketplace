@@ -717,7 +717,7 @@ export function PostView({ postId }: { postId: string }) {
         <EditPostDialog
           open={editOpen}
           onOpenChange={setEditOpen}
-          post={{ id: post.id, content: post.content, images: detail.images, locationId: detail.locationId, updatedAt: detail.updatedAt }}
+          post={{ id: post.id, content: post.content, images: detail.images, locationId: detail.locationId, updatedAt: detail.updatedAt, price: product?.id ? product.price : undefined, normalPrice: product?.originalPrice }}
           onSaved={(updated) => {
             setPost((p) => (p ? { ...p, content: updated.content, images: updated.images } : p));
             setDetail((d) => (d ? { ...d, images: updated.images, locationId: updated.locationId, updatedAt: updated.updatedAt } : d));

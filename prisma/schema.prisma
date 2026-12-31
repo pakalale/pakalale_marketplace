@@ -429,7 +429,9 @@ model Shop {
   profileImageUrl        String?  @map("profile_image_url")
   imagesUrl              String[] @default([]) @map("images_url")
   specialties            String[] @default([])
+  // The real average, as buyers see it; ratingScore is the weighted one lists sort by.
   rating                 Decimal? @db.Decimal(3, 2)
+  ratingScore            Decimal? @map("rating_score") @db.Decimal(3, 2)
   totalReviews           Int      @default(0) @map("total_reviews")
   totalViews             Int      @default(0) @map("total_views")
   totalSales             Int      @default(0) @map("total_sales")
@@ -510,7 +512,9 @@ model Product {
   stock         Int      @default(0)
   isAvailable   Boolean  @default(true) @map("is_available")
   views         Int      @default(0)
+  // The real average; ratingScore is the weighted one for sorting.
   rating        Decimal? @db.Decimal(3, 2)
+  ratingScore   Decimal? @map("rating_score") @db.Decimal(3, 2)
   reviews       Int      @default(0)
   tags          String[] @default([])
   brand         String?

@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
       prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { id: true, firstName: true, lastName: true, email: true, role: true, status: true, createdAt: true } }),
       prisma.shop.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, status: true, ownerId: true, locationId: true, createdAt: true, location: { select: { slug: true } } } }),
       prisma.order.findMany({ orderBy: { createdAt: "desc" }, include: { customer: { select: { firstName: true, lastName: true } }, shop: { select: { name: true } }, escrow: true } }),
-      prisma.shop.findMany({ where: { status: "Verified" }, orderBy: [{ totalRevenue: "desc" }, { totalSales: "desc" }, { rating: "desc" }], take: 5, select: { id: true, name: true, locationId: true, totalSales: true, totalRevenue: true, rating: true, totalReviews: true, profileImageUrl: true, location: { select: { slug: true } } } }),
+      prisma.shop.findMany({ where: { status: "Verified" }, orderBy: [{ totalRevenue: "desc" }, { totalSales: "desc" }, { ratingScore: { sort: "desc", nulls: "last" } }], take: 5, select: { id: true, name: true, locationId: true, totalSales: true, totalRevenue: true, rating: true, totalReviews: true, profileImageUrl: true, location: { select: { slug: true } } } }),
       prisma.product.findMany({ where: { isAvailable: true }, orderBy: [{ soldCount: "desc" }, { views: "desc" }], take: 5, select: { id: true, name: true, category: true, price: true, soldCount: true, views: true, imagesUrl: true, shop: { select: { name: true } } } }),
       prisma.adminLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
       prisma.user.findMany({ select: { createdAt: true } }),

@@ -3,6 +3,7 @@ import { invalidateCache } from "@/lib/cache";
 import { CartChangedError, CollectDayError, checkCart, placeOrders, readCartLines, type PaymentChoice } from "@/lib/checkout";
 import { formatMoney, plural, shortOrderId } from "@/lib/format";
 import { createNotification } from "@/lib/notifications";
+import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
 import { toE164 } from "@/lib/phone";
 import { getSessionUser } from "@/lib/session";
@@ -52,14 +53,16 @@ export async function POST(request: NextRequest) {
     await Promise.all(
       orders.map(async (order) => {
         const ref = shortOrderId(order.id);
+        // Closed now: name the time, since "within 1 hour" would be wrong.
+        const limit = hourStartsLater(order.confirmBy) ? `by ${timeAndDay(order.confirmBy)}` : "within 1 hour";
         emitOrderStatusChanged({ orderId: order.id, customerId: user.id, shopOwnerId: order.shopOwnerId, status: "order_placed", deliveryMethod: "pickup", actorId: user.id });
         return Promise.all([
           createNotification({
             userId: order.shopOwnerId,
             type: "order",
             title: `New order ${ref}`,
-            message: `${name} ordered ${plural(order.itemCount, "item")} for ${formatMoney(order.total)}, to collect and pay by ${PAY_WORDS[payment]}. Confirm it within 1 hour or it cancels.`,
-            pushMessage: `${plural(order.itemCount, "item")} for ${formatMoney(order.total)}. Confirm within 1 hour.`,
+            message: `${name} ordered ${plural(order.itemCount, "item")} for ${formatMoney(order.total)}, to collect and pay by ${PAY_WORDS[payment]}. Confirm it ${limit} or it cancels.`,
+            pushMessage: `${plural(order.itemCount, "item")} for ${formatMoney(order.total)}. Confirm ${limit}.`,
             actionUrl: `/shop/orders/${order.id}`,
             relatedId: order.id,
           }),

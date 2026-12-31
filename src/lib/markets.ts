@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { LIVE_SHOP } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
-import { fairRating } from "@/lib/rating";
+import { averageRating } from "@/lib/rating";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 
 /**
@@ -66,13 +66,12 @@ export async function tradingShops(where: Prisma.ShopWhereInput): Promise<(Marke
 }
 
 /**
- * Every shop review in a market, scored the way shop ratings are (fairRating
- * pulls a handful of reviews towards the middle), with how many there are.
+ * The average of every shop review in a market, with how many there are.
  */
 export async function marketRating(locationId: string): Promise<{ rating: number | null; count: number }> {
   const agg = await prisma.review.aggregate({ where: { shop: { locationId, ...LIVE_SHOP } }, _sum: { rating: true }, _count: { _all: true } });
   const count = agg._count._all;
-  return { rating: count ? Math.round(fairRating(agg._sum.rating ?? 0, count) * 10) / 10 : null, count };
+  return { rating: count ? Math.round(averageRating(agg._sum.rating ?? 0, count) * 10) / 10 : null, count };
 }
 
 /** "Fashion, tech" style line for a shop card. */

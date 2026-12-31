@@ -115,7 +115,7 @@ export function footLine(o: ShopOrder) {
 
 /** Why it was cancelled, in the shop's words. */
 export function cancelLine(o: ShopOrder) {
-  if (o.cancelledBy === "system") return "Not confirmed within the hour";
+  if (o.cancelledBy === "system") return "Not confirmed in time";
   const reason = o.cancellationReason && o.cancellationReason !== "No reason given" ? o.cancellationReason : null;
   if (o.cancelledBy === "buyer") return reason ? `${o.buyer.firstName} cancelled: ${reason}` : `${o.buyer.firstName} cancelled`;
   if (o.cancelledBy === "shop") return reason ? `You declined: ${reason}` : "You declined it";

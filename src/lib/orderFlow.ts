@@ -38,7 +38,7 @@ export async function restockOrder(tx: Tx, order: { id: string; items: { product
 export const NO_REPLY_REASON = "The shop didn't confirm in time";
 
 /**
- * Orders the shop didn't confirm within the hour cancel themselves. Vercel
+ * Orders the shop didn't confirm by `confirmBy` cancel themselves. Vercel
  * Cron only runs on production, so this runs whenever orders are read (the
  * buyer's list, the shop's list): the moment anyone looks, the order is
  * already in its right state. `where` narrows it to the orders being read.
@@ -70,7 +70,7 @@ export async function expireUnconfirmed(where: Prisma.OrderWhereInput = {}, now 
         userId: order.customerId,
         type: "order",
         title: `Order cancelled ${ref}`,
-        message: `${order.shop.name} didn't confirm your order within an hour, so we cancelled it. You have nothing to pay. You can order from another shop.`,
+        message: `${order.shop.name} didn't confirm your order in time, so we cancelled it. You have nothing to pay. You can order from another shop.`,
         actionUrl: `/customer/orders/${order.id}`,
         relatedId: order.id,
       }),
@@ -78,7 +78,7 @@ export async function expireUnconfirmed(where: Prisma.OrderWhereInput = {}, now 
         userId: order.shop.ownerId,
         type: "order",
         title: `Order cancelled ${ref}`,
-        message: "This order cancelled itself because it wasn't confirmed within an hour. Confirm new orders sooner so buyers don't miss out.",
+        message: "This order cancelled itself because it wasn't confirmed in time. Confirm new orders sooner so buyers don't miss out.",
         actionUrl: `/shop/orders/${order.id}`,
         relatedId: order.id,
       }),

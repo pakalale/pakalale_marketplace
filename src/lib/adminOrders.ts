@@ -4,6 +4,7 @@ import { shortOrderId } from "@/lib/format";
 import { createNotification } from "@/lib/notifications";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
 import { expireUnconfirmed, restockOrder } from "@/lib/orderFlow";
+import { CONFIRM_WITHIN_MS } from "@/lib/replyLimit";
 import { lusakaMidnight } from "@/lib/shopHome";
 
 /**
@@ -14,16 +15,30 @@ import { lusakaMidnight } from "@/lib/shopHome";
  */
 
 export const NO_REPLY_MINUTES = 30;
+
+/** When the shop's hour started: at the order, or when it opened if it was closed. */
+export function waitingSince(order: { createdAt: Date; confirmBy: Date | null }): Date {
+  return order.confirmBy ? new Date(order.confirmBy.getTime() - CONFIRM_WITHIN_MS) : order.createdAt;
+}
+
+/** Orders whose shop has been open and silent for 30 minutes. */
+export function noReplyWhere(now: Date): Prisma.OrderWhereInput {
+  const since = new Date(now.getTime() - NO_REPLY_MINUTES * 60_000);
+  return {
+    status: "OrderPlaced",
+    OR: [{ confirmBy: { lte: new Date(since.getTime() + CONFIRM_WITHIN_MS) } }, { confirmBy: null, createdAt: { lte: since } }],
+  };
+}
+
 export type AdminOrderFilter = "all" | "no_reply" | "waiting" | "ready" | "collected" | "cancelled" | "disputes";
 
 const OPEN: OrderStatus[] = ["OrderPlaced", "Approved", "ReadyForPickup", "EnRoute", "Arrived", "AgentAssigned", "DeliveryInProgress"];
 const DONE: OrderStatus[] = ["Completed", "Delivered"];
 
 function whereFor(filter: AdminOrderFilter, now: Date): Prisma.OrderWhereInput {
-  const noReplySince = new Date(now.getTime() - NO_REPLY_MINUTES * 60_000);
   switch (filter) {
     case "no_reply":
-      return { status: "OrderPlaced", createdAt: { lte: noReplySince } };
+      return noReplyWhere(now);
     case "waiting":
       return { status: { in: ["OrderPlaced", "Approved"] } };
     case "ready":
@@ -97,6 +112,7 @@ export async function adminOrders(opts: { filter: AdminOrderFilter; q: string; p
         status: true,
         total: true,
         createdAt: true,
+        confirmBy: true,
         customerName: true,
         customer: { select: { firstName: true, lastName: true } },
         shop: { select: { id: true, name: true, contactPhone: true } },
@@ -110,7 +126,7 @@ export async function adminOrders(opts: { filter: AdminOrderFilter; q: string; p
 
   return {
     orders: rows.map<AdminOrderRow>((o) => {
-      const waiting = Math.floor((now.getTime() - o.createdAt.getTime()) / 60_000);
+      const waiting = Math.max(0, Math.floor((now.getTime() - waitingSince(o).getTime()) / 60_000));
       return {
         id: o.id,
         ref: shortOrderId(o.id),

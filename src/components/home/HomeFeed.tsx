@@ -53,6 +53,8 @@ export interface ApiPost {
     originalPrice?: number;
     /** A running promotion's end. */
     endsAt?: string | null;
+    /** When the promotion this post announced ended. */
+    promoEndedAt?: string | null;
     image?: string;
     shopId?: string;
     stock?: number;
@@ -122,6 +124,7 @@ export function toCard(p: PostState, profileBase: string | null, viewerId?: stri
           isService: product.isService || product.stock === undefined,
           photo: product.image,
           endsAt: product.endsAt ?? null,
+          promoEndedAt: product.promoEndedAt ?? null,
           // Live products have their own page; old snapshots only the post.
           href: product.id ? productHref({ id: product.id, slug: product.slug }) : `/post/${p.id}`,
         }
@@ -453,7 +456,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       <EditPostDialog
         open={Boolean(editingPost)}
         onOpenChange={(o) => !o && setEditingPost(null)}
-        post={editingPost ?? { id: "", content: "", images: [] }}
+        post={editingPost ? { ...editingPost, price: editingPost.product?.id ? editingPost.product.price : undefined, normalPrice: editingPost.product?.originalPrice } : { id: "", content: "", images: [] }}
         onSaved={(updated) => {
           setPosts((list) => list.map((p) => (p.id === editingPost?.id ? { ...p, content: updated.content, images: updated.images } : p)));
           setEditingPost(null);

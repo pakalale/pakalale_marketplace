@@ -27,7 +27,8 @@ import {
   VerifiedTick,
   showToast,
 } from "@/components/pk";
-import { formatDate, formatDateTime, formatMoney, formatTime, shortOrderId } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/format";
+import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
 import { cn } from "@/lib/utils";
 import {
@@ -340,6 +341,7 @@ function itemsWord(order: BuyerOrder) {
 
 function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArrived: () => void; arriving: boolean }) {
   const status = designOf(order);
+  const opens = hourStartsLater(order.confirmBy);
   const collectBy = order.collectBy ? `Collect by ${collectDayText(order.collectBy)}` : null;
   let title: string;
   let text: ReactNode = null;
@@ -347,8 +349,8 @@ function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArriv
     title = `Sent to ${order.shop.name}`;
     text = (
       <>
-        They usually confirm within 1 hour. We’ll tell you in a notification.
-        {order.confirmBy && ` If they haven’t by ${formatTime(order.confirmBy)}, we cancel it and you pay nothing.`}
+        {opens ? `They’re closed now and open at ${timeAndDay(opens)}.` : "They usually confirm within 1 hour."} We’ll tell you in a notification.
+        {order.confirmBy && ` If they haven’t confirmed by ${timeAndDay(order.confirmBy)}, we cancel it and you pay nothing.`}
       </>
     );
   } else if (status === "confirmed") {

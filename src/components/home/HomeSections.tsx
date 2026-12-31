@@ -109,14 +109,14 @@ const welcomeListeners = new Set<() => void>();
 /**
  * The welcome slides. The pictures are square with their words painted in, so
  * each says which part to keep when the slider crops it.
- *
- * Slides 1, 3 and 6 are still in public/landing but promise delivery, so they
- * stay out until it is live (DELIVERY_INTEGRATION_ENABLED).
  */
 const WELCOME_SLIDES = [
+  { src: "/landing/landing%20page_1.jpeg", focus: "50% 69%" },
   { src: "/landing/landing%20page_2.jpeg", focus: "50% 58%" },
+  { src: "/landing/landing%20page_3.jpeg", focus: "50% 9%" },
   { src: "/landing/landing%20page_4.jpeg", focus: "50% 12%" },
   { src: "/landing/landing%20page_5.jpeg", focus: "50% 77%" },
+  { src: "/landing/landing%20page_6.jpeg", focus: "50% 67%" },
 ];
 
 /** Logged out: what Pakalale is, and the two ways in. "Not now" hides it on this device. */

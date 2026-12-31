@@ -368,7 +368,12 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const first = o.buyer.firstName;
   const full = code.join("");
-  const ready = Boolean(paidWith) && (!o.hasCode || full.length === 4) && !locked;
+
+  // Pickup handover needs the customer-generated pickup code. If the customer
+  // has not yet marked the order as at the shop, no code exists yet and the
+  // shop cannot complete the transaction from here.
+  const needsCode = o.method === "pickup" && o.hasCode;
+  const ready = Boolean(paidWith) && (needsCode ? full.length === 4 : true) && !locked;
 
   const type = (i: number, raw: string) => {
     const digits = raw.replace(/\D/g, "");
@@ -393,7 +398,7 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
     const r = await fetch("/api/orders", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: o.id, status: "completed", paymentMethod: paidWith, ...(o.hasCode ? { pickupCode: full } : {}) }),
+      body: JSON.stringify({ id: o.id, status: "completed", paymentMethod: paidWith, ...(needsCode ? { pickupCode: full } : {}) }),
     }).catch(() => null);
     const d = (await r?.json().catch(() => null)) as { error?: string; code?: string; triesLeft?: number } | null;
     setSaving(false);
@@ -456,8 +461,10 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
         <h2 id="type-code" className="m-0 text-body font-semibold text-ink">
           2. Type the buyer&rsquo;s pickup code
         </h2>
-        {!o.hasCode ? (
-          <p className="m-0 text-body-sm text-ink-muted">This order has no code. Check you&rsquo;re giving it to {o.buyer.name}.</p>
+        {!needsCode ? (
+          <Banner tone="warning" title="Wait for the pickup code">
+            This pickup order has no pickup code yet. Ask {o.buyer.firstName} to mark the order as at the shop in their app so the code appears here.
+          </Banner>
         ) : locked ? (
           <Banner tone="danger" title="Too many wrong codes">
             Ask {first} to show the code in their Pakalale app, or contact support.

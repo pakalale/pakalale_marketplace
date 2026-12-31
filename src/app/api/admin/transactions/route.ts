@@ -7,6 +7,57 @@ import { csvNextResponse } from "@/lib/csvExport";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Build the proof an admin reviews before approving a settlement. */
+function buildSettlementProof(order: {
+  status: string;
+  deliveryMethod: string;
+  delivery?: { stage?: string; deliveredAt?: Date | null; trackingUrl?: string | null; externalId?: string | null } | null;
+  pickupCode?: string | null;
+  pickupCodeAttempts?: number;
+  collectedAt?: Date | null;
+  handedOverById?: string | null;
+  customer: { firstName: string; lastName: string; email: string; phone?: string | null };
+  shop: { name: string; ownerId?: string | null; contactPhone?: string | null },
+}) {
+  const isPickup = order.deliveryMethod === "pickup";
+  const isDelivered = isPickup ? order.collectedAt !== null : order.delivery?.stage === "delivered";
+  const isCash = order.pickupCode !== null || isPickup;
+
+  return {
+    orderStatus: order.status,
+    deliveryMethod: order.deliveryMethod,
+    customer: {
+      name: `${order.customer.firstName} ${order.customer.lastName}`.trim(),
+      email: order.customer.email,
+      phone: order.customer.phone || "",
+    },
+    shop: {
+      name: order.shop.name,
+      ownerId: order.shop.ownerId,
+    },
+    proof: {
+      collected: isDelivered,
+      collectedAt: isDelivered ? (order.collectedAt || order.delivery?.deliveredAt)?.toISOString() || null : null,
+      ...(isPickup && order.pickupCode ? {
+        codeExists: true,
+        codeAttempts: order.pickupCodeAttempts ?? 0,
+        codeVerified: order.handedOverById !== null,
+        handedOverBy: order.handedOverById ? (order.handedOverById === order.shop.ownerId ? "shop owner" : "admin") : null,
+      } : {}),
+      ...(order.delivery ? {
+        deliveryStage: order.delivery.stage,
+        deliveredAt: order.delivery.deliveredAt?.toISOString() || null,
+        trackingUrl: order.delivery.trackingUrl,
+        externalId: order.delivery.externalId,
+      } : {}),
+    },
+    escrow: {
+      status: order.status,
+    },
+  };
+}
+
 const STATUS_TO_API = {
   OrderPlaced: "order_placed",
   Approved: "approved",
@@ -159,6 +210,7 @@ export async function GET(request: NextRequest) {
             ? "Payment was marked failed, but no provider failure detail was recorded."
             : "This order was cancelled before a reason was recorded.");
       const transactionAt = order.status === "Cancelled" ? order.cancelledAt || order.createdAt : order.createdAt;
+      const settlementProof = c.txStatus === "successful" ? buildSettlementProof(order) : null;
 
       return {
         id: order.id,
@@ -198,6 +250,7 @@ export async function GET(request: NextRequest) {
         adminNotes: order.adminNotes || "",
         createdAt: order.createdAt,
         transactionAt,
+        settlementProof,
         updatedAt: order.updatedAt,
       };
     });
@@ -293,7 +346,13 @@ export async function PUT(request: NextRequest) {
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
-      include: { escrow: true, items: true, shop: { select: { ownerId: true } } },
+      include: {
+        escrow: true,
+        items: true,
+        shop: { select: { ownerId: true, name: true, contactPhone: true } },
+        customer: { select: { firstName: true, lastName: true, email: true, phone: true } },
+        delivery: true,
+      },
     });
     if (!order) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
 
@@ -333,8 +392,12 @@ export async function PUT(request: NextRequest) {
     }
 
     if (action === "release_escrow") {
-      if (!["Delivered", "Completed"].includes(order.status)) {
-        return NextResponse.json({ error: "An order must be delivered before escrow can be released" }, { status: 409 });
+      // Legacy action. An order must be fully completed (customer or shop
+      // confirmed) before escrow can be released — a delivery agent or admin
+      // marking "delivered" is not enough, because payment must be verified
+      // and the handover must have happened.
+      if (!["Completed"].includes(order.status)) {
+        return NextResponse.json({ error: "An order must be completed before escrow can be released", status: 409 });
       }
       if (order.paymentMethod === "AirtelMoney" && order.paymentStatus !== "Paid") {
         return NextResponse.json(
@@ -355,25 +418,61 @@ export async function PUT(request: NextRequest) {
         } else if (order.escrow?.status === "Cash") {
           await tx.orderEscrow.updateMany({ where: { orderId, status: "Cash", releasedAt: null }, data: { releasedAt: new Date() } });
         }
-        await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "Paid", status: "Completed", ...(typeof note === "string" ? { adminNotes: note } : {}) } });
-        const sale = await tx.order.updateMany({ where: { id: order.id, saleRecordedAt: null }, data: { saleRecordedAt: new Date() } });
-        if (sale.count) {
-          for (const item of order.items) await tx.product.update({ where: { id: item.productId }, data: { soldCount: { increment: item.quantity }, lastSoldAt: new Date() } });
-          await tx.shop.update({ where: { id: order.shopId }, data: { totalSales: { increment: 1 }, totalRevenue: { increment: order.total } } });
-        }
+        await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "Paid", ...(typeof note === "string" ? { adminNotes: note } : {}) } });
       });
 
       emitOrderStatusChanged({
         orderId: order.id,
         customerId: order.customerId,
         shopOwnerId: order.shop.ownerId,
-        status: "completed",
+        status: STATUS_TO_API[order.status],
         previousStatus: STATUS_TO_API[order.status],
         deliveryMethod: order.deliveryMethod.toLowerCase(),
       });
 
       await logAdminAction({ admin: auth.admin, action: "order.release_escrow", targetType: "order", targetId: order.id, targetLabel: order.escrow?.reference || order.id, details: { note, amount: Number(order.total) } });
       return NextResponse.json({ success: true });
+    }
+
+    if (action === "approve_settlement") {
+      // Admin reviews the proof and approves the settlement. Money is released
+      // to the shop and, where relevant, the delivery partner.
+      if (!["Completed"].includes(order.status)) {
+        return NextResponse.json({ error: "Only completed orders can be settled", status: 409 });
+      }
+      if (order.escrow?.status !== "Held" && order.escrow?.status !== "Cash") {
+        return NextResponse.json({ error: "This order has no escrow to settle", status: 409 });
+      }
+      if (order.escrow.status === "Cash" && !(typeof note === "string" && note.trim())) {
+        return NextResponse.json({ error: "A settlement note is required for cash orders", status: 400 });
+      }
+
+      const proof = buildSettlementProof(order);
+
+      await prisma.$transaction(async (tx) => {
+        if (order.escrow?.status === "Held") {
+          await tx.orderEscrow.updateMany({
+            where: { orderId, status: "Held" },
+            data: { status: "Released", shopPayout: order.escrow.goodsAmount, courierPayout: order.escrow.deliveryFee, releasedAt: new Date() },
+          });
+        } else if (order.escrow?.status === "Cash") {
+          await tx.orderEscrow.updateMany({ where: { orderId, status: "Cash", releasedAt: null }, data: { releasedAt: new Date() } });
+        }
+        await tx.order.update({
+          where: { id: order.id },
+          data: { paymentStatus: "Paid", ...(typeof note === "string" ? { adminNotes: note } : {}) },
+        });
+      });
+
+      await logAdminAction({
+        admin: auth.admin,
+        action: "order.approve_settlement",
+        targetType: "order",
+        targetId: order.id,
+        targetLabel: order.escrow?.reference || order.id,
+        details: { note, amount: Number(order.total), proof },
+      });
+      return NextResponse.json({ success: true, proof });
     }
 
     if (action === "add_note") {

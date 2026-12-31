@@ -370,7 +370,17 @@ function StatusCard({ order, onArrived, arriving }: { order: BuyerOrder; onArriv
       </div>
       <h2 className="m-0 text-title font-semibold">{title}</h2>
       {text && <p className="m-0 text-body text-ink-muted">{text}</p>}
-      {(status === "ready" || status === "at_shop") && order.pickupCode && <CodeBox code={order.pickupCode} />}
+      {status === "at_shop" && order.pickupCode ? (
+        <CodeBox code={order.pickupCode} />
+      ) : status === "at_shop" ? (
+        <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-brand-soft px-4 py-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-caption font-medium text-ink-brand">Pickup code</span>
+            <span className="text-caption text-ink-muted">Show it to the shop</span>
+          </div>
+          <span className="text-headline font-semibold text-ink-brand">Code sent to your device</span>
+        </div>
+      ) : null}
       <OrderTracker steps={stepsOf(order)} current={stepOf(order)} />
       {status === "ready" && order.method === "pickup" && (
         <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>

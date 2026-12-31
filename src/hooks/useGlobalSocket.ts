@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import toast from "react-hot-toast";
 import { showToast } from "@/components/pk";
+import { getMessageReplyPreview } from "@/lib/chat";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useChatStore } from "@/store/chatStore";
 import { useOnlineStore } from "@/store/onlineStore";
@@ -20,7 +21,6 @@ import { FEED_TOPIC, PRESENCE_TOPIC, TYPING_TOPIC, uploadTopic, userTopic } from
 export function useGlobalSocket(userId?: string) {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const setChatUnread = useChatStore((s) => s.setTotalUnread);
-  const incrementChatUnread = useChatStore((s) => s.incrementUnread);
   const setOnlineUsers = useOnlineStore((s) => s.setOnlineUsers);
   const addOnlineUser = useOnlineStore((s) => s.addUser);
   const removeOnlineUser = useOnlineStore((s) => s.removeUser);
@@ -81,11 +81,10 @@ export function useGlobalSocket(userId?: string) {
           id?: string;
         };
         if (!msg || msg.senderId === userId) return;
-        const viewingChat =
-          new URLSearchParams(window.location.search).get("chatId") === msg.chatId;
-        if (viewingChat) return;
+        // /customer/chat/<id> and /shop/chat/<id>: the open chat shows it already.
+        if (window.location.pathname.endsWith(`/chat/${msg.chatId}`)) return;
 
-        incrementChatUnread();
+        // The badge number itself comes right after, in new_message_count.
         // The chat list (when nothing is open) refreshes itself on this event.
         window.dispatchEvent(new CustomEvent("chat-message-received", { detail: msg }));
 
@@ -96,7 +95,7 @@ export function useGlobalSocket(userId?: string) {
               ? "🎤 Voice message"
               : msg.type === "file"
                 ? "📎 File"
-                : (msg.content || "New message").slice(0, 80);
+                : getMessageReplyPreview(msg.content || "New message", "text").slice(0, 80);
         const preview = msg.senderName ? `${msg.senderName}: ${body}` : body;
         toast.success(preview, {
           id: `chat-message-${msg.chatId}`,
@@ -149,7 +148,6 @@ export function useGlobalSocket(userId?: string) {
     userId,
     setUnreadCount,
     setChatUnread,
-    incrementChatUnread,
     setTyping,
     clearTyping,
   ]);

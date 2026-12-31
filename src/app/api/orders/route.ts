@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, type OrderStatus as DbOrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
-import { createNotification } from "@/lib/notifications";
+import { clearOrderSteps, createNotification } from "@/lib/notifications";
 import { getShopAvailability } from "@/lib/shopAvailability";
 import { getSessionUser } from "@/lib/session";
 import { emitOrderStatusChanged, emitPickupLocationUpdated } from "@/lib/orderRealtime";
@@ -647,6 +647,7 @@ export async function PUT(request: NextRequest) {
 
       type Notice = Parameters<typeof createNotification>[0];
       const notices: Notice[] = [];
+      await clearOrderSteps(existing.id, [existing.customerId, existing.shop.ownerId]);
 
       if (next === "cancelled") {
         const cancellationReason = String(body.cancellationReason ?? "").trim().slice(0, 500) || "No reason given";

@@ -31,6 +31,7 @@ import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/for
 import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
 import { cn } from "@/lib/utils";
+import { useNotificationStore } from "@/store/notificationStore";
 import {
   CANCEL_REASONS,
   REVIEW_TAGS,
@@ -535,7 +536,9 @@ export function OrderView({ orderId }: { orderId: string }) {
             return;
           }
           if (!r.ok) throw new Error();
-          const data: { order: BuyerOrder } = await r.json();
+          const data: { order: BuyerOrder; unreadCount?: number } = await r.json();
+          // Opening the order read its alerts.
+          if (typeof data.unreadCount === "number") useNotificationStore.getState().setUnreadCount(data.unreadCount);
           if (active) setOrder(data.order);
         })
         .catch(() => active && setOrder((old) => old ?? null));

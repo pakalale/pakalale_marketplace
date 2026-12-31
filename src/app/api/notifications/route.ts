@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getMessageReplyPreview } from "@/lib/chat";
 import { getSessionUser } from "@/lib/session";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
-import { broadcastToUser } from "@/lib/realtime/server";
+import { emitUnreadCount } from "@/lib/notifications";
+import { unreadNotificationCount } from "@/lib/unreadCounts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -42,11 +43,15 @@ export async function GET(request: NextRequest) {
     const session = await getSessionUser(request);
     if (!session) return NextResponse.json({ error: "Please sign in" }, { status: 401 });
     const userId = session.id;
+    const params = new URL(request.url).searchParams;
+
+    // The badge alone, for the check every page makes.
+    if (params.get("countOnly") === "true") return NextResponse.json({ unreadCount: await unreadNotificationCount(userId) });
 
     // Phase 4b: the Notifications page also lists unread chats ("SUPPERTECH
     // replied"). They're read from the chats, not stored twice, and count on
     // the Messages badge, not this one.
-    const withMessages = new URL(request.url).searchParams.get("include") === "messages";
+    const withMessages = params.get("include") === "messages";
     const cacheKey = withMessages ? `notif:${userId}:messages` : `notif:${userId}`;
     const cached = getCached(cacheKey);
     if (cached) return NextResponse.json(cached);
@@ -58,7 +63,7 @@ export async function GET(request: NextRequest) {
         take: 50,
         select: { id: true, userId: true, type: true, title: true, message: true, isRead: true, actionUrl: true, createdAt: true },
       }),
-      prisma.notification.count({ where: { userId, isRead: false, type: { not: "Message" } } }),
+      unreadNotificationCount(userId),
     ]);
 
     const replies = withMessages ? await unreadChats(userId, session.role) : [];
@@ -140,9 +145,4 @@ export async function DELETE(request: NextRequest) {
     console.error("Notifications DELETE error:", error);
     return NextResponse.json({ error: "Failed to delete notification" }, { status: 500 });
   }
-}
-
-async function emitUnreadCount(userId: string) {
-  const unreadCount = await prisma.notification.count({ where: { userId, isRead: false, type: { not: "Message" } } });
-  await broadcastToUser(userId, "new_notification", { userId, unreadCount });
 }

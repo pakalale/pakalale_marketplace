@@ -16,6 +16,7 @@ interface VoiceMessageProps {
 export default function VoiceMessage({ audioSrc, isOwn = false, transparent = false, duration: propDuration }: VoiceMessageProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  // Known from the sender for new notes; older ones are measured below.
   const [duration, setDuration] = useState(propDuration || 0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -43,22 +44,42 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
     audio.src = audioSrc;
     audioRef.current = audio;
 
-    const onLoadedData = () => {
+    // A phone's recording doesn't store its own length, so it reads as endless.
+    // Jumping far past the end makes the browser find the real end.
+    let measuring = false;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    const measured = () => {
+      if (!measuring) return;
+      measuring = false;
+      clearTimeout(giveUp);
+      audio.currentTime = 0;
       setLoading(false);
+    };
+
+    const onLoadedData = () => {
+      if (measuring) return;
       const d = audio.duration;
-      if (Number.isFinite(d) && d > 0) {
-        setDuration(d);
+      if (Number.isFinite(d) && d > 0) setDuration(d);
+      else if (!propDuration) {
+        measuring = true;
+        // Playing matters more than the number: stop trying after a moment.
+        giveUp = setTimeout(measured, 4000);
+        audio.currentTime = 1e7;
+        return;
       }
+      setLoading(false);
     };
 
     const onDurationChange = () => {
       const d = audio.duration;
       if (Number.isFinite(d) && d > 0) {
         setDuration(d);
+        measured();
       }
     };
 
     const onTimeUpdate = () => {
+      if (measuring) return;
       setCurrentTime(audio.currentTime);
     };
 
@@ -88,6 +109,7 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
     audio.addEventListener("play", onPlay);
 
     return () => {
+      clearTimeout(giveUp);
       audio.pause();
       audio.removeEventListener("loadeddata", onLoadedData);
       audio.removeEventListener("durationchange", onDurationChange);
@@ -97,7 +119,7 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
       audio.removeEventListener("play", onPlay);
       audio.src = "";
     };
-  }, [audioSrc]);
+  }, [audioSrc, propDuration]);
 
   const togglePlay = () => {
     const audio = audioRef.current;
@@ -127,6 +149,9 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
 
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const safeCurrent = Number.isFinite(currentTime) ? Math.min(currentTime, safeDuration) : 0;
+  const started = isPlaying || safeCurrent > 0;
+  // Never "0:00" for a note under a second long.
+  const lengthText = safeDuration > 0 ? formatTime(Math.max(1, Math.round(safeDuration))) : "";
   const progress = safeDuration > 0 ? (safeCurrent / safeDuration) * 100 : 0;
 
   if (loadError) {
@@ -206,8 +231,9 @@ export default function VoiceMessage({ audioSrc, isOwn = false, transparent = fa
               : "text-white"
             : "text-muted-foreground"
         )}>
-          <span>{formatTime(safeCurrent)}</span>
-          <span>{safeDuration > 0 ? formatTime(safeDuration) : ""}</span>
+          {/* Before it plays: how long it is. While it plays: where it is, and the length. */}
+          <span>{started ? formatTime(safeCurrent) : lengthText}</span>
+          <span>{started ? lengthText : ""}</span>
         </div>
       </div>
 

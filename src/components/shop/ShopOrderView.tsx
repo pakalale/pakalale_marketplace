@@ -24,6 +24,7 @@ import {
 import { formatDateTime, formatMoney, formatNumber, shortOrderId } from "@/lib/format";
 import { timeAndDay } from "@/lib/replyLimit";
 import { cn } from "@/lib/utils";
+import { useNotificationStore } from "@/store/notificationStore";
 import { useAuthStore } from "@/store/authStore";
 import { DeclineSheet, useMessageBuyer, useOrderSteps } from "./OrderActions";
 import { ShopDesktopBar } from "./ShopHome";
@@ -61,7 +62,10 @@ export function ShopOrderView({ orderId }: { orderId: string }) {
         .then(async (r) => {
           if (r.status === 404) return "missing" as const;
           if (!r.ok) throw new Error("order");
-          return (await r.json()) as { order: ShopOrder };
+          const data = (await r.json()) as { order: ShopOrder; unreadCount?: number };
+          // Opening the order read its alerts.
+          if (typeof data.unreadCount === "number") useNotificationStore.getState().setUnreadCount(data.unreadCount);
+          return data;
         })
         .then((d) => {
           if (!active) return;

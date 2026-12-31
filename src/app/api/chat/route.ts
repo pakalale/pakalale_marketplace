@@ -2,21 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { MessageType, Prisma, SenderRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
-import { getMessageReplyPreview } from "@/lib/chat";
+import { getMessageReplyPreview, locationText } from "@/lib/chat";
 import { emitChatMessage, emitChatUnreadCount, emitChatRead } from "@/lib/chatRealtime";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
 import { ABOUT_SELECT, aboutOf, linkChat, shopsOfOwners, type CardMeta } from "@/lib/chatThreads";
 import { formatMoney, shortOrderId } from "@/lib/format";
+import { unreadChatCount } from "@/lib/unreadCounts";
 import { productHref } from "@/lib/productLink";
 
 export const maxDuration = 30;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_VOICE_SECONDS = 60 * 60;
 const MESSAGE_TYPES: Record<string, MessageType> = { text: MessageType.Text, image: MessageType.Image, file: MessageType.File, voice: MessageType.Voice, system: MessageType.System };
 const API_ROLES: Record<string, string> = { Customer: "customer", ShopOwner: "shop_owner", Admin: "admin" };
 
 function invalidateChat(chatId: string, participantIds: string[]) {
   invalidateCache(`chat:messages:${chatId}`);
-  participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
+  // The Notifications page lists unread chats too.
+  participantIds.forEach((id) => invalidateCache(`notif:${id}:messages`));
 }
 
 function messageDto(message: {
@@ -54,7 +57,7 @@ async function chatPair(participantIds: string[]) {
  * the text that older screens and push previews show, and checks the card is
  * one this chat may carry: a product or order of the two people in it.
  */
-async function readCard(raw: unknown, participantIds: string[]): Promise<{ meta: CardMeta; content: string } | { error: string } | null> {
+async function readCard(raw: unknown, participantIds: string[], senderId: string): Promise<{ meta: CardMeta; content: string } | { error: string } | null> {
   if (!raw || typeof raw !== "object") return null;
   const card = raw as Record<string, unknown>;
   if (card.kind === "product") {
@@ -69,12 +72,19 @@ async function readCard(raw: unknown, participantIds: string[]): Promise<{ meta:
     if (!order) return { error: "That order isn't between you two" };
     return { meta: { kind: "order", orderId: order.id }, content: `Order ${shortOrderId(order.id)} · ${formatMoney(Number(order.total))}` };
   }
+  if (card.kind === "location" && card.shop === true) {
+    // The shop's saved pin, read here: the phone may be far from the shop.
+    const shop = await prisma.shop.findFirst({ where: { ownerId: senderId }, select: { latitude: true, longitude: true } });
+    if (shop?.latitude == null || shop.longitude == null) return { error: "Place your shop's pin in Settings first" };
+    const at = { lat: shop.latitude, lng: shop.longitude };
+    return { meta: { kind: "location", ...at, shop: true }, content: locationText(at, true) };
+  }
   if (card.kind === "location") {
     const lat = Number(card.lat);
     const lng = Number(card.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { error: "Invalid location" };
     const at = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 };
-    return { meta: { kind: "location", ...at }, content: `My location: https://www.google.com/maps/search/?api=1&query=${at.lat},${at.lng}` };
+    return { meta: { kind: "location", ...at }, content: locationText(at, false) };
   }
   return { error: "Invalid card" };
 }
@@ -102,9 +112,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result);
     }
 
-    const cacheKey = `chat:list:${session.id}`;
-    const cached = getCached(cacheKey);
-    if (cached) return NextResponse.json(cached);
+    // The badge alone, for the check every page makes.
+    if (searchParams.get("countOnly") === "true") return NextResponse.json({ totalUnread: await unreadChatCount(session.id) });
+
+    // Not cached: each server keeps its own copy, so a chat read through one
+    // would show as unread again from another.
     const rows = await prisma.chat.findMany({
       where: { isActive: true, participants: { some: { userId: session.id } } },
       orderBy: { lastMessageAt: "desc" },
@@ -147,9 +159,8 @@ export async function GET(request: NextRequest) {
           updatedAt: chat.updatedAt,
         };
       }),
-      totalUnread: chats.reduce((sum, chat) => sum + chat.messages.length, 0),
+      totalUnread: chats.filter((chat) => chat.messages.length > 0).length,
     };
-    setCache(cacheKey, result, 30_000);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Chat GET error:", error);
@@ -169,12 +180,15 @@ export async function POST(request: NextRequest) {
       if (session.role === "admin") return NextResponse.json({ error: "This account cannot send chat messages" }, { status: 403 });
       const chat = await prisma.chat.findFirst({ where: { id: chatId, participants: { some: { userId: session.id } }, isActive: true }, include: { participants: { select: { userId: true } } } });
       if (!chat) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
-      const card = await readCard(body.meta, chat.participants.map((participant) => participant.userId));
+      const card = await readCard(body.meta, chat.participants.map((participant) => participant.userId), session.id);
       if (card && "error" in card) return NextResponse.json({ error: card.error, code: "INVALID_CARD" }, { status: 400 });
       if (card) body.content = card.content;
       if (typeof body.content !== "string" || !body.content.trim()) return NextResponse.json({ error: "Message content is required" }, { status: 400 });
       const messageType = typeof body.type === "string" ? MESSAGE_TYPES[body.type] : MessageType.Text;
       if (!messageType || messageType === MessageType.System) return NextResponse.json({ error: "Invalid message type" }, { status: 400 });
+      // A recording's file doesn't say how long it is, so the phone that made it does.
+      const seconds = messageType === MessageType.Voice && typeof body.seconds === "number" && body.seconds > 0 && body.seconds <= MAX_VOICE_SECONDS ? Math.round(body.seconds * 10) / 10 : null;
+      const meta = card?.meta ?? (seconds ? { kind: "voice" as const, seconds } : null);
       const sender = await prisma.user.findUnique({ where: { id: session.id }, select: { firstName: true, lastName: true, role: true } });
       if (!sender || API_ROLES[sender.role] !== session.role) return NextResponse.json({ error: "Account not found" }, { status: 404 });
       let reply: { id: string; content: string; senderName: string; type: MessageType } | null = null;
@@ -196,7 +210,7 @@ export async function POST(request: NextRequest) {
           replyToMessageId: reply?.id,
           replyContent: reply ? getMessageReplyPreview(reply.content, reply.type.toLowerCase()) : undefined,
           replySenderName: reply?.senderName,
-          ...(card ? { meta: card.meta as unknown as Prisma.InputJsonValue } : {}),
+          ...(meta ? { meta: meta as unknown as Prisma.InputJsonValue } : {}),
         }, include: { reads: { select: { userId: true } } } });
         await tx.chat.update({ where: { id: chatId }, data: { lastMessageId: message.id, lastMessageAt: message.createdAt } });
         return message;
@@ -247,7 +261,6 @@ export async function POST(request: NextRequest) {
     }
     const chat = await prisma.chat.create({ data: { type: "general", participants: { create: participantIds.map((userId) => ({ userId })) } }, include: { participants: true } });
     await pin(chat.id);
-    participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
     return NextResponse.json({ chat: { id: chat.id, type: chat.type, participants: participantIds, isActive: chat.isActive, createdAt: chat.createdAt, updatedAt: chat.updatedAt } }, { status: 201 });
   } catch (error) {
     console.error("Chat POST error:", error);
@@ -277,9 +290,11 @@ export async function PUT(request: NextRequest) {
         data: { isRead: true },
       });
       invalidateCache(`notif:${session.id}`);
-      await emitChatUnreadCount(session.id);
+      // The badge number goes back with the answer, so it clears at once even
+      // where the live connection is down.
+      const totalUnread = await emitChatUnreadCount(session.id);
       await emitChatRead(chatId, session.id, unread.map((message) => message.id));
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, totalUnread });
     }
     if ((action === "edit" || action === "delete") && typeof messageId === "string") {
       if (!UUID_PATTERN.test(messageId)) return NextResponse.json({ error: "Invalid messageId" }, { status: 400 });
@@ -312,9 +327,8 @@ export async function PUT(request: NextRequest) {
       // person keeps theirs, and new messages start this person's copy afresh.
       const archivedAt = new Date();
       await prisma.chatArchive.upsert({ where: { chatId_userId: { chatId, userId: session.id } }, create: { chatId, userId: session.id, archivedAt }, update: { archivedAt } });
-      invalidateCache(`chat:messages:${chatId}`);
-      invalidateCache(`chat:list:${session.id}`);
-      return NextResponse.json({ success: true });
+      invalidateChat(chatId, [session.id]);
+      return NextResponse.json({ success: true, totalUnread: await emitChatUnreadCount(session.id) });
     }
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error) {

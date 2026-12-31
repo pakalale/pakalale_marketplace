@@ -20,7 +20,8 @@ export type MessageMeta =
   | { kind: "order_event"; event: "placed" | "confirmed" | "ready" | "arrived" | "collected" | "cancelled"; orderId: string; code: string; actor: "buyer" | "shop" | "system" | "admin" }
   | { kind: "product"; productId: string }
   | { kind: "order"; orderId: string }
-  | { kind: "location"; lat: number; lng: number };
+  | { kind: "location"; lat: number; lng: number; /** The shop's saved pin, not where the phone was. */ shop?: boolean }
+  | { kind: "voice"; seconds: number };
 
 export interface ChatListItem {
   id: string;
@@ -56,6 +57,8 @@ export interface Thread {
   chat: {
     id: string;
     about: ChatAbout | null;
+    /** Set when the reader is a shop: whether it has a pin to send. */
+    myShop: { hasPin: boolean } | null;
     other: { id: string; role: string; name: string; avatar: string | null; phone?: string | null; lastActiveAt: string; shop: ChatShop | null } | null;
   };
   messages: ThreadMessage[];

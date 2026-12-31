@@ -26,6 +26,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
     if (!chat) return NextResponse.json({ error: "Chat not found", code: "NOT_FOUND" }, { status: 404 });
 
+    // A shop can send its saved pin, if it has placed one.
+    const ownShop = session.role === "shop_owner" ? await prisma.shop.findFirst({ where: { ownerId: session.id }, select: { latitude: true, longitude: true } }) : null;
+
     const other = chat.participants.map((p) => p.user).find((u) => u.id !== session.id) ?? null;
     const shops = await shopsOfOwners(other?.role === "ShopOwner" ? [other.id] : []);
     const shop = other ? shops.get(other.id) ?? null : null;
@@ -45,6 +48,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       chat: {
         id: chat.id,
         about: aboutOf(chat),
+        myShop: ownShop ? { hasPin: ownShop.latitude != null && ownShop.longitude != null } : null,
         other: other
           ? {
               id: other.id,

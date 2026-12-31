@@ -1,7 +1,7 @@
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { shortOrderId } from "@/lib/format";
-import { createNotification } from "@/lib/notifications";
+import { clearOrderSteps, createNotification } from "@/lib/notifications";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
 import { expireUnconfirmed, restockOrder } from "@/lib/orderFlow";
 import { CONFIRM_WITHIN_MS } from "@/lib/replyLimit";
@@ -175,6 +175,7 @@ export async function adminCancelOrder(orderId: string, reason: string) {
   if (!done) throw new AdminOrderError("The order changed just now. Look again.", 409);
   const ref = shortOrderId(order.id);
   emitOrderStatusChanged({ orderId: order.id, customerId: order.customerId, shopOwnerId: order.shop.ownerId, status: "cancelled", previousStatus: order.status === "OrderPlaced" ? "order_placed" : "approved", deliveryMethod: "pickup", cancellationReason: text });
+  await clearOrderSteps(order.id, [order.customerId, order.shop.ownerId]);
   await Promise.allSettled([
     createNotification({
       userId: order.customerId,

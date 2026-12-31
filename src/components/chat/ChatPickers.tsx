@@ -7,13 +7,14 @@ import { formatMoney, shortOrderId } from "@/lib/format";
 import type { BuyerOrder } from "@/components/orders/buyerShared";
 import { itemSummary } from "@/components/orders/buyerShared";
 
-export type AttachChoice = "photo" | "camera" | "product" | "order" | "location";
+export type AttachChoice = "photo" | "camera" | "product" | "order" | "shop_location" | "location";
 
 const CHOICES: { value: AttachChoice; label: string; icon: ElementType }[] = [
   { value: "photo", label: "Photo", icon: Icons.photos },
   { value: "camera", label: "Camera", icon: Icons.takePhoto },
   { value: "order", label: "My order", icon: Icons.ordersCustomer },
-  { value: "location", label: "Location", icon: Icons.marketLocation },
+  { value: "shop_location", label: "Shop location", icon: Icons.shop },
+  { value: "location", label: "My location", icon: Icons.marketLocation },
 ];
 
 /** The "+" sheet: what can go into a chat besides words. */

@@ -41,11 +41,11 @@ export interface OrderLineMeta {
 export type CardMeta =
   | { kind: "product"; productId: string }
   | { kind: "order"; orderId: string }
-  | { kind: "location"; lat: number; lng: number };
+  | { kind: "location"; lat: number; lng: number; shop?: boolean };
 
 export function invalidateChatCaches(chatId: string, participantIds: string[]) {
   invalidateCache(`chat:messages:${chatId}`);
-  participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
+  participantIds.forEach((id) => invalidateCache(`notif:${id}:messages`));
 }
 
 /** The conversation between exactly these two people, if there is one. */

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { shortOrderId } from "@/lib/format";
-import { createNotification } from "@/lib/notifications";
+import { clearOrderSteps, createNotification } from "@/lib/notifications";
 import { emitOrderStatusChanged } from "@/lib/orderRealtime";
 import { prisma } from "@/lib/prisma";
 
@@ -65,6 +65,7 @@ export async function expireUnconfirmed(where: Prisma.OrderWhereInput = {}, now 
     cancelled += 1;
     const ref = shortOrderId(order.id);
     emitOrderStatusChanged({ orderId: order.id, customerId: order.customerId, shopOwnerId: order.shop.ownerId, status: "cancelled", previousStatus: "order_placed", deliveryMethod: "pickup", cancellationReason: NO_REPLY_REASON });
+    await clearOrderSteps(order.id, [order.customerId, order.shop.ownerId]);
     await Promise.all([
       createNotification({
         userId: order.customerId,

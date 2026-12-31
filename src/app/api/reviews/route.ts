@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/session";
 import { invalidateCache } from "@/lib/cache";
 import { createNotification } from "@/lib/notifications";
 import { averageRating, ratingScore } from "@/lib/rating";
+import { reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
 import { broadcastToUser } from "@/lib/realtime/server";
 import { userTopic } from "@/lib/realtime/topics";
 
@@ -67,8 +68,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const REVIEW_TAGS = ["on_time", "friendly", "as_described", "good_price", "easy_to_find"];
-
 export async function POST(request: NextRequest) {
   try {
     const session = await getSessionUser(request);
@@ -85,11 +84,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
     const { orderId, productId, rating, comment, tags } = body as Record<string, unknown>;
-    // "What went well?" on the review sheet; unknown keys are dropped.
-    const tagList = Array.isArray(tags) ? [...new Set(tags.filter((t): t is string => typeof t === "string" && REVIEW_TAGS.includes(t)))] : [];
     if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId) || typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json({ error: "A valid orderId and a rating from 1 to 5 are required" }, { status: 400 });
     }
+    // "What went well?" or "What went wrong?"; keys that don't go with the stars are dropped.
+    const allowed = new Set(reviewTagsFor(rating).map((t) => t.key));
+    const tagList = Array.isArray(tags) ? [...new Set(tags.filter((t): t is string => typeof t === "string" && allowed.has(t)))] : [];
     if (productId !== undefined && (typeof productId !== "string" || !UUID_PATTERN.test(productId))) {
       return NextResponse.json({ error: "Invalid product" }, { status: 400 });
     }
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
         userId: shop.ownerId,
         type: "review",
         title: "New review on your shop",
-        message: `${rating}/5 stars${tagList.length ? ` · ${tagList.join(", ").replace(/_/g, " ")}` : ""}${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
+        message: `${rating}/5 stars${tagList.length ? ` · ${reviewTagLabels(tagList).join(", ").toLowerCase()}` : ""}${typeof comment === "string" && comment.trim() ? `: "${comment.trim().slice(0, 60)}"` : ""}`,
         actionUrl: `/shop/orders/${orderId}`,
       });
       // Tell the shop owner's order page and shop home to refresh so the

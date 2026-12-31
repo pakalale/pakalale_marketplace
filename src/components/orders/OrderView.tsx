@@ -28,6 +28,7 @@ import {
   showToast,
 } from "@/components/pk";
 import { collectText, pickupDayText } from "@/lib/collectDay";
+import { isLowRating, reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
 import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/format";
 import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
@@ -35,7 +36,6 @@ import { cn } from "@/lib/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   CANCEL_REASONS,
-  REVIEW_TAGS,
   STAR_WORDS,
   cancelReason,
   cancelTitle,
@@ -333,6 +333,10 @@ function ReviewSheet({
     setRating(initial);
   }
 
+  // Going from 5 stars to 2 changes the question, so answers to the other one don't count.
+  const choices = rating ? reviewTagsFor(rating) : [];
+  const chosen = tags.filter((key) => choices.some((c) => c.key === key));
+
   const post = async () => {
     if (!rating) {
       setError("Choose how many stars.");
@@ -343,7 +347,7 @@ function ReviewSheet({
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: order.id, productId: order.items[0]?.productId, rating, tags, comment: comment.trim() || undefined }),
+      body: JSON.stringify({ orderId: order.id, productId: order.items[0]?.productId, rating, tags: chosen, comment: comment.trim() || undefined }),
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
@@ -353,7 +357,7 @@ function ReviewSheet({
     }
     onOpenChange(false);
     showToast("Review posted. Thank you.");
-    onPosted({ rating, comment: comment.trim(), tags });
+    onPosted({ rating, comment: comment.trim(), tags: chosen });
   };
 
   return (
@@ -374,21 +378,25 @@ function ReviewSheet({
             <span>{STAR_WORDS[rating]}</span>
           </span>
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="pk-label">What went well?</span>
-          <div className="flex flex-wrap gap-2">
-            {REVIEW_TAGS.map((t) => (
-              <Chip
-                key={t.key}
-                className="pk-chip-outline"
-                selected={tags.includes(t.key)}
-                onClick={() => setTags((list) => (list.includes(t.key) ? list.filter((k) => k !== t.key) : [...list, t.key]))}
-              >
-                {t.label}
-              </Chip>
-            ))}
+        {rating > 0 && (
+          <div className="flex flex-col gap-2" role="group" aria-labelledby="review-why">
+            <span id="review-why" className="pk-label">
+              {isLowRating(rating) ? "What went wrong?" : "What went well?"}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {choices.map((t) => (
+                <Chip
+                  key={t.key}
+                  className="pk-chip-outline"
+                  selected={tags.includes(t.key)}
+                  onClick={() => setTags((list) => (list.includes(t.key) ? list.filter((k) => k !== t.key) : [...list, t.key]))}
+                >
+                  {t.label}
+                </Chip>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <TextArea
           label="Your review"
           optional
@@ -517,7 +525,7 @@ function HistoryCard({ order }: { order: BuyerOrder }) {
 
 function ReviewCard({ order, onRate }: { order: BuyerOrder; onRate: (stars: number) => void }) {
   if (order.review) {
-    const tags = REVIEW_TAGS.filter((t) => order.review?.tags.includes(t.key)).map((t) => t.label);
+    const tags = reviewTagLabels(order.review.tags);
     return (
       <Card className="gap-2.5">
         <h2 className="m-0 text-title-sm font-semibold">Your review</h2>

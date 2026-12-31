@@ -102,15 +102,6 @@ export const CANCEL_REASONS = ["I ordered by mistake", "I found it somewhere els
 /** Words for the review stars. */
 export const STAR_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
 
-/** The review sheet's "What went well?" chips and the keys the API keeps. */
-export const REVIEW_TAGS: { key: string; label: string }[] = [
-  { key: "on_time", label: "On time" },
-  { key: "friendly", label: "Friendly" },
-  { key: "as_described", label: "As described" },
-  { key: "good_price", label: "Good price" },
-  { key: "easy_to_find", label: "Easy to find" },
-];
-
 /** Google Maps directions to the shop's pin, or a search for its address. */
 export function shopDirections(shop: BuyerOrder["shop"]): string | null {
   if (shop.location) return `https://www.google.com/maps/dir/?api=1&destination=${shop.location.lat},${shop.location.lng}`;

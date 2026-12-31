@@ -68,7 +68,7 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
             <span>You rated it {order.review.rating}/5</span>
           </span>
         ) : (
-          <Button size="sm" variant="ghost" icon={Icons.rating} className="-ml-3" onClick={() => router.push(`${href}?review=1`)}>
+          <Button size="sm" variant="primary" icon={Icons.rating} onClick={() => router.push(`${href}?review=1`)}>
             Rate
           </Button>
         )}

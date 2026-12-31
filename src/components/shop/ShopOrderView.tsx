@@ -22,6 +22,7 @@ import {
   type MenuAction,
 } from "@/components/pk";
 import { formatDateTime, formatMoney, formatNumber, shortOrderId } from "@/lib/format";
+import { reviewTagLabels } from "@/lib/reviewTags";
 import { timeAndDay } from "@/lib/replyLimit";
 import { cn } from "@/lib/utils";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -278,11 +279,11 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
             <span className="text-ink-disabled">{"★".repeat(5 - o.review.rating)}</span>
           </span>
           {o.review.comment && <span className="text-body-sm text-ink">{o.review.comment}</span>}
-          {o.review.tags && o.review.tags.length > 0 && (
+          {reviewTagLabels(o.review.tags ?? []).length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {o.review.tags.map((tag) => (
+              {reviewTagLabels(o.review.tags).map((tag) => (
                 <span key={tag} className="rounded-full bg-fill-muted px-2 py-0.5 text-caption text-ink-muted">
-                  {tag.replace(/_/g, " ")}
+                  {tag}
                 </span>
               ))}
             </div>

@@ -3,6 +3,12 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Image as ImageIcon, Paperclip, Mic, X, Camera, FileText, Square, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  VOICE_AUDIO_CONSTRAINTS,
+  createVoiceRecorder,
+  prefetchVoiceUploadTicket,
+  uploadVoice,
+} from "@/lib/uploadVoice";
 
 interface MessageInputProps {
   onSendMessage: (content: string, type?: "text" | "image" | "file" | "voice") => void;
@@ -115,12 +121,9 @@ export default function MessageInput({
         alert("Voice recording requires HTTPS. Please use https:// or access via localhost.");
         return;
       }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : "audio/webm",
-      });
+      const ticketPromise = prefetchVoiceUploadTicket();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: VOICE_AUDIO_CONSTRAINTS });
+      const mediaRecorder = createVoiceRecorder(stream);
 
       audioChunksRef.current = [];
       mediaRecorderRef.current = mediaRecorder;
@@ -154,30 +157,20 @@ export default function MessageInput({
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || "audio/webm" });
 
         // Show voice note immediately with local blob URL
         const blobUrl = URL.createObjectURL(audioBlob);
         onPendingVoice?.(blobUrl);
 
-        // Upload voice note to Cloudinary in background
+        // Upload voice note straight to Cloudinary in background
         try {
-          const formData = new FormData();
-          const file = new File([audioBlob], `voice-${Date.now()}.webm`, { type: "audio/webm" });
-          formData.append("file", file);
-          formData.append("folder", "pakalale/voice");
-          formData.append("type", "audio");
-          const res = await fetch("/api/upload", { method: "POST", body: formData });
-          if (res.ok) {
-            const data = await res.json();
-            onSendMessage(data.url, "voice");
-            // Revoke blob URL after Cloudinary URL is available
-            URL.revokeObjectURL(blobUrl);
-          } else {
-            console.error("Voice upload failed");
-          }
+          const url = await uploadVoice(audioBlob, ticketPromise);
+          onSendMessage(url, "voice");
         } catch (err) {
           console.error("Voice upload error:", err);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
         }
 
         // Cleanup
@@ -187,7 +180,7 @@ export default function MessageInput({
         analyserRef.current = null;
       };
 
-      mediaRecorder.start(100); // Collect data every 100ms for smooth waveform
+      mediaRecorder.start(250); // Collect data every 250ms for smooth waveform
       setIsRecording(true);
       setRecordingTime(0);
 

@@ -572,10 +572,19 @@ export function OrderView({ orderId }: { orderId: string }) {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: orderId, status: "arrived" }),
-    }).catch(() => null);
+    }).catch((error) => {
+      console.error("arrived network error:", error);
+      return null;
+    });
     setArriving(false);
-    if (!res?.ok) {
-      showToast("Couldn't tell the shop. Try again.");
+    if (!res) {
+      showToast("Couldn't tell the shop. Check your connection and try again.");
+      return;
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      console.error("arrived failed:", res.status, data);
+      showToast(data?.error ? `${data.error}` : "Couldn't tell the shop. Try again.");
       return;
     }
     showToast(`${order?.shop.name ?? "The shop"} knows you're here`);

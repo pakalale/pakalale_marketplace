@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { saveMedia } from "@/lib/media";
 import { getSessionUser } from "@/lib/session";
@@ -101,13 +101,21 @@ export async function POST(request: NextRequest) {
     // The phone found see-through pixels while shrinking the photo; only a display hint.
     if (result.resourceType === "image") await saveMedia(result.url, result.width, result.height, result.colour, formData.get("hasAlpha") === "true");
 
-    // Broadcast upload completion
-    await broadcast(uploadTopic(sessionId!), "upload_completed", {
-      url: result.url,
-      publicId: result.publicId,
-      format: result.format,
-      resourceType: result.resourceType,
-    });
+    // Broadcast upload completion after response returns so callers don't wait on realtime fan-out.
+    if (sessionId) {
+      const payload = {
+        url: result.url,
+        publicId: result.publicId,
+        format: result.format,
+        resourceType: result.resourceType,
+      };
+      const notify = () => broadcast(uploadTopic(sessionId!), "upload_completed", payload).catch(() => undefined);
+      try {
+        after(notify);
+      } catch {
+        void notify();
+      }
+    }
 
     return NextResponse.json({
       url: result.url,

@@ -20,6 +20,8 @@ export interface ViewLine {
   price: number;
   quantity: number;
   stock: number;
+  /** Sold without a stock count (a service): show no number. */
+  uncounted: boolean;
   variantLabel: string | null;
   /** "Brown · Size 40". */
   variantText: string | null;
@@ -40,6 +42,8 @@ export interface ViewShop {
   address: string | null;
   statusLabel: string | null;
   today: string | null;
+  /** When it opens next, if it is closed now. */
+  opensAt: string | null;
   trading: boolean;
   reason: string | null;
   lines: ViewLine[];
@@ -153,6 +157,7 @@ function groupByShop(items: CartItem[], check: CartCheck | null, notes: Record<s
       price: item.price,
       quantity: item.quantity,
       stock: c ? c.stock : item.stock,
+      uncounted: c ? c.uncounted : Boolean(item.uncounted),
       variantLabel: c?.variantLabel ?? item.variantLabel ?? null,
       variantText: c?.variantText ?? item.variantLabel ?? null,
       state,
@@ -172,6 +177,7 @@ function groupByShop(items: CartItem[], check: CartCheck | null, notes: Record<s
         address: info?.address ?? null,
         statusLabel: info?.status?.label ?? null,
         today: info?.today ?? null,
+        opensAt: info?.opensAt ?? null,
         trading: info?.trading ?? true,
         reason: info?.reason ?? null,
         lines: [],

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ElementType, type ReactNode } from "react";
 import { Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { formatEndsAt, formatNumber, formatRelative, plural } from "@/lib/format";
+import { formatDate, formatNumber, formatPosted, plural } from "@/lib/format";
 import type { Photo } from "@/lib/photoShape";
 import { Button, IconButton } from "./Button";
 import { Picture } from "./Commerce";
@@ -39,10 +39,14 @@ export interface FeedPostData {
     wasPrice?: number | null;
     stock: number;
     isService?: boolean;
+    /** A real service (a haircut): the button says Book. */
+    bookable?: boolean;
     photo?: string | null;
     href: string;
     /** Promos: when the price goes back. */
     endsAt?: string | Date | null;
+    /** The promotion this post announced is over; the price shown is today's. */
+    promoEndedAt?: string | Date | null;
   } | null;
   likes: number;
   comments: number;
@@ -97,6 +101,7 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
   const soldOut = Boolean(p.product && !p.product.isService && p.product.stock <= 0);
   const ending = p.kind === "promo" ? p.product?.endsAt : null;
   const isPromoEnded = Boolean(ending && new Date(ending).getTime() < Date.now());
+  const endedAt = p.product?.promoEndedAt ?? (isPromoEnded ? ending : null);
   const originalPrice = p.product?.wasPrice ?? p.product?.price;
   const displayPrice = isPromoEnded
     ? { price: originalPrice, wasPrice: undefined }
@@ -118,7 +123,8 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             {p.author.verified && <VerifiedTick />}
             {p.author.you && <span className="pk-post-you">· You</span>}
           </div>
-          <Meta items={[p.author.isShop ? "Shop" : "Customer", p.marketName, formatRelative(p.createdAt)]} />
+          {/* No "Shop", so the market and date fit on phones: a shop's logo is square and its name opens the shop. "Looking for" already says it's a buyer. */}
+          <Meta items={[p.author.isShop || p.kind === "looking_for" ? null : "Customer", p.marketName, formatPosted(p.createdAt)]} />
         </div>
         {kind && (
           <StatusPill tone={kind.tone} icon={p.kind === "promo" ? undefined : kind.icon}>
@@ -151,10 +157,10 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             </Link>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <Price amount={(displayPrice?.price ?? p.product.price)} was={displayPrice?.wasPrice} />
-              {isPromoEnded ? (
-                <span className="pk-ends">
+              {endedAt ? (
+                <span className="pk-ends whitespace-normal!">
                   <Icons.time aria-hidden />
-                  Promotion ended {formatEndsAt(ending!)}
+                  Promotion ended {formatDate(endedAt)}
                 </span>
               ) : ending && !soldOut ? (
                 <span className="pk-ends">
@@ -167,8 +173,8 @@ export function FeedPost({ post: p, liked, saved, onLike, onComment, onShare, on
             </div>
           </div>
           {productAction ?? (onAdd && (
-            <Button variant="primary" icon={Icons.add} onClick={onAdd} disabled={soldOut} aria-label={`Add ${p.product.name} to cart`}>
-              Add
+            <Button variant="primary" icon={p.product.bookable ? Icons.time : Icons.add} onClick={onAdd} disabled={soldOut} aria-label={p.product.bookable ? `Book ${p.product.name}` : `Add ${p.product.name} to cart`}>
+              {p.product.bookable ? "Book" : "Add"}
             </Button>
           ))}
         </div>

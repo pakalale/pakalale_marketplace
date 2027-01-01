@@ -59,22 +59,23 @@ export function OrderTracker({ steps, current, className }: TrackerProps) {
   );
 }
 
-/** Dots only, for the order card; the words are in the label. */
+/** For the order card: the dots, and which step it is on in words. */
 export function OrderTrackerCompact({ steps, current, className }: TrackerProps) {
   return (
-    <div
-      className={cn("pk-track pk-track-compact", className)}
-      role="img"
-      aria-label={`Step ${current + 1} of ${steps.length}: ${steps[current]?.label.toLowerCase()}`}
-    >
-      {steps.map((s, i) => {
-        const st = stepState(i, current);
-        return (
-          <div key={s.label} className={cn("pk-track-step", st === "done" && "pk-track-done", st === "now" && "pk-track-now")}>
-            <span className="pk-track-dot" />
-          </div>
-        );
-      })}
+    <div className={cn("flex flex-col gap-2", className)}>
+      <div className="pk-track pk-track-compact" aria-hidden>
+        {steps.map((s, i) => {
+          const st = stepState(i, current);
+          return (
+            <div key={s.label} className={cn("pk-track-step", st === "done" && "pk-track-done", st === "now" && "pk-track-now")}>
+              <span className="pk-track-dot" />
+            </div>
+          );
+        })}
+      </div>
+      <span className="text-caption text-ink-muted">
+        Step {current + 1} of {steps.length}: <b className="font-semibold text-ink">{steps[current]?.label}</b>
+      </span>
     </div>
   );
 }

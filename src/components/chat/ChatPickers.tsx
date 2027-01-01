@@ -7,13 +7,14 @@ import { formatMoney, shortOrderId } from "@/lib/format";
 import type { BuyerOrder } from "@/components/orders/buyerShared";
 import { itemSummary } from "@/components/orders/buyerShared";
 
-export type AttachChoice = "photo" | "camera" | "product" | "order" | "location";
+export type AttachChoice = "photo" | "camera" | "product" | "order" | "shop_location" | "location";
 
 const CHOICES: { value: AttachChoice; label: string; icon: ElementType }[] = [
   { value: "photo", label: "Photo", icon: Icons.photos },
   { value: "camera", label: "Camera", icon: Icons.takePhoto },
   { value: "order", label: "My order", icon: Icons.ordersCustomer },
-  { value: "location", label: "Location", icon: Icons.marketLocation },
+  { value: "shop_location", label: "Shop location", icon: Icons.shop },
+  { value: "location", label: "My location", icon: Icons.marketLocation },
 ];
 
 /** The "+" sheet: what can go into a chat besides words. */
@@ -29,7 +30,7 @@ export function AttachSheet({ open, onOpenChange, onChoose, hide = [] }: { open:
               onClick={() => onChoose(c.value)}
               className="flex min-h-[44px] flex-col items-center gap-2 rounded-[var(--radius-md)] py-1 text-caption text-ink transition-colors duration-[120ms] hover:bg-fill-muted"
             >
-              <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand dark:text-[var(--icon-tint)]">
                 <c.icon className="pk-ico" aria-hidden />
               </span>
               {c.label}

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { invalidateCache } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { productSlug } from "@/lib/productLink";
+import { afterReply } from "@/lib/afterReply";
 import { alertSavers } from "@/lib/savedProducts";
 import { ownShop } from "@/lib/shopHome";
 import { createShopPost } from "@/lib/shopPosts";
@@ -400,10 +401,12 @@ export async function updateShopProduct(ownerId: string, productId: string, inpu
   });
   changed();
   const shelf = (p: { stock: number; isAvailable: boolean; isService: boolean; trackStock: boolean }) => ({ stock: countsStock(p) ? p.stock : 1, isAvailable: p.isAvailable });
-  void alertSavers(
-    { id: before.id, slug: before.slug, name: input.name },
-    { ...shelf(before), price: before.price },
-    { ...shelf({ stock: input.stock, isAvailable: input.visible, isService: input.kind === "service", trackStock: input.trackStock }), price: input.price }
+  afterReply(() =>
+    alertSavers(
+      { id: before.id, slug: before.slug, name: input.name },
+      { ...shelf(before), price: before.price },
+      { ...shelf({ stock: input.stock, isAvailable: input.visible, isService: input.kind === "service", trackStock: input.trackStock }), price: input.price }
+    )
   );
   return { id: before.id };
 }
@@ -431,7 +434,7 @@ export async function setProductStock(ownerId: string, productId: string, stock:
   if (before.optionNames.length) return { error: "Change the stock of each version on the product's page.", status: 400, code: "HAS_VERSIONS" };
   await prisma.product.update({ where: { id: before.id }, data: { stock } });
   changed();
-  void alertSavers(before, before, { ...before, stock });
+  afterReply(() => alertSavers(before, before, { ...before, stock }));
   return { id: before.id, stock };
 }
 

@@ -37,6 +37,8 @@ export interface BrowseResult {
   marketCount: number;
   endingToday: number;
   sort: SortKey;
+  /** Nothing matched the search as typed, so these are the results for `to`. */
+  corrected?: { from: string; to: string } | null;
   markets: { slug: string; name: string; count: number }[];
   /** Deals only: top-level categories that have deals, ignoring the picked one. */
   dealCategories?: { slug: string; name: string; count: number }[];
@@ -83,6 +85,8 @@ export function toSavedItem(p: DiscoverProduct): ProductData {
     images: p.photos,
     category: "",
     stock: p.stock,
+    isService: p.isService,
+    bookable: p.bookable,
     isAvailable: true,
     shopId: { id: p.shopId, name: p.shopName },
     views: 0,
@@ -502,6 +506,7 @@ export function DiscoverProductGrid({
             wasPrice: p.wasPrice,
             stock: p.stock,
             isService: p.isService,
+            bookable: p.bookable,
             photo: p.photo,
             photoInfo: p.photoDetails?.[0],
             rating: p.rating,

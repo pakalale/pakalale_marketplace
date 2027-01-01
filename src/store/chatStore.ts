@@ -3,9 +3,9 @@
 import { create } from "zustand";
 
 interface ChatUnreadState {
+  /** Chats with something unread, the same number as the "Unread" filter. */
   totalUnread: number;
   setTotalUnread: (count: number) => void;
-  incrementUnread: () => void;
   resetUnread: () => void;
 }
 
@@ -17,6 +17,5 @@ interface ChatUnreadState {
 export const useChatStore = create<ChatUnreadState>()((set) => ({
   totalUnread: 0,
   setTotalUnread: (count) => set({ totalUnread: Math.max(0, count) }),
-  incrementUnread: () => set((state) => ({ totalUnread: state.totalUnread + 1 })),
   resetUnread: () => set({ totalUnread: 0 }),
 }));

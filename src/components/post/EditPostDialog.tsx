@@ -11,6 +11,7 @@ import MediaCollage from "@/components/MediaCollage";
 import UploadProgressBar from "@/components/UploadProgressBar";
 import { useUpload } from "@/hooks/useUpload";
 import { updateFeedPost } from "@/hooks/useApi";
+import { priceMismatch } from "@/lib/textPrices";
 
 interface EditPostDialogProps {
   open: boolean;
@@ -21,6 +22,9 @@ interface EditPostDialogProps {
     images?: string[];
     locationId?: string;
     updatedAt?: string;
+    /** What the linked product sells at, to warn about a different price in the text. */
+    price?: number;
+    normalPrice?: number | null;
   };
   onSaved: (updated: {
     content: string;
@@ -39,6 +43,7 @@ function EditPostForm({
   const [images, setImages] = useState<string[]>(post.images || []);
   const [locationId, setLocationId] = useState(post.locationId || "");
   const [saving, setSaving] = useState(false);
+  const wrongPrice = post.price ? priceMismatch(content, post.price, post.normalPrice) : null;
 
   const {
     upload: uploadMedia,
@@ -107,6 +112,11 @@ function EditPostForm({
           placeholder="Update your post..."
           className="resize-none"
         />
+        {wrongPrice && (
+          <p role="status" className="m-0 rounded-md bg-warning-soft px-3 py-2 text-body-sm text-ink">
+            {wrongPrice}
+          </p>
+        )}
 
         <UploadProgressBar uploading={uploading} progress={progress} error={uploadError} />
 

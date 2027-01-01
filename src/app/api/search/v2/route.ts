@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
         isAvailable: product.isAvailable,
         views: product.views,
         reviews: product.reviews,
-        rating: product.rating === null ? 0 : Number(product.rating),
+        rating: Number(product.ratingScore ?? 0),
         discount: product.discount === null ? 0 : Number(product.discount),
         createdAt: product.createdAt,
       };

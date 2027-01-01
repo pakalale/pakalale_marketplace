@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { UUID } from "@/lib/checkout";
-import { createBulkNotifications, createNotification } from "@/lib/notifications";
+import { ORDER_REPORTED_TITLE, createBulkNotifications, createNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { shortOrderId } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       createNotification({
         userId: order.shop.ownerId,
         type: "order",
-        title: "A customer reported a problem",
+        title: ORDER_REPORTED_TITLE,
         message: `Order #${shortId} was reported. We'll look into it and may contact you.`,
         actionUrl: `/shop/orders/${order.id}`,
         relatedId: order.id,

@@ -16,6 +16,7 @@ export interface AddableProduct {
   photo?: string | null;
   stock: number;
   isService?: boolean;
+  bookable?: boolean;
   shopId: string;
   shopName: string;
   hasOptions?: boolean;
@@ -50,13 +51,14 @@ export function useAddToCart() {
       price: variant?.price ?? p.price,
       originalPrice: variant ? undefined : (p.wasPrice ?? undefined),
       stock: p.isService ? Math.max(quantity, 1) : (variant?.stock ?? p.stock),
+      ...(p.isService ? { uncounted: true } : {}),
       shopId: p.shopId,
       shopName: p.shopName,
       ...(variant ? { variantId: variant.id, variantLabel: variant.label } : {}),
     };
     addItem(line, quantity);
     // Visitors fill a cart too; the cart asks them to sign in when they order.
-    showToast("Added to cart", { action: { label: "View cart", onClick: () => router.push("/cart") } });
+    showToast(p.bookable ? "In your cart. Pick your day at checkout" : "Added to cart", { action: { label: "View cart", onClick: () => router.push("/cart") } });
   };
 
   /** Cards and posts: choose options first when the product has them. */

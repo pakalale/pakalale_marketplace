@@ -25,6 +25,7 @@ import { useAddToCart } from "@/components/product/useAddToCart";
 import type { LookingValues } from "@/components/home/LookingForComposer";
 import { calendarDaysBetween, formatDate, formatMoney, formatRelative, plural } from "@/lib/format";
 import { productHref } from "@/lib/productLink";
+import { stockWords } from "@/lib/stockCount";
 import { cn } from "@/lib/utils";
 
 /** What /api/looking/<postId> returns (see src/lib/lookingFor.ts). */
@@ -40,6 +41,7 @@ export interface LookingReply {
     wasPrice: number | null;
     stock: number;
     isService: boolean;
+    bookable: boolean;
     photo: string | null;
     hasOptions: boolean;
     shopId: string;
@@ -150,12 +152,12 @@ function ReplyCard({ reply, own, returnTo }: { reply: LookingReply; own?: boolea
           {p && canAdd ? (
             <Button
               variant="primary"
-              icon={Icons.add}
+              icon={p.bookable ? Icons.time : Icons.add}
               onClick={() =>
-                addOrChoose({ id: p.id, slug: p.slug, name: p.name, price: p.price, wasPrice: p.wasPrice, photo: p.photo, stock: p.isService ? 1 : p.stock, isService: p.isService, shopId: p.shopId, shopName: p.shopName, hasOptions: p.hasOptions })
+                addOrChoose({ id: p.id, slug: p.slug, name: p.name, price: p.price, wasPrice: p.wasPrice, photo: p.photo, stock: p.isService ? 1 : p.stock, isService: p.isService, bookable: p.bookable, shopId: p.shopId, shopName: p.shopName, hasOptions: p.hasOptions })
               }
             >
-              Add to cart
+              {p.bookable ? "Book" : "Add to cart"}
             </Button>
           ) : p ? (
             <Button disabled>Sold out</Button>
@@ -427,7 +429,7 @@ function ReplySheet({
                     <span className="pk-row-title">{p.name}</span>
                     <span className="pk-row-sub">
                       {formatMoney(p.price)}
-                      {!p.isService && typeof p.stock === "number" ? ` · ${p.stock > 0 ? `${p.stock} in stock` : "Sold out"}` : ""}
+                      {!p.isService && typeof p.stock === "number" ? ` · ${stockWords(p.stock)}` : ""}
                     </span>
                   </span>
                   {on && <Icons.success className="pk-ico flex-none text-ink-brand" aria-hidden />}

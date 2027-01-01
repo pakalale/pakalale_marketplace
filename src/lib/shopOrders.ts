@@ -69,7 +69,8 @@ export interface ShopOrder {
     joinedYear: number;
     ordersWithShop: number;
   };
-  review: { rating: number; comment: string; tags: string[] } | null;
+  /** The shop's stars, and the ones each item got (the buyer may skip items). */
+  review: { rating: number; comment: string; tags: string[]; items: { productId: string; rating: number }[] } | null;
   /** Wrong pickup codes left before handover locks. */
   codeTriesLeft: number;
   /** The order has a code to check at handover (older orders don't). */
@@ -110,7 +111,7 @@ const SELECT = {
       product: { select: { imagesUrl: true, pickupNote: true } },
     },
   },
-  reviews: { select: { rating: true, comment: true, tags: true }, take: 1 },
+  reviews: { select: { rating: true, comment: true, tags: true, items: { select: { productId: true, rating: true } } }, take: 1 },
 } satisfies Prisma.OrderSelect;
 
 type Row = Prisma.OrderGetPayload<{ select: typeof SELECT }>;
@@ -156,7 +157,7 @@ function toOrder(o: Row, ordersWithShop: number): ShopOrder {
       joinedYear: o.customer.createdAt.getUTCFullYear(),
       ordersWithShop,
     },
-    review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags } : null,
+    review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags, items: o.reviews[0].items } : null,
     codeTriesLeft: Math.max(0, PICKUP_CODE_TRIES - o.pickupCodeAttempts),
     hasCode: Boolean(o.pickupCode),
   };
@@ -238,8 +239,7 @@ export async function afterDecline(ownerId: string, orderId: string, input: { me
 
   const text = input.message?.trim().slice(0, MESSAGE_MAX);
   if (text) {
-    const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { firstName: true, lastName: true } });
-    const senderName = owner ? `${owner.firstName} ${owner.lastName}`.trim() : shop.name;
+    const senderName = shop.name;
     let chat = await findPairChat(order.customerId, ownerId);
     if (!chat) {
       const created = await prisma.chat.create({

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, Download, KeyRound, Lock, LogOut, Palette, User as UserIcon } from "lucide-react";
+import { useDeviceWord, type DeviceWord } from "@/lib/deviceWord";
 import { useKept } from "@/lib/pageMemory";
 import { Avatar, Button, Dialog, TextArea, ListRow, ListRowSkeleton, PhoneField, SelectField, Skeleton, Switch, TextField, TopBar, EmptyState } from "@/components/pk";
 import ImageViewerModal from "@/components/ImageViewerModal";
@@ -97,7 +98,7 @@ function useScope(): SettingsScope {
   );
 }
 
-const THEME_LABEL: Record<ThemePreference, string> = { light: "Light", dark: "Dark", system: "Same as phone" };
+const themeLabel = (pref: ThemePreference, device: DeviceWord) => (pref === "light" ? "Light" : pref === "dark" ? "Dark" : `Same as ${device}`);
 /** "+260975623742" or "0975623742" → "+260 97 562 3742"; anything else as typed. */
 function showPhone(raw: string | null | undefined) {
   const digits = (raw ?? "").replace(/\D/g, "");
@@ -130,7 +131,7 @@ function useSummary() {
   return { data, setData, failed: failed && !data, retry };
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState icon={Icons.error} title="This didn't load" action={<Button variant="primary" onClick={onRetry}>Try again</Button>}>
       Check your internet and try again.
@@ -138,7 +139,7 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("flex flex-col gap-2", className)}>
       {title && <h2 className="m-0 px-1 text-title-sm text-ink">{title}</h2>}
@@ -215,6 +216,7 @@ export function AccountHome() {
   const { user, logout } = useAuthStore();
   const { data, failed, retry } = useSummary();
   const { preference } = useTheme();
+  const device = useDeviceWord();
   const pushStatus = usePushStore((s) => s.status);
   const refreshPush = usePushStore((s) => s.refresh);
   useEffect(() => {
@@ -256,9 +258,9 @@ export function AccountHome() {
         </Group>
 
         <Group title="Settings" className="lg:hidden">
-          <ListRow icon={Icons.notifications} title="Notifications" subtitle={pushStatus === "on" ? "Push on this phone" : pushStatus ? "Push is off on this phone" : undefined} href={`${BASE}/notifications`} />
+          <ListRow icon={Icons.notifications} title="Notifications" subtitle={pushStatus === "on" ? `Push on this ${device}` : pushStatus ? `Push is off on this ${device}` : undefined} href={`${BASE}/notifications`} />
           <ListRow icon={Lock} title="Privacy and security" href={`${BASE}/privacy`} />
-          <ListRow icon={Palette} title="Appearance" subtitle={THEME_LABEL[preference]} href={`${BASE}/appearance`} />
+          <ListRow icon={Palette} title="Appearance" subtitle={themeLabel(preference, device)} href={`${BASE}/appearance`} />
         </Group>
 
         <Group>
@@ -423,6 +425,7 @@ const KINDS: { group: string; items: { kind: PushKind; title: string; text: stri
 ];
 
 export function NotificationSettings() {
+  const device = useDeviceWord();
   const { data, setData, failed, retry } = useSummary();
   const [busy, setBusy] = useState<PushKind | null>(null);
 
@@ -446,7 +449,7 @@ export function NotificationSettings() {
   return (
     <SettingsFrame title="Notifications">
       <div className="flex flex-col gap-5 lg:max-w-[640px]">
-        <Group title="This phone">
+        <Group title={`This ${device}`}>
           <Row>
             <PushSettings description="Alerts when Pakalale isn't open" />
           </Row>
@@ -542,6 +545,11 @@ export function PrivacySettings() {
 
         <Group title="Your data">
           <ListRow icon={Download} title="Download my data" subtitle="Your orders, messages, posts and saved items, as a file" href="/api/user/export" />
+          {scope.kind === "customer" ? (
+            <ListRow icon={Icons.delete} title="Delete my account" subtitle="30 days to change your mind" href={`${scope.base}/privacy/delete`} />
+          ) : (
+            <ListRow icon={Icons.delete} title="Close my shop and account" subtitle="Message us and we'll do it with you" href="/contact" />
+          )}
         </Group>
       </div>
 
@@ -662,6 +670,7 @@ function ThemeSwatch({ pref }: { pref: ThemePreference }) {
 }
 
 export function AppearanceSettings() {
+  const device = useDeviceWord();
   const { preference, setPreference } = useTheme();
   const saver = useDataSaver();
   return (
@@ -681,18 +690,18 @@ export function AppearanceSettings() {
                   className={cn("flex flex-col gap-2 rounded-[var(--radius-md)] p-1 text-center text-body-sm", on ? "font-semibold text-ink ring-2 ring-[var(--ink-brand)]" : "text-ink-muted")}
                 >
                   <ThemeSwatch pref={pref} />
-                  {THEME_LABEL[pref]}
+                  {themeLabel(pref, device)}
                 </button>
               );
             })}
           </div>
         </Group>
-        <p className="m-0 px-1 text-caption text-ink-muted">Saved on this device. &quot;Same as phone&quot; follows your phone&apos;s light or dark setting.</p>
+        <p className="m-0 px-1 text-caption text-ink-muted">Saved on this {device}. &quot;Same as {device}&quot; follows your {device}&apos;s light or dark setting.</p>
         <Group title="Data">
           <Row>
             <Switch
               label="Data saver"
-              description="Smaller photos, and posts with several photos show one until you tap. On by itself when your phone's data saver is on."
+              description={`Smaller photos, and posts with several photos show one until you tap. On by itself when your ${device}'s data saver is on.`}
               checked={saver}
               onChange={(e) => setDataSaver(e.target.checked)}
             />

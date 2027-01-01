@@ -7,7 +7,7 @@ import { useAuthStore } from "@/store/authStore";
 import { Button, TextField, buttonClass } from "@/components/pk";
 import GoogleButton, { GOOGLE_ERRORS } from "@/components/auth/GoogleButton";
 import { AuthFrame, FormAlert, OrLine, PasswordInput } from "@/components/auth/AuthFrame";
-import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
+import { CLOSING_PAGE, destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
 import { EMAIL_PATTERN } from "@/lib/authTokens";
 import Logo from "@/components/brand/Logo";
 
@@ -51,6 +51,7 @@ function LoginForm() {
     fetch("/api/auth/me")
       .then(async (res) => {
         const result = await res.json();
+        if (result.closing) return router.replace(CLOSING_PAGE);
         if (!res.ok || !result.user) throw new Error("Could not load Google account");
         login(result.user);
         router.replace(destinationAfterLogin(result.user.role, next()));
@@ -86,6 +87,7 @@ function LoginForm() {
         else setProblem({ kind: "message", title: result.error || "We couldn't sign you in. Try again." });
         return;
       }
+      if (result.closing) return router.replace(CLOSING_PAGE);
       login(result.user);
       router.replace(destinationAfterLogin(result.user.role, next()));
     } catch {

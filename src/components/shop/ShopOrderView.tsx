@@ -22,7 +22,10 @@ import {
   type MenuAction,
 } from "@/components/pk";
 import { formatDateTime, formatMoney, formatNumber, shortOrderId } from "@/lib/format";
+import { reviewTagLabels } from "@/lib/reviewTags";
+import { timeAndDay } from "@/lib/replyLimit";
 import { cn } from "@/lib/utils";
+import { useNotificationStore } from "@/store/notificationStore";
 import { useAuthStore } from "@/store/authStore";
 import { DeclineSheet, useMessageBuyer, useOrderSteps } from "./OrderActions";
 import { ShopDesktopBar } from "./ShopHome";
@@ -60,7 +63,10 @@ export function ShopOrderView({ orderId }: { orderId: string }) {
         .then(async (r) => {
           if (r.status === 404) return "missing" as const;
           if (!r.ok) throw new Error("order");
-          return (await r.json()) as { order: ShopOrder };
+          const data = (await r.json()) as { order: ShopOrder; unreadCount?: number };
+          // Opening the order read its alerts.
+          if (typeof data.unreadCount === "number") useNotificationStore.getState().setUnreadCount(data.unreadCount);
+          return data;
         })
         .then((d) => {
           if (!active) return;
@@ -236,7 +242,7 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       text = (
         <>
           Confirm if you can have it ready{by ? ` by ${by === "Today" || by === "Tomorrow" ? by.toLowerCase() : by}` : ""}.{" "}
-          {left !== null && (left > 0 ? `If you don't reply in ${minutesText(left)}, it cancels.` : "It's about to cancel. Reply now.")}
+          {left !== null && (left > 60 && o.confirmBy ? `If you don't reply by ${timeAndDay(o.confirmBy)}, it cancels.` : left > 0 ? `If you don't reply in ${minutesText(left)}, it cancels.` : "It's about to cancel. Reply now.")}
         </>
       );
       break;
@@ -251,7 +257,7 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       break;
     case "cancelled":
       heading = o.cancelledBy === "shop" ? "You declined this order" : o.cancelledBy === "buyer" ? `${first} cancelled this order` : o.cancelledBy === "system" ? "This order cancelled itself" : "This order was cancelled";
-      text = o.cancelledBy === "system" ? `It wasn't confirmed within the hour, so ${first} was told and nothing was taken from your stock.` : cancelLine(o);
+      text = o.cancelledBy === "system" ? `It wasn't confirmed in time, so ${first} was told and nothing was taken from your stock.` : cancelLine(o);
       break;
     default:
       heading = `${first} is on the way`;
@@ -268,16 +274,22 @@ function StatusCard({ order: o }: { order: ShopOrder }) {
       {o.status !== "cancelled" && o.method === "pickup" && <OrderTracker steps={PICKUP_STEPS} current={stepOf(o)} className="mt-1" />}
       {o.review && (
         <div className="flex flex-col gap-1 rounded-[var(--radius-md)] bg-fill-muted p-3">
-          <span className="text-body-sm font-semibold text-amber-500" aria-label={`${o.review.rating} out of 5 stars`}>
-            {"★".repeat(o.review.rating)}
-            <span className="text-ink-disabled">{"★".repeat(5 - o.review.rating)}</span>
-          </span>
+          {/* The shop's own stars, then the ones each item got. */}
+          {[{ productId: "shop", rating: o.review.rating }, ...(o.review.items ?? [])].map((r) => (
+            <span key={r.productId} className="flex items-center justify-between gap-3 text-body-sm">
+              <span className="min-w-0 truncate text-ink">{r.productId === "shop" ? "Your shop" : o.items.find((i) => i.productId === r.productId)?.name}</span>
+              <span className="flex-none text-amber-500" role="img" aria-label={`${r.rating} out of 5 stars`}>
+                {"★".repeat(r.rating)}
+                <span className="text-ink-disabled">{"★".repeat(5 - r.rating)}</span>
+              </span>
+            </span>
+          ))}
           {o.review.comment && <span className="text-body-sm text-ink">{o.review.comment}</span>}
-          {o.review.tags && o.review.tags.length > 0 && (
+          {reviewTagLabels(o.review.tags ?? []).length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {o.review.tags.map((tag) => (
+              {reviewTagLabels(o.review.tags).map((tag) => (
                 <span key={tag} className="rounded-full bg-fill-muted px-2 py-0.5 text-caption text-ink-muted">
-                  {tag.replace(/_/g, " ")}
+                  {tag}
                 </span>
               ))}
             </div>
@@ -336,7 +348,7 @@ function OrderCard({ order: o }: { order: ShopOrder }) {
         ))}
       </ul>
       <dl className="m-0 flex flex-col gap-1 border-t border-line pt-3 text-body-sm">
-        {o.collectBy && o.status !== "cancelled" && <Row label="Collect by">{dayText(o.collectBy)}</Row>}
+        {o.collectBy && o.status !== "cancelled" && <Row label="Pickup day">{dayText(o.collectBy)}</Row>}
         <Row label="Payment">{o.paidWith ? `${paymentWord(o.paidWith)}, paid` : `${paymentWord(o.payment)} at pickup`}</Row>
         {o.note && <Row label="Buyer's note">{o.note}</Row>}
         {notes.length > 0 && <Row label="Your pickup note">{notes.join(" ")}</Row>}
@@ -433,6 +445,7 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
           {o.readyAt && <span className="text-caption text-ink-muted">Ready since {whenPlaced(o.readyAt)}</span>}
         </div>
         <h2 className="m-0 text-title font-semibold text-ink">Hand over to {first}</h2>
+        {o.collectBy && <p className="m-0 text-body text-ink-muted">Pickup day: {dayText(o.collectBy)}</p>}
         <OrderTracker steps={PICKUP_STEPS} current={2} className="mt-1" />
       </Card>
 

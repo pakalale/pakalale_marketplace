@@ -43,7 +43,7 @@ The app uses PostgreSQL only. Never commit `.env` or print connection credential
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` for uploads.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` are optional. Without SMTP, dev prints email links to the server log, and production skips email verification (`src/lib/email.ts`).
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` turn on "Continue with Google". Without them, the button sends people back to `/login` with a message.
-- `CRON_SECRET` lets `/api/cron/expire-orders` run (the 1-hour order limit). Set the same value in Vercel and as a GitHub repository secret; `.github/workflows/expire-orders.yml` calls the route every 5 minutes and `vercel.json` adds a daily run (Hobby allows cron once a day). Without it the route refuses every call; overdue orders still cancel when anyone reads them.
+- `CRON_SECRET` lets `/api/cron/expire-orders` run (the 1-hour order limit). Set the same value in Vercel and as a GitHub repository secret; `.github/workflows/expire-orders.yml` calls the route every 5 minutes and `vercel.json` adds a daily run (Hobby allows cron once a day). Without it the route refuses every call; overdue orders still cancel when anyone reads them. The daily `/api/cron/delete-accounts` (accounts whose 30-day wait is over, `src/lib/accountDeletion.ts`) uses the same key.
 - `MAINTENANCE_MODE` shows the maintenance page everywhere (checked in the root layout).
 - `PORT`, `HOSTNAME`
 

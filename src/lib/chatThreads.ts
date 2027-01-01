@@ -41,11 +41,11 @@ export interface OrderLineMeta {
 export type CardMeta =
   | { kind: "product"; productId: string }
   | { kind: "order"; orderId: string }
-  | { kind: "location"; lat: number; lng: number };
+  | { kind: "location"; lat: number; lng: number; shop?: boolean };
 
 export function invalidateChatCaches(chatId: string, participantIds: string[]) {
   invalidateCache(`chat:messages:${chatId}`);
-  participantIds.forEach((id) => invalidateCache(`chat:list:${id}`));
+  participantIds.forEach((id) => invalidateCache(`notif:${id}:messages`));
 }
 
 /** The conversation between exactly these two people, if there is one. */
@@ -65,10 +65,12 @@ function lineText(event: OrderEvent, code: string) {
   return { placed: `Order ${code} placed`, confirmed: `Order ${code} confirmed`, ready: `Order ${code} is ready`, arrived: `Buyer is at the shop for ${code}`, collected: `Order ${code} collected`, cancelled: `Order ${code} cancelled` }[event];
 }
 
-async function senderFor(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, role: true } });
+/** Who a message is from. Buyers know the shop, not its owner, so a shop's messages and their alerts carry the shop's name. */
+export async function senderFor(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, role: true, shops: { take: 1, select: { name: true } } } });
   if (!user) return null;
-  return { name: `${user.firstName} ${user.lastName}`.trim(), role: user.role === "ShopOwner" ? ("ShopOwner" as const) : ("Customer" as const) };
+  const shopName = user.role === "ShopOwner" ? user.shops[0]?.name : undefined;
+  return { name: shopName || `${user.firstName} ${user.lastName}`.trim(), role: user.role === "ShopOwner" ? ("ShopOwner" as const) : ("Customer" as const) };
 }
 
 /**
@@ -168,6 +170,8 @@ export interface ChatAboutOrder {
 }
 export interface ChatAboutProduct {
   kind: "product";
+  /** A service: the quick button says Book. */
+  bookable: boolean;
   id: string;
   slug: string | null;
   name: string;
@@ -215,7 +219,7 @@ export function aboutOf(chat: AboutRow): ChatAbout | null {
   }
   if (chat.product) {
     const p = chat.product;
-    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: countsStock(p) ? p.stock : null, available: p.isAvailable };
+    return { kind: "product", id: p.id, slug: p.slug, name: p.name, price: Number(p.price), photo: p.imagesUrl[0] ?? null, stock: countsStock(p) ? p.stock : null, available: p.isAvailable, bookable: p.isService };
   }
   return null;
 }

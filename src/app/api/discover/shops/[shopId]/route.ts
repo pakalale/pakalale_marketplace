@@ -4,8 +4,9 @@ import { paymentLine } from "@/lib/markets";
 import { readShopWeek, shopStatus, weekSummary } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
 import { shopReplyLine } from "@/lib/replyTime";
-import { fairRating } from "@/lib/rating";
+import { averageRating } from "@/lib/rating";
 import { getSessionUser } from "@/lib/session";
+import { mainCategory } from "@/lib/shopCategory";
 import { getShopAvailability, redactShopContact } from "@/lib/shopAvailability";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +33,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           status: true,
           profileImageUrl: true,
           coverImageUrl: true,
+          specialties: true,
           hours: true,
           contactPhone: true,
           contactWhatsapp: true,
@@ -90,14 +92,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         logo: shop.profileImageUrl || null,
         cover: shop.coverImageUrl || null,
         market: shop.location ? { name: shop.location.name, slug: shop.location.slug } : null,
-        category: [...topCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+        category: mainCategory(shop.specialties, [...topCounts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)),
         status: availability.trading ? shopStatus(week, specialDays) : null,
         hours: weekSummary(week),
         trading: availability.trading,
         productCount: products.length,
         followerCount,
         postCount: shop._count.feedPosts,
-        rating: reviewCount ? Math.round(fairRating(reviews._sum.rating ?? 0, reviewCount) * 10) / 10 : null,
+        rating: reviewCount ? Math.round(averageRating(reviews._sum.rating ?? 0, reviewCount) * 10) / 10 : null,
         reviewCount,
         address: contact.physicalAddress || null,
         lat,

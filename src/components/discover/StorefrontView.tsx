@@ -359,7 +359,7 @@ export function StorefrontView({ shopId }: { shopId: string }) {
                     sorts={q ? ["best", "newest", "price_asc", "price_desc"] : ["newest", "price_asc", "price_desc"]}
                     filterChips={false}
                     columns={3}
-                    summary={(r) => (q ? `${plural(r.total, "product")} for "${q}"` : plural(r.total, "product"))}
+                    summary={(r) => (q ? `${plural(r.total, "product")} for "${r.corrected?.to ?? q}"` : plural(r.total, "product"))}
                     bareWhenEmpty={Boolean(q)}
                     chips={chips}
                     head={({ summary, sort }) => (

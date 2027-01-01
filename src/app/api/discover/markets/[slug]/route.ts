@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LIVE_SHOP, PRODUCT_CARD_SELECT, activePromotions, toDiscoverProduct, withPhotoDetails } from "@/lib/discover";
-import { MARKET_WHERE, isNewShop, marketRating, shopCategoryLine, tradingShops } from "@/lib/markets";
+import { MARKET_WHERE, isNewShop, marketRating, tradingShops } from "@/lib/markets";
 import { marketHours } from "@/lib/openingHours";
 import { marketImage } from "@/lib/marketImages";
+import { marketSlugs } from "@/lib/marketSlugs";
+import { NO_VISITORS, marketVisitors } from "@/lib/marketVisitors";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 
@@ -16,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { slug } = await params;
     const location = await prisma.location.findFirst({
-      where: { ...MARKET_WHERE, OR: [{ slug }, ...(UUID.test(slug) ? [{ id: slug }] : [])] },
+      where: { ...MARKET_WHERE, OR: [{ slug: { in: marketSlugs(slug) } }, ...(UUID.test(slug) ? [{ id: slug }] : [])] },
       select: {
         id: true,
         slug: true,
@@ -48,19 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const followed = new Set(follows.map((f) => f.shopId));
     const { range, status } = marketHours(location.hours);
 
-    // Unique visitors count from last 30 days, online from last 5 minutes
-    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const locActs = await prisma.locationActivity.findMany({
-      where: { locationSlug: location.slug, activityType: "LocationVisit" },
-      select: { visitorKey: true, timestamp: true },
-    });
-    const uniqueVisitorKeys = new Set(locActs.map((a) => a.visitorKey));
-    const onlineVisitorKeys = new Set(locActs.filter((a) => a.timestamp >= fiveMinAgo).map((a) => a.visitorKey));
-    const returningVisitorKeys = [...uniqueVisitorKeys].filter((k) => {
-      const kActs = locActs.filter((a) => a.visitorKey === k);
-      return kActs.length > 1;
-    });
+    const visitors = (await marketVisitors(location.slug)).get(location.slug.toLowerCase()) ?? NO_VISITORS;
 
     return NextResponse.json({
       market: {
@@ -78,9 +68,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         ratingCount: rating.count,
         shopCount: shops.length,
         productCount: shops.reduce((sum, s) => sum + s.productCount, 0),
-        uniqueVisitors: uniqueVisitorKeys.size,
-        onlineVisitors: onlineVisitorKeys.size,
-        returningVisitors: returningVisitorKeys.length,
+        ...visitors,
       },
       shops: shops
         // Verified first, then the shops with the most to buy.
@@ -91,7 +79,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           name: s.name,
           logo: s.logo,
           verified: s.verified,
-          categories: shopCategoryLine(s.categories),
+          category: s.category,
           productCount: s.productCount,
           isNew: isNewShop(s),
           following: followed.has(s.id),

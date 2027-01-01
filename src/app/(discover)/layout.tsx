@@ -18,8 +18,6 @@ import { useAuthStore } from "@/store/authStore";
 export default function DiscoverLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const mounted = useHydrated();
-  // Checked once while the app is open: coming here from another tab shows the
-  // page at once, and the check below runs again behind it.
   const { user, isAuthenticated, login, logout, hasCheckedSession: checked, markSessionChecked } = useAuthStore();
   useGlobalSocket(isAuthenticated && user?.role === "customer" ? user.id : undefined);
 
@@ -56,7 +54,11 @@ export default function DiscoverLayout({ children }: { children: React.ReactNode
     if (elsewhere && role) router.replace(homeForRole(role));
   }, [elsewhere, role, router]);
 
-  if (!mounted || !checked || elsewhere) {
+  // The check can take a second or more on slow data, so visitors and customers
+  // see the page (their cart is in this browser) while it runs. Shop owners and
+  // admins wait for it: it decides whether they stay.
+  const waiting = !checked && isAuthenticated && role !== undefined && role !== "customer";
+  if (!mounted || waiting || elsewhere) {
     return (
       <div className="min-h-dvh bg-bg" aria-busy="true" aria-label="Loading">
         <div className="h-[var(--topbar-h)] border-b border-line bg-surface lg:h-[var(--topbar-h-desktop)]" />

@@ -27,20 +27,23 @@ import {
   VerifiedTick,
   showToast,
 } from "@/components/pk";
-import { formatDate, formatDateTime, formatMoney, formatTime, shortOrderId } from "@/lib/format";
+import { collectText, pickupDayText } from "@/lib/collectDay";
+import { isLowRating, reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
+import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/format";
+import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
 import { clearCachedPickupCode, getCachedPickupCode, setCachedPickupCode } from "@/lib/pickupCodeCache";
 import { cn } from "@/lib/utils";
+import { useNotificationStore } from "@/store/notificationStore";
 import {
   CANCEL_REASONS,
-  REVIEW_TAGS,
   STAR_WORDS,
   cancelReason,
   cancelTitle,
-  collectDayText,
   dayAndTime,
   designOf,
   itemCount,
+  itemsToRate,
   paidLine,
   paymentPlan,
   shopDirections,
@@ -215,9 +218,30 @@ function PickupCodeDialog({
   );
 }
 
-function Stars({ value, onPick, size = 44 }: { value: number; onPick: (n: number) => void; size?: number }) {
+/** Where the code will be, so nobody looks for it too early. */
+function CodeLater() {
   return (
-    <div className="-ml-2 flex" role="radiogroup" aria-label="Rating">
+    <div className="flex flex-col gap-0.5 rounded-[var(--radius-md)] bg-fill-muted px-4 py-3">
+      <span className="text-caption font-medium text-ink">Pickup code</span>
+      <span className="text-caption text-ink-muted">You get a 4-digit code here when you’re at the shop.</span>
+    </div>
+  );
+}
+
+/** Stars already given, to read only. */
+function GivenStars({ value }: { value: number }) {
+  return (
+    <span className="flex flex-none gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icons.rating key={n} className={cn("pk-ico", n <= value ? "fill-primary text-primary" : "text-ink-muted")} aria-hidden />
+      ))}
+    </span>
+  );
+}
+
+function Stars({ value, onPick, size = 44, label = "Rating" }: { value: number; onPick: (n: number) => void; size?: number; label?: string }) {
+  return (
+    <div className="-ml-2 flex" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -238,7 +262,7 @@ function Stars({ value, onPick, size = 44 }: { value: number; onPick: (n: number
 
 /* ---------------------------------------------------------------- Sheets */
 
-function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onCancelled: () => void }) {
+function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onCancelled: (reason: string | null) => void }) {
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -260,7 +284,7 @@ function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerO
     }
     onOpenChange(false);
     showToast("Order cancelled");
-    onCancelled();
+    onCancelled(reason);
   };
 
   const buttons = (
@@ -303,6 +327,65 @@ function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerO
   );
 }
 
+/** Another day to collect, from the days the shop is open. */
+function PickupDaySheet({ order, open, onOpenChange, onChanged }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onChanged: () => void }) {
+  const [date, setDate] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (!date) {
+      setError("Choose a day.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/customer/orders/${order.id}/pickup-day`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date }),
+    }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => null);
+      setError(data?.error ?? "Couldn't change the day. Try again.");
+      // The days or the order may have moved on since this opened.
+      if (res?.status === 409) onChanged();
+      return;
+    }
+    onOpenChange(false);
+    setDate(null);
+    showToast(`Pickup day changed. ${order.shop.name} has been told.`);
+    onChanged();
+  };
+
+  return (
+    <SheetOrDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Change pickup day"
+      description={`${order.collectBy ? `Now: ${pickupDayText(order.collectBy, order.collectCloses)}. ` : ""}We’ll tell ${order.shop.name}.`}
+      footer={
+        <Button variant="primary" size="lg" block loading={busy} onClick={save}>
+          Save day
+        </Button>
+      }
+    >
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+        <legend className="sr-only">Days {order.shop.name} is open</legend>
+        {order.otherDays.map((d) => (
+          <Radio key={d.date} name="pickup-day" label={d.label} checked={date === d.date} onChange={() => setDate(d.date)} className="min-h-11" />
+        ))}
+      </fieldset>
+      {error && (
+        <Banner tone="danger" className="mt-2">
+          {error}
+        </Banner>
+      )}
+    </SheetOrDialog>
+  );
+}
+
 function ReviewSheet({
   order,
   open,
@@ -317,6 +400,7 @@ function ReviewSheet({
   onPosted: (review: NonNullable<BuyerOrder["review"]>) => void;
 }) {
   const [rating, setRating] = useState(initial);
+  const [itemStars, setItemStars] = useState<Record<string, number>>({});
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -328,17 +412,24 @@ function ReviewSheet({
     setRating(initial);
   }
 
+  // Going from 5 stars to 2 changes the question, so answers to the other one don't count.
+  const choices = rating ? reviewTagsFor(rating) : [];
+  const chosen = tags.filter((key) => choices.some((c) => c.key === key));
+
+  const items = itemsToRate(order);
+
   const post = async () => {
     if (!rating) {
-      setError("Choose how many stars.");
+      setError("Choose how many stars for the shop.");
       return;
     }
+    const rated = items.filter((i) => itemStars[i.productId]).map((i) => ({ productId: i.productId, rating: itemStars[i.productId] }));
     setBusy(true);
     setError(null);
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: order.id, productId: order.items[0]?.productId, rating, tags, comment: comment.trim() || undefined }),
+      body: JSON.stringify({ orderId: order.id, items: rated, rating, tags: chosen, comment: comment.trim() || undefined }),
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
@@ -348,7 +439,7 @@ function ReviewSheet({
     }
     onOpenChange(false);
     showToast("Review posted. Thank you.");
-    onPosted({ rating, comment: comment.trim(), tags });
+    onPosted({ rating, comment: comment.trim(), tags: chosen, items: rated });
   };
 
   return (
@@ -364,25 +455,59 @@ function ReviewSheet({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <Stars value={rating} onPick={setRating} size={48} />
+          <span className="pk-label">How was the shop?</span>
+          <Stars
+            value={rating}
+            onPick={(n) => {
+              setRating(n);
+              setError(null);
+            }}
+            size={48}
+            label="Stars for the shop"
+          />
           <span className="pk-meta min-h-[18px]">
             <span>{STAR_WORDS[rating]}</span>
           </span>
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="pk-label">What went well?</span>
-          <div className="flex flex-wrap gap-2">
-            {REVIEW_TAGS.map((t) => (
-              <Chip
-                key={t.key}
-                className="pk-chip-outline"
-                selected={tags.includes(t.key)}
-                onClick={() => setTags((list) => (list.includes(t.key) ? list.filter((k) => k !== t.key) : [...list, t.key]))}
-              >
-                {t.label}
-              </Chip>
-            ))}
+        {rating > 0 && (
+          <div className="flex flex-col gap-2" role="group" aria-labelledby="review-why">
+            <span id="review-why" className="pk-label">
+              {isLowRating(rating) ? "What went wrong?" : "What went well?"}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {choices.map((t) => (
+                <Chip
+                  key={t.key}
+                  className="pk-chip-outline"
+                  selected={tags.includes(t.key)}
+                  onClick={() => setTags((list) => (list.includes(t.key) ? list.filter((k) => k !== t.key) : [...list, t.key]))}
+                >
+                  {t.label}
+                </Chip>
+              ))}
+            </div>
           </div>
+        )}
+        <div className="flex flex-col gap-3">
+          <span className="pk-label">
+            {items.length === 1 ? "How was the item?" : "How were the items?"} <span className="pk-opt">(optional)</span>
+          </span>
+          {items.map((item) => (
+            <div key={item.productId} className="flex items-center gap-3">
+              <span className="pk-order-items flex-none">
+                <Picture src={item.photo} alt="" sizes="48px" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="pk-strip-name">{item.name}</div>
+                {/* Tapping the same star again takes it back: items can be skipped. */}
+                <Stars
+                  value={itemStars[item.productId] ?? 0}
+                  onPick={(n) => setItemStars((all) => ({ ...all, [item.productId]: all[item.productId] === n ? 0 : n }))}
+                  label={`Stars for ${item.name}`}
+                />
+              </div>
+            </div>
+          ))}
         </div>
         <TextArea
           label="Your review"
@@ -400,33 +525,32 @@ function ReviewSheet({
 
 /* ---------------------------------------------------------------- Page sections */
 
-function itemsWord(order: BuyerOrder) {
-  return order.items.length === 1 ? order.items[0].name : "order";
-}
-
 function StatusCard({
   order,
   onArrived,
   onRegenerateCode,
   onEnlargeCode,
   arriving,
+  onChangeDay,
 }: {
   order: BuyerOrder;
   onArrived: () => void;
   onRegenerateCode: () => void;
   onEnlargeCode: () => void;
   arriving: boolean;
+  onChangeDay: () => void;
 }) {
   const status = designOf(order);
-  const collectBy = order.collectBy ? `Collect by ${collectDayText(order.collectBy)}` : null;
+  const opens = hourStartsLater(order.confirmBy);
+  const collectBy = order.collectBy ? collectText(order.collectBy, order.collectCloses) : null;
   let title: string;
   let text: ReactNode = null;
   if (status === "awaiting") {
     title = `Sent to ${order.shop.name}`;
     text = (
       <>
-        They usually confirm within 1 hour. We’ll tell you in a notification.
-        {order.confirmBy && ` If they haven’t by ${formatTime(order.confirmBy)}, we cancel it and you pay nothing.`}
+        {opens ? `They’re closed now and open at ${timeAndDay(opens)}.` : "They usually confirm within 1 hour."} We’ll tell you in a notification.
+        {order.confirmBy && ` If they haven’t confirmed by ${timeAndDay(order.confirmBy)}, we cancel it and you pay nothing.`}
       </>
     );
   } else if (status === "confirmed") {
@@ -438,7 +562,7 @@ function StatusCard({
   } else if (status === "on_the_way") {
     title = "Your order is on the way";
   } else {
-    title = `Your ${order.items.length === 1 ? itemsWord(order).toLowerCase() : "order"} is ready at ${order.shop.name}`;
+    title = `Your order is ready at ${order.shop.name}`;
   }
   return (
     <Card className="gap-3.5">
@@ -460,7 +584,7 @@ function StatusCard({
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-caption font-medium text-ink-brand">Pickup code</span>
-              <span className="text-caption text-ink-muted">Request a fresh 4-digit code to show the shop</span>
+              <span className="text-caption text-ink-muted">Get a new 4-digit code to show the shop</span>
             </div>
           </div>
           <Button variant="primary" size="sm" loading={arriving} onClick={onRegenerateCode}>
@@ -468,10 +592,19 @@ function StatusCard({
           </Button>
         </div>
       ) : null}
+      {(status === "awaiting" || status === "confirmed") && order.method === "pickup" && <CodeLater />}
       <OrderTracker steps={stepsOf(order)} current={stepOf(order)} />
       {status === "ready" && order.method === "pickup" && (
-        <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>
-          I’m at the shop
+        <div className="flex flex-col gap-1.5">
+          <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>
+            I’m at the shop
+          </Button>
+          <p className="m-0 text-center text-caption text-ink-muted">Tap when you arrive to get your pickup code. {order.shop.name} gets an alert that you’re there.</p>
+        </div>
+      )}
+      {order.otherDays.length > 0 && (
+        <Button size="sm" variant="ghost" onClick={onChangeDay} className="self-center">
+          Change pickup day
         </Button>
       )}
     </Card>
@@ -489,7 +622,7 @@ function ItemsCard({ order }: { order: BuyerOrder }) {
       <div className="flex flex-col gap-3 border-t border-line pt-3">
         {status === "awaiting" ? (
           <>
-            {order.collectBy && <Row label="Collect by">{collectDayText(order.collectBy)}</Row>}
+            {order.collectBy && <Row label="Pickup day">{pickupDayText(order.collectBy, order.collectCloses)}</Row>}
             <Row label="Payment">{paymentPlan(order)}</Row>
           </>
         ) : (
@@ -537,15 +670,26 @@ function HistoryCard({ order }: { order: BuyerOrder }) {
 
 function ReviewCard({ order, onRate }: { order: BuyerOrder; onRate: (stars: number) => void }) {
   if (order.review) {
-    const tags = REVIEW_TAGS.filter((t) => order.review?.tags.includes(t.key)).map((t) => t.label);
+    const tags = reviewTagLabels(order.review.tags);
+    const rated = itemsToRate(order).flatMap((item) => {
+      const stars = order.review?.items?.find((i) => i.productId === item.productId)?.rating;
+      return stars ? [{ ...item, stars }] : [];
+    });
     return (
       <Card className="gap-2.5">
         <h2 className="m-0 text-title-sm font-semibold">Your review</h2>
-        <div className="flex gap-0.5" aria-label={`${order.review.rating} out of 5 stars`}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Icons.rating key={n} className={cn("pk-ico", n <= (order.review?.rating ?? 0) ? "fill-primary text-primary" : "text-ink-muted")} aria-hidden />
-          ))}
-        </div>
+        {rated.length === 0 ? (
+          <GivenStars value={order.review.rating} />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {[{ productId: "shop", name: order.shop.name, stars: order.review.rating }, ...rated].map((r) => (
+              <div key={r.productId} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate text-body-sm">{r.name}</span>
+                <GivenStars value={r.stars} />
+              </div>
+            ))}
+          </div>
+        )}
         {tags.length > 0 && <Meta items={tags} />}
         {order.review.comment && <p className="m-0 text-body">{order.review.comment}</p>}
       </Card>
@@ -614,6 +758,7 @@ export function OrderView({ orderId }: { orderId: string }) {
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [dayOpen, setDayOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(params.get("review") === "1");
   const [stars, setStars] = useState(0);
   const [arriving, setArriving] = useState(false);
@@ -631,7 +776,9 @@ export function OrderView({ orderId }: { orderId: string }) {
             return;
           }
           if (!r.ok) throw new Error();
-          const data: { order: BuyerOrder } = await r.json();
+          const data: { order: BuyerOrder; unreadCount?: number } = await r.json();
+          // Opening the order read its alerts.
+          if (typeof data.unreadCount === "number") useNotificationStore.getState().setUnreadCount(data.unreadCount);
           if (data.order.status !== "arrived") {
             clearCachedPickupCode(orderId);
           }
@@ -850,6 +997,7 @@ export function OrderView({ orderId }: { orderId: string }) {
           onRegenerateCode={regenerateCode}
           onEnlargeCode={() => setCodeDialogOpen(true)}
           arriving={arriving}
+          onChangeDay={() => setDayOpen(true)}
         />
         <ShopCard order={order} onMessage={messageShop} messaging={messaging} className="lg:hidden" />
         <ItemsCard order={order} />
@@ -902,7 +1050,19 @@ export function OrderView({ orderId }: { orderId: string }) {
         )}
       </div>
 
-      {order && cancellable && <CancelSheet order={order} open={cancelOpen} onOpenChange={setCancelOpen} onCancelled={reload} />}
+      {order && order.otherDays.length > 0 && <PickupDaySheet order={order} open={dayOpen} onOpenChange={setDayOpen} onChanged={reload} />}
+      {order && cancellable && (
+        <CancelSheet
+          order={order}
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          onCancelled={(reason) => {
+            // Show it at once; the reload fills in the rest.
+            setOrder({ ...order, status: "cancelled", cancelledBy: "buyer", cancellationReason: reason, cancelledAt: new Date().toISOString() });
+            reload();
+          }}
+        />
+      )}
       {order && status === "at_shop" && order.pickupCode && (
         <PickupCodeDialog
           open={codeDialogOpen}

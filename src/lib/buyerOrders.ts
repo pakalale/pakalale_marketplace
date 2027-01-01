@@ -1,12 +1,14 @@
 import type { Prisma } from "@prisma/client";
-import { variantText } from "@/lib/checkout";
-import { readShopWeek, shopStatus } from "@/lib/openingHours";
+import { closesOn, variantText, type CollectDay } from "@/lib/checkout";
+import { shopStatus } from "@/lib/openingHours";
+import { CAN_CHANGE_DAY, HOURS_SELECT, dayKey, hoursOf, otherDays } from "@/lib/pickupDay";
 import { prisma } from "@/lib/prisma";
+import { mainCategory } from "@/lib/shopCategory";
 import { getShopsAvailability } from "@/lib/shopAvailability";
 
 /**
  * A buyer's orders as My orders and the order page show them (Phase 3b): the
- * design's status, what happened when, the pickup code once it's ready, the
+ * design's status, what happened when, the pickup code at the shop, the
  * shop with what the buyer may see of it, the review and any open report.
  */
 
@@ -53,7 +55,13 @@ export interface BuyerOrder {
   cancellationReason: string | null;
   /** YYYY-MM-DD. */
   collectBy: string | null;
-  /** Only while it's ready to collect. */
+  /** When the shop closes that day ("17:30"), if it says. */
+  collectCloses: string | null;
+  /** Other days the buyer can move the pickup to; empty once it can't change. */
+  otherDays: CollectDay[];
+  /** Who collects, as typed at checkout. */
+  buyerName: string;
+  /** Only known on the buyer's phone, once they're at the shop (pickupCodeCache). */
   pickupCode: string | null;
   payment: PaymentKey;
   /** How it was paid at the counter, once collected. */
@@ -75,7 +83,8 @@ export interface BuyerOrder {
     /** "Open until 17:30". */
     hours: string | null;
   };
-  review: { rating: number; comment: string; tags: string[] } | null;
+  /** The shop's stars, and the ones each item got (the buyer may skip items). */
+  review: { rating: number; comment: string; tags: string[]; items: { productId: string; rating: number }[] } | null;
   /** The buyer's open report about this order, if any. */
   report: { id: string; createdAt: string } | null;
 }
@@ -97,6 +106,8 @@ const SELECT = {
   collectedPaymentMethod: true,
   total: true,
   notes: true,
+  customerName: true,
+  customer: { select: { firstName: true, lastName: true } },
   updatedAt: true,
   items: {
     select: {
@@ -121,13 +132,12 @@ const SELECT = {
       contactPhone: true,
       latitude: true,
       longitude: true,
-      hours: true,
+      ...HOURS_SELECT,
       specialties: true,
       location: { select: { name: true } },
-      specialDays: { where: { date: { gte: new Date(Date.now() - 86_400_000) } }, select: { date: true, isClosed: true, opensAt: true, closesAt: true } },
     },
   },
-  reviews: { select: { rating: true, comment: true, tags: true }, take: 1 },
+  reviews: { select: { rating: true, comment: true, tags: true, items: { select: { productId: true, rating: true } } }, take: 1 },
   reports: { where: { status: "Open" }, select: { id: true, createdAt: true, reporterId: true }, orderBy: { createdAt: "desc" } },
 } satisfies Prisma.OrderSelect;
 
@@ -145,8 +155,9 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
   const availability = await getShopsAvailability(rows.map((r) => r.shop.id));
   return rows.map((o): BuyerOrder => {
     const a = availability.get(o.shop.id);
-    const week = readShopWeek(o.shop.hours);
-    const specials = o.shop.specialDays.map((d) => ({ date: d.date.toISOString().slice(0, 10), isClosed: d.isClosed, opensAt: d.opensAt, closesAt: d.closesAt }));
+    const hours = hoursOf(o.shop);
+    const collectBy = o.collectBy ? dayKey(o.collectBy) : null;
+    const canChangeDay = o.deliveryMethod === "Pickup" && (CAN_CHANGE_DAY as readonly string[]).includes(o.status);
     const report = o.reports.find((r) => r.reporterId === customerId);
     return {
       id: o.id,
@@ -161,8 +172,12 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
       cancelledAt: iso(o.cancelledAt),
       cancelledBy: o.cancelledBy ? (o.cancelledBy.toLowerCase() as BuyerOrder["cancelledBy"]) : null,
       cancellationReason: o.cancellationReason,
-      collectBy: o.collectBy ? o.collectBy.toISOString().slice(0, 10) : null,
-      pickupCode: null,
+      collectBy,
+      collectCloses: collectBy ? closesOn(hours, collectBy) : null,
+      otherDays: canChangeDay ? otherDays(hours, collectBy) : [],
+      buyerName: o.customerName?.trim() || `${o.customer.firstName} ${o.customer.lastName}`.trim(),
+        // Stored hashed; the buyer gets it once, when they tap "I'm at the shop".
+        pickupCode: null,
       payment: PAYMENT[o.paymentMethod],
       paidWith: o.collectedPaymentMethod ? PAYMENT[o.collectedPaymentMethod] : null,
       total: Number(o.total),
@@ -187,14 +202,14 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
         logo: o.shop.profileImageUrl || null,
         verified: o.shop.status === "Verified",
         marketName: o.shop.location?.name ?? null,
-        category: o.shop.specialties[0] ?? null,
+        category: mainCategory(o.shop.specialties),
         // The same rules as the storefront: hidden while the shop may not show them.
         address: a?.canViewLocation ? o.shop.physicalAddress || null : null,
         phone: a?.canViewContact ? o.shop.contactPhone || null : null,
         location: a?.canViewLocation && o.shop.latitude !== null && o.shop.longitude !== null ? { lat: o.shop.latitude, lng: o.shop.longitude } : null,
-        hours: a?.trading ? (shopStatus(week, specials)?.label ?? null) : null,
+        hours: a?.trading ? (shopStatus(hours.week, hours.specials)?.label ?? null) : null,
       },
-      review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags } : null,
+      review: o.reviews[0] ? { rating: o.reviews[0].rating, comment: o.reviews[0].comment ?? "", tags: o.reviews[0].tags, items: o.reviews[0].items } : null,
       report: report ? { id: report.id, createdAt: report.createdAt.toISOString() } : null,
     };
   });

@@ -43,11 +43,8 @@ export function clearSessionCookie(request: NextRequest, response: NextResponse)
   response.cookies.set(SESSION_COOKIE, "", { ...cookieOptions(request), maxAge: 0 });
 }
 
-/**
- * The verified caller, or null. The role comes from the database so a deleted
- * account, suspended user, or a changed role takes effect immediately.
- */
-export async function getSessionUserFromToken(token?: string): Promise<SessionUser | null> {
+/** Who a cookie belongs to, including someone whose account is closing. */
+async function accountFromToken(token?: string): Promise<(SessionUser & { closingOn: Date | null }) | null> {
   if (!token) return null;
 
   let userId: string | undefined;
@@ -66,13 +63,29 @@ export async function getSessionUserFromToken(token?: string): Promise<SessionUs
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, role: true, status: true, passwordChangedAt: true },
+    select: { id: true, role: true, status: true, passwordChangedAt: true, deletionScheduledFor: true },
   });
   if (!user || user.status === "Suspended") return null;
   if (user.passwordChangedAt && issuedAt < Math.ceil(user.passwordChangedAt.getTime() / 1000)) return null;
 
   const role = { Customer: "customer", ShopOwner: "shop_owner", Admin: "admin" }[user.role] as SessionUser["role"];
-  return { id: user.id, role };
+  return { id: user.id, role, closingOn: user.deletionScheduledFor };
+}
+
+/**
+ * The verified caller, or null. The role comes from the database so a deleted
+ * account, suspended user, or a changed role takes effect immediately. Someone
+ * who asked to delete their account counts as signed out until they keep it.
+ */
+export async function getSessionUserFromToken(token?: string): Promise<SessionUser | null> {
+  const account = await accountFromToken(token);
+  return account && !account.closingOn ? { id: account.id, role: account.role } : null;
+}
+
+/** Someone who signed in during the 30 days before their account is deleted. */
+export async function getClosingAccount(request: NextRequest): Promise<{ id: string; on: Date } | null> {
+  const account = await accountFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+  return account?.closingOn ? { id: account.id, on: account.closingOn } : null;
 }
 
 export async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {

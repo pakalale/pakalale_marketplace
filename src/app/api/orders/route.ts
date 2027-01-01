@@ -3,8 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, type OrderStatus as DbOrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/cache";
-import { createNotification } from "@/lib/notifications";
+import { clearOrderSteps, createNotification } from "@/lib/notifications";
 import { getShopAvailability } from "@/lib/shopAvailability";
+import { collectSentence } from "@/lib/pickupDay";
 import { getSessionUser } from "@/lib/session";
 import { emitOrderStatusChanged, emitPickupLocationUpdated } from "@/lib/orderRealtime";
 import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/lib/pickupProximity";
@@ -668,6 +669,7 @@ export async function PUT(request: NextRequest) {
 
       type Notice = Parameters<typeof createNotification>[0];
       const notices: Notice[] = [];
+      await clearOrderSteps(existing.id, [existing.customerId, existing.shop.ownerId]);
 
       if (next === "cancelled") {
         const cancellationReason = String(body.cancellationReason ?? "").trim().slice(0, 500) || "No reason given";
@@ -709,12 +711,13 @@ export async function PUT(request: NextRequest) {
           relatedId: existing.id,
         });
       } else if (next === "ready_for_pickup") {
+        const when = await collectSentence(existing.shopId, existing.collectBy);
         notices.push({
           userId: existing.customerId,
           type: "order",
           title: `Ready for pickup ${orderRef}`,
-          message: `Your order is ready at ${shopName}. When you arrive, mark the order as at the shop to get your pickup code. Show it to the shop to collect and pay.`,
-          pushMessage: `Your order is ready at ${shopName}. Mark it at the shop to get your code.`,
+          message: `Your order is ready at ${shopName}.${when} When you get there, open the order and tap "I'm at the shop" to get your pickup code. Show it to the shop, then pay.`,
+          pushMessage: `Your order is ready at ${shopName}.${when} Tap "I'm at the shop" when you arrive to get your code.`,
           actionUrl: `/customer/orders/${existing.id}`,
           relatedId: existing.id,
         });

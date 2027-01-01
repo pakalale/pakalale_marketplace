@@ -19,10 +19,10 @@ export function useCountPolling(userId?: string, { newOrders = false, shopId }: 
       if (!userId) return;
       try {
         const [notifRes, chatRes, ordersCount] = await Promise.all([
-          fetch(`/api/notifications?userId=${userId}`)
+          fetch("/api/notifications?countOnly=true", { cache: "no-store" })
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
-          fetch(`/api/chat?userId=${userId}`)
+          fetch("/api/chat?countOnly=true", { cache: "no-store" })
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
           // Shop owners count active orders from their shop's order list,

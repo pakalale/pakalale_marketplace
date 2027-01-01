@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import GoogleButton from "@/components/auth/GoogleButton";
 import { Button, SheetOrDialog, TextField, buttonClass, showToast } from "@/components/pk";
-import { homeForRole } from "@/lib/authRedirect";
+import { CLOSING_PAGE, homeForRole } from "@/lib/authRedirect";
 import { useAuthStore } from "@/store/authStore";
 import { useSignInPrompt } from "@/store/signInPromptStore";
 
@@ -62,6 +62,11 @@ export function SignInSheet() {
             ? "Confirm your email first. We sent you a link."
             : result.error || "That email and password don't match."
         );
+        return;
+      }
+      if (result.closing) {
+        close();
+        router.push(CLOSING_PAGE);
         return;
       }
       login(result.user);

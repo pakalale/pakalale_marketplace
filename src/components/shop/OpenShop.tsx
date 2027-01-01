@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Camera, Check, ChevronRight, X } from "lucide-react";
+import { deviceWord } from "@/lib/deviceWord";
 import { scrollPageTo } from "@/lib/appScroll";
 import { Button, EmptyState, IconButton, LogoSlot, PhoneField, SelectField, Skeleton, Switch, TextArea, TextField, detectNetwork } from "@/components/pk";
 import { Icons } from "@/components/icons";
@@ -296,7 +297,7 @@ export function OpenShop() {
   };
 
   const saveForLater = () => {
-    toast.success("Saved on this phone. Open your shop from here any time.");
+    toast.success(`Saved on this ${deviceWord()}. Open your shop from here any time.`);
     router.push("/shop/feed");
   };
 
@@ -314,7 +315,7 @@ export function OpenShop() {
   };
 
   const locate = () => {
-    if (!navigator.geolocation) return toast.error("This phone can't share its location");
+    if (!navigator.geolocation) return toast.error(`This ${deviceWord()} can't share its location`);
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {

@@ -1,10 +1,11 @@
 import { formatMoney } from "@/lib/format";
+import { stockWords } from "@/lib/stockCount";
 import { getMessageReplyPreview } from "@/lib/chat";
 
 /** What a chat is about, as /api/chat and /api/chat/[chatId] send it. */
 export type ChatAbout =
   | { kind: "order"; id: string; code: string; status: string; total: number; items: string; photo: string | null }
-  | { kind: "product"; id: string; slug: string | null; name: string; price: number; photo: string | null; stock: number | null; available: boolean };
+  | { kind: "product"; id: string; slug: string | null; name: string; price: number; photo: string | null; stock: number | null; available: boolean; bookable?: boolean };
 
 export interface ChatShop {
   id: string;
@@ -20,7 +21,8 @@ export type MessageMeta =
   | { kind: "order_event"; event: "placed" | "confirmed" | "ready" | "arrived" | "collected" | "cancelled"; orderId: string; code: string; actor: "buyer" | "shop" | "system" | "admin" }
   | { kind: "product"; productId: string }
   | { kind: "order"; orderId: string }
-  | { kind: "location"; lat: number; lng: number };
+  | { kind: "location"; lat: number; lng: number; /** The shop's saved pin, not where the phone was. */ shop?: boolean }
+  | { kind: "voice"; seconds: number };
 
 export interface ChatListItem {
   id: string;
@@ -56,6 +58,8 @@ export interface Thread {
   chat: {
     id: string;
     about: ChatAbout | null;
+    /** Set when the reader is a shop: whether it has a pin to send. */
+    myShop: { hasPin: boolean } | null;
     other: { id: string; role: string; name: string; avatar: string | null; phone?: string | null; lastActiveAt: string; shop: ChatShop | null } | null;
   };
   messages: ThreadMessage[];
@@ -103,7 +107,7 @@ export function aboutLine(about: ChatAbout | null) {
 }
 
 export function productSubtitle(p: { price: number; stock: number | null; available: boolean }, shopName?: string) {
-  const stock = !p.available ? "Not available" : p.stock === null ? null : p.stock > 0 ? `${p.stock} in stock` : "Sold out";
+  const stock = !p.available ? "Not available" : p.stock === null ? null : stockWords(p.stock);
   return { price: formatMoney(p.price), meta: [shopName, stock].filter(Boolean).join(" · ") };
 }
 

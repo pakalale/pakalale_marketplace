@@ -111,6 +111,8 @@ export interface ProductCardData {
   stock: number;
   /** Services have no stock count. */
   isService?: boolean;
+  /** A real service (a haircut): buyers book it. */
+  bookable?: boolean;
   photo?: string | null;
   rating?: number | null;
   reviewCount?: number | null;
@@ -198,7 +200,7 @@ export function ProductCard({ product: p, saved, onSave, onAdd, onOpen, layout =
               icon={Icons.add}
               variant="primary"
               size="sm"
-              label={`Add ${p.name} to cart`}
+              label={p.bookable ? `Book ${p.name}` : `Add ${p.name} to cart`}
               onClick={onAdd}
               disabled={soldOut}
               className="relative z-[1]"
@@ -320,10 +322,11 @@ export function MarketCard({ market: m, variant = "row", action, className }: Ma
   ) : (
     <span className="pk-meta">
       <span>{plural(m.shopCount, "shop")}</span>
-      <span>{plural(m.productCount, "product")}</span>
+      {/* A phone row has room for three facts; whether it is open matters more than the product count. */}
+      <span className={variant === "row" ? "max-sm:hidden" : undefined}>{plural(m.productCount, "product")}</span>
       {m.uniqueVisitors ? <span>{plural(m.uniqueVisitors, "visitor")}</span> : null}
-      {m.onlineVisitors ? <span>{plural(m.onlineVisitors, "online")}</span> : null}
-      {m.status && <span className={STATUS_TONE[m.status.tone] ?? "text-ink-muted"}>{m.status.label}</span>}
+      {m.onlineVisitors ? <span>{plural(m.onlineVisitors, "online", "online")}</span> : null}
+      {m.status && <span className={cn("flex-none", STATUS_TONE[m.status.tone] ?? "text-ink-muted")}>{m.status.label}</span>}
     </span>
   );
   const picture = m.photo ? (

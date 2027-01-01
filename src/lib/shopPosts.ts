@@ -4,6 +4,7 @@ import { emitFeedUpdated } from "@/lib/feedRealtime";
 import { formatDate, formatMoney } from "@/lib/format";
 import { lusakaNow } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
+import { afterReply } from "@/lib/afterReply";
 import { alertSavers } from "@/lib/savedProducts";
 import { FEATURED_HOURS, featuredState, ownShop } from "@/lib/shopHome";
 
@@ -152,7 +153,7 @@ export async function createShopPost(ownerId: string, input: ShopPostInput): Pro
   if (input.kind === "promotion" && product) {
     // People who saved it hear about the lower price (4b's alert, once a day).
     const shelf = { stock: countsStock(product) ? product.stock : 1, isAvailable: product.isAvailable };
-    void alertSavers(product, { ...shelf, price: product.price }, { ...shelf, price: input.promoPrice! });
+    afterReply(() => alertSavers(product, { ...shelf, price: product.price }, { ...shelf, price: input.promoPrice! }));
   }
   return { postId: post.id };
 }

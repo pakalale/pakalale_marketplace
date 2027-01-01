@@ -2,7 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { expireUnconfirmed } from "@/lib/orderFlow";
 import { lusakaNow, readShopWeek, shopStatus, type HoursStatus } from "@/lib/openingHours";
 import { verifyStateOf } from "@/lib/shopVerification";
+import { getMessageReplyPreview } from "@/lib/chat";
 import { formatMoney } from "@/lib/format";
+import { unreadChatCount } from "@/lib/unreadCounts";
 import { marketTrending, type TrendRow } from "@/lib/shopTrending";
 
 /**
@@ -123,7 +125,8 @@ function namesLine(names: string[], total: number) {
 
 async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Promise<NeedItem[]> {
   const weekAgo = new Date(Date.now() - 7 * DAY);
-  const [newOrders, unread, soldOut, looking] = await Promise.all([
+  const [unreadChats, newOrders, unread, soldOut, looking] = await Promise.all([
+    unreadChatCount(ownerId),
     prisma.order.findMany({
       where: { shopId: shop.id, status: "OrderPlaced" },
       orderBy: { createdAt: "desc" },
@@ -178,12 +181,12 @@ async function needs(shop: OwnShop, ownerId: string, replyMinutes: number): Prom
       urgent: true,
     });
   }
-  if (unread.length) {
+  if (unreadChats && unread.length) {
     const last = unread[0];
-    const preview = last.type === "Image" ? "Sent a photo" : last.type === "Voice" ? "Sent a voice note" : last.type === "File" ? "Sent a file" : `“${last.content.split("\n")[0].slice(0, 60)}”`;
+    const preview = last.type === "Image" ? "Sent a photo" : last.type === "Voice" ? "Sent a voice note" : last.type === "File" ? "Sent a file" : `“${getMessageReplyPreview(last.content.split("\n")[0], "text").slice(0, 60)}”`;
     items.push({
       kind: "messages",
-      title: `${unread.length} unread message${unread.length === 1 ? "" : "s"}`,
+      title: `${unreadChats} unread chat${unreadChats === 1 ? "" : "s"}`,
       text: `${last.senderName}: ${preview}`,
       at: last.createdAt.toISOString(),
       href: `/shop/chat?chatId=${last.chatId}`,

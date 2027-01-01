@@ -8,6 +8,7 @@ import { Icons } from "@/components/icons";
 import { Avatar, Banner, Button, Chip, EmptyState, LogoSlot, OptionCard, PhoneField, Picture, Skeleton, TextArea, TextField, TopBar, VerifiedTick } from "@/components/pk";
 import { formatMoney, plural } from "@/lib/format";
 import { groupLocal, isMobileNumber } from "@/lib/phone";
+import { timeAndDay } from "@/lib/replyLimit";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
@@ -58,6 +59,7 @@ function PickupCard({ shop, index }: { shop: ViewShop; index: number }) {
   const where = shop.address || shop.marketName;
   if (where) rows.push([Icons.marketLocation, shop.address && shop.marketName && !shop.address.includes(shop.marketName) ? `${shop.address}, ${shop.marketName}` : where]);
   if (shop.today) rows.push([Icons.time, shop.today]);
+  if (shop.opensAt) rows.push([Icons.info, `Closed now. It opens at ${timeAndDay(shop.opensAt)} and then has 1 hour to confirm your order.`]);
   rows.push([Icons.ordersCustomer, itemsLine(shop.included)]);
   return (
     <div className="pk-card pk-card-pad flex flex-col gap-3">

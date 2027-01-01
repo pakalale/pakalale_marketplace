@@ -53,10 +53,13 @@ export interface ApiPost {
     originalPrice?: number;
     /** A running promotion's end. */
     endsAt?: string | null;
+    /** When the promotion this post announced ended. */
+    promoEndedAt?: string | null;
     image?: string;
     shopId?: string;
     stock?: number;
     isService?: boolean;
+    bookable?: boolean;
     isAvailable?: boolean;
     slug?: string | null;
     hasOptions?: boolean;
@@ -71,6 +74,7 @@ export interface PostState extends ApiPost {
 }
 
 const PAGE_SIZE = 10;
+const WEEK = 7 * 86_400_000;
 /** The most the feed API gives in one answer. */
 const MAX_LIMIT = 60;
 
@@ -120,8 +124,10 @@ export function toCard(p: PostState, profileBase: string | null, viewerId?: stri
           // Posts without a live product (old snapshots) don't claim a stock count.
           stock: product.isAvailable === false ? 0 : (product.stock ?? 0),
           isService: product.isService || product.stock === undefined,
+          bookable: product.bookable,
           photo: product.image,
           endsAt: product.endsAt ?? null,
+          promoEndedAt: product.promoEndedAt ?? null,
           // Live products have their own page; old snapshots only the post.
           href: product.id ? productHref({ id: product.id, slug: product.slug }) : `/post/${p.id}`,
         }
@@ -232,15 +238,18 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
         if (!res.ok) throw new Error("feed");
         const data = (await res.json()) as { posts: ApiPost[]; totalPages: number; needsLocation?: boolean };
         if (id !== requestId.current) return;
-        // Don't show the same posts again right after a login or a refresh.
+        // Don't open with the same posts again right after a login or a refresh.
         const recentKey = `recentSeen:${userId ?? "anon"}`;
         const recentSeen: string[] = (() => { try { return JSON.parse(localStorage.getItem(recentKey) || "[]"); } catch { return []; } })();
-        let filtered = data.posts;
-        if (how === "replace" && nextPage === 1) {
-          filtered = data.posts.filter((p) => !recentSeen.includes(p.id));
-          if (filtered.length === 0) filtered = data.posts;
+        let ordered = data.posts;
+        // Posts this reader hasn't seen go first, but only this week's: an old post
+        // never jumps ahead for being unseen. Seen ones move down and stay in the
+        // feed. One shop's or market's posts keep their order, newest first.
+        if (how === "replace" && nextPage === 1 && !scoped) {
+          const first = (p: ApiPost) => !recentSeen.includes(p.id) && Date.now() - new Date(p.createdAt).getTime() < WEEK;
+          ordered = [...data.posts.filter(first), ...data.posts.filter((p) => !first(p))];
         }
-        const fresh = filtered.map((p) => ({ ...p, liked: Boolean(userId && p.likedBy.includes(userId)) }));
+        const fresh = ordered.map((p) => ({ ...p, liked: Boolean(userId && p.likedBy.includes(userId)) }));
         // Remember what was shown so the next visit skips the repeats.
         try {
           const cur = JSON.parse(localStorage.getItem(recentKey) || "[]");
@@ -453,7 +462,7 @@ export function HomeFeed({ signedIn, profileBase, marketsHref, refreshKey = 0, s
       <EditPostDialog
         open={Boolean(editingPost)}
         onOpenChange={(o) => !o && setEditingPost(null)}
-        post={editingPost ?? { id: "", content: "", images: [] }}
+        post={editingPost ? { ...editingPost, price: editingPost.product?.id ? editingPost.product.price : undefined, normalPrice: editingPost.product?.originalPrice } : { id: "", content: "", images: [] }}
         onSaved={(updated) => {
           setPosts((list) => list.map((p) => (p.id === editingPost?.id ? { ...p, content: updated.content, images: updated.images } : p)));
           setEditingPost(null);
@@ -557,6 +566,7 @@ export function usePostActions({
       photo: product.image,
       stock: product.isService ? 1 : (product.stock ?? 0),
       isService: product.isService,
+      bookable: product.bookable,
       shopId: product.shopId,
       shopName: p.author.name,
       hasOptions: product.hasOptions,

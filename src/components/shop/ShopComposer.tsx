@@ -29,6 +29,7 @@ import {
 import { useUpload } from "@/hooks/useUpload";
 import { cdnUrl } from "@/lib/cdnImage";
 import { formatDate, formatMoney } from "@/lib/format";
+import { priceMismatch } from "@/lib/textPrices";
 import { cn } from "@/lib/utils";
 import type { OwnShopInfo } from "./useOwnShop";
 
@@ -53,6 +54,8 @@ interface ShopProduct {
   images?: string[];
   stock?: number;
   isService?: boolean;
+  /** A real service: the post's button says Book. */
+  bookable?: boolean;
 }
 
 interface Draft {
@@ -118,7 +121,8 @@ export function ShopComposer({ shop, open, onClose, onPosted, featured }: ShopCo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [restored, setRestored] = useState(false);
-  const [openedAs, setOpenedAs] = useState(open);
+  // Starts empty: it can mount already open (a link, or a tap while the shop loads).
+  const [openedAs, setOpenedAs] = useState<ShopComposerProps["open"]>(null);
 
   // Each opening starts from the kind asked for, or from a saved draft.
   if (open !== openedAs) {
@@ -371,6 +375,7 @@ function toPreview(shop: OwnShopInfo, d: Draft): FeedPostData {
             wasPrice: promo ? d.product.price : null,
             stock: d.product.isService ? 1 : (d.product.stock ?? 0),
             isService: d.product.isService,
+            bookable: d.product.bookable,
             photo: d.product.images?.[0] ?? null,
             href: "#",
             endsAt: promo && d.endsOn ? new Date(`${d.endsOn}T12:00:00+02:00`) : null,
@@ -418,6 +423,11 @@ function ComposeForm({
   const [pickDate, setPickDate] = useState(pickedOther);
   const product = draft.product;
   const promo = Number(draft.promoPrice);
+  // Waits for the promo price: until then there is nothing to compare with.
+  const wrongPrice =
+    draft.product && (draft.kind !== "promotion" || promo > 0)
+      ? priceMismatch(draft.text, draft.kind === "promotion" ? promo : draft.product.price, draft.product.price)
+      : null;
   const off = product && promo > 0 && promo < product.price ? Math.round((1 - promo / product.price) * 100) : null;
 
   if (picking) {
@@ -563,6 +573,7 @@ function ComposeForm({
         value={draft.text}
         onChange={(e) => set({ text: e.target.value })}
       />
+      {wrongPrice && <Banner tone="warning" icon={Icons.warning} title={wrongPrice} />}
 
       <Photos
         images={draft.images}
@@ -750,7 +761,7 @@ function ProductList({ shopId, onPick, onCancel }: { shopId: string; onPick: (p:
         .then((d: { products?: { id: string; name: string; price: number; photo: string | null; stock: number; stockState: string; visible: boolean }[] }) => {
           if (!active) return;
           const rows = (d.products ?? []).filter((p) => p.visible && (!q || p.name.toLowerCase().includes(q)));
-          setProducts(rows.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, images: p.photo ? [p.photo] : [], stock: p.stock, isService: p.stockState === "service" || p.stockState === "uncounted" })));
+          setProducts(rows.slice(0, 40).map((p) => ({ id: p.id, name: p.name, price: p.price, images: p.photo ? [p.photo] : [], stock: p.stock, isService: p.stockState === "service" || p.stockState === "uncounted", bookable: p.stockState === "service" })));
         })
         .catch(() => active && setProducts(null));
     }, query ? 250 : 0);

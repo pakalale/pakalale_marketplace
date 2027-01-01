@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceWord } from "@/lib/deviceWord";
 import { forgetKept, useKept } from "@/lib/pageMemory";
 import { cdnUrl } from "@/lib/cdnImage";
 import { Copy, Mic, Trash2 } from "lucide-react";
@@ -35,7 +36,9 @@ import { useUpload } from "@/hooks/useUpload";
 import { groupMessagesByDay } from "@/lib/formatTime";
 import { calendarDaysBetween, formatDate, formatMoney } from "@/lib/format";
 import { productHref } from "@/lib/productLink";
+import { getMessageReplyPreview } from "@/lib/chat";
 import { useCartStore } from "@/store/cartStore";
+import { useChatStore } from "@/store/chatStore";
 import { usePushStore } from "@/store/pushStore";
 import { MAX_VIDEO_MB, uploadVideo } from "@/lib/uploadVideo";
 import {
@@ -59,12 +62,20 @@ interface Props {
   viewer: { id: string; name: string };
   /** Phones: back to the list. Desktop has the list beside it. */
   backHref: string;
-  /** The list should refresh: a message was sent or read. */
+  /** The list should refresh: a message was sent or removed. */
   onChanged: () => void;
+  /** This chat was just read. */
+  onRead: (chatId: string) => void;
   /** Base path for order links (defaults to /customer/orders). */
   ordersBase?: string;
   /** Base path for profile links (defaults to /customer/profile). */
   profileBase?: string;
+}
+
+/** The Messages badge moves with the answer, not with the next check. */
+async function showUnread(r: Response) {
+  const d: { totalUnread?: number } = await r.json().catch(() => ({}));
+  if (typeof d.totalUnread === "number") useChatStore.getState().setTotalUnread(d.totalUnread);
 }
 
 /** "Today", "Yesterday", "Thursday" within the week, then "Thu 12 Dec". */
@@ -97,6 +108,7 @@ function Header({ thread, backHref, chatId, onChanged, profileBase = "/customer/
     try {
       const r = await fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive", chatId }) });
       if (!r.ok) throw new Error();
+      await showUnread(r);
       onChanged();
       forgetKept(`chat:${chatId}`);
       showToast("Conversation deleted");
@@ -280,7 +292,7 @@ function actionsFor(m: ThreadMessage, viewerId?: string) {
 
 /* ------------------------------------------------------------ Conversation */
 
-export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBase = "/customer/orders", profileBase = "/customer/profile" }: Props) {
+export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, ordersBase = "/customer/orders", profileBase = "/customer/profile" }: Props) {
   const router = useRouter();
   const [thread, setThread] = useKept<Thread | undefined | null>(`chat:${chatId}`, undefined);
   const [pending, setPending] = useState<ThreadMessage[]>([]);
@@ -291,7 +303,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const [viewingImages, setViewingImages] = useState<string[]>([]);
   const [viewingIndex, setViewingIndex] = useState(0);
   const [typing, setTyping] = useState(false);
-  const [sheet, setSheet] = useState<"attach" | "product" | "order" | "location" | null>(null);
+  const [sheet, setSheet] = useState<"attach" | "product" | "order" | "shop_location" | "location" | null>(null);
   const [recording, setRecording] = useState(false);
   const [locked, setLocked] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
@@ -319,6 +331,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const cancelingRef = useRef(false);
   const cancelledRef = useRef(false);
   const isRecordingRef = useRef(false);
+  const recordStartRef = useRef(0);
   const pinnedToBottom = useRef(true);
   const { upload, uploading } = useUpload({ folder: "pakalale/chat", type: "image" });
 
@@ -382,9 +395,13 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   useEffect(() => {
     if (!unreadIds) return;
     fetch("/api/chat", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "markRead", chatId }) })
-      .then((r) => r.ok && onChanged())
+      .then(async (r) => {
+        if (!r.ok) return;
+        await showUnread(r);
+        onRead(chatId);
+      })
       .catch(() => undefined);
-  }, [unreadIds, chatId, onChanged]);
+  }, [unreadIds, chatId, onRead]);
 
   // Hide the chat from the header menu.
   useEffect(() => {
@@ -417,7 +434,8 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const other = thread?.chat.other ?? null;
   const shop = other?.shop ?? null;
   const about = thread?.chat.about ?? null;
-  const names = { shop: other?.name ?? "The shop", buyer: viewer.name };
+  const myShop = thread?.chat.myShop ?? null;
+  const names = myShop ? { shop: viewer.name, buyer: other?.name ?? "The buyer" } : { shop: other?.name ?? "The shop", buyer: viewer.name };
 
   /* ---------- sending */
 
@@ -456,7 +474,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       return;
     }
     const at = stamp();
-    const temp: ThreadMessage = { id: at.id, chatId, senderId: viewer.id, senderName: viewer.name, content, type: "text", isRead: false, readBy: [], meta: null, card: null, timestamp: at.iso, pending: true, replyTo: replyTo ? { messageId: replyTo.id, content: replyTo.content, senderName: replyTo.senderName } : undefined };
+    const temp: ThreadMessage = { id: at.id, chatId, senderId: viewer.id, senderName: viewer.name, content, type: "text", isRead: false, readBy: [], meta: null, card: null, timestamp: at.iso, pending: true, replyTo: replyTo ? { messageId: replyTo.id, content: getMessageReplyPreview(replyTo.content, replyTo.type), senderName: replyTo.senderName } : undefined };
     setPending((p) => [...p, temp]);
     setText("");
     const reply = replyTo;
@@ -531,7 +549,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
 
   const shareLocation = () => {
     setSheet(null);
-    if (!navigator.geolocation) return showToast("This phone can't share its location.");
+    if (!navigator.geolocation) return showToast(`This ${deviceWord()} can't share its location.`);
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => void sendCard({ kind: "location", lat: pos.coords.latitude, lng: pos.coords.longitude }),
@@ -545,6 +563,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
 
   const finishRecording = useCallback(
     async (cancelled: boolean) => {
+      const seconds = Math.round((Date.now() - recordStartRef.current) / 100) / 10;
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
@@ -581,11 +600,11 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       if (blob.size < 1000) return; // A tap, not a message.
       const tempId = `pending-voice-${Date.now()}`;
       const blobUrl = URL.createObjectURL(blob);
-      setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: null, card: null, timestamp: new Date().toISOString(), pending: true }]);
+      setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: { kind: "voice", seconds }, card: null, timestamp: new Date().toISOString(), pending: true }]);
       pinnedToBottom.current = true;
       try {
         const url = await uploadVoice(blob, ticketPromise);
-        await post({ content: url, type: "voice" });
+        await post({ content: url, type: "voice", seconds });
       } catch {
         showToast("Couldn't send the voice note. Try again.");
       } finally {
@@ -629,6 +648,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       };
       update();
       recorder.start(250);
+      recordStartRef.current = Date.now();
       setRecording(true);
       setLocked(false);
       lockedRef.current = false;
@@ -736,7 +756,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
   const addAboutToCart = () => {
     if (about?.kind !== "product" || !shop) return;
     if (!about.available || (about.stock !== null && about.stock < 1)) return showToast("This product isn't available right now.");
-    useCartStore.getState().addItem({ productId: about.id, name: about.name, image: about.photo ?? undefined, price: about.price, stock: about.stock ?? 99, shopId: shop.id, shopName: shop.name });
+    useCartStore.getState().addItem({ productId: about.id, name: about.name, image: about.photo ?? undefined, price: about.price, stock: about.stock ?? 99, ...(about.stock === null ? { uncounted: true } : {}), shopId: shop.id, shopName: shop.name });
     showToast(`Added ${about.name} to your cart`);
   };
 
@@ -751,7 +771,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         </button>
       );
     }
-    if (m.type === "voice") return <VoiceMessage audioSrc={m.content} isOwn={mine} />;
+    if (m.type === "voice") return <VoiceMessage audioSrc={m.content} isOwn={mine} duration={m.meta?.kind === "voice" ? m.meta.seconds : undefined} />;
     if (m.type === "file") {
       // A video still being sent plays from the phone's own copy (blob:).
       if (/\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(m.content) || m.content.includes("/video/") || m.content.startsWith("blob:")) {
@@ -767,7 +787,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       return (
         <a href={mapsUrl(m.meta.lat, m.meta.lng)} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-medium underline-offset-2 hover:underline">
           <Icons.marketLocation className="pk-ico" aria-hidden />
-          {mine ? "My location" : "Their location"} · Open map
+          {m.meta.shop ? "Shop location" : mine ? "My location" : "Their location"} · Open map
         </a>
       );
     }
@@ -783,7 +803,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         <ChatSystemLine key={m.id}>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-fill-muted px-3 py-1">
             <Icon className="size-4 shrink-0" aria-hidden />
-            {orderLineText(m.meta, true, names)}
+            {orderLineText(m.meta, !myShop, names)}
           </span>
         </ChatSystemLine>
       );
@@ -837,7 +857,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
           {m.replyTo && (
             <span className={cn("mb-1 block rounded-[var(--radius-sm)] border-l-2 px-2 py-1 text-caption", mine ? "border-on-brand/60 bg-white/10" : "border-brand bg-surface")}>
               <b className="block">{m.replyTo.senderName}</b>
-              <span className="line-clamp-2">{m.replyTo.content}</span>
+              <span className="line-clamp-2">{getMessageReplyPreview(m.replyTo.content, "text")}</span>
             </span>
           )}
           {bodyOf(m, mine)}
@@ -956,7 +976,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
         {quickReplies && (
           <div className="flex gap-2 overflow-x-auto px-4 pb-1.5 pt-3 [scrollbar-width:none]">
             <button type="button" className="pk-chip pk-chip-outline shrink-0" onClick={addAboutToCart}>
-              Add to cart
+              {about?.kind === "product" && about.bookable ? "Book" : "Add to cart"}
             </button>
             {QUICK_REPLIES.map((q) => (
               <button key={q} type="button" className="pk-chip pk-chip-outline shrink-0" onClick={() => void sendText(q)}>
@@ -969,7 +989,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
           <div className="mx-4 mt-3 flex items-center gap-2 rounded-[var(--radius-md)] border-l-2 border-brand bg-fill-muted py-1.5 pl-3 pr-1 text-caption">
             <span className="min-w-0 flex-1">
               <b className="block">{editing ? "Edit message" : `Reply to ${replyTo!.senderId === viewer.id ? "yourself" : replyTo!.senderName}`}</b>
-              <span className="block truncate text-ink-muted">{(editing ?? replyTo)!.content}</span>
+              <span className="block truncate text-ink-muted">{editing ? editing.content : getMessageReplyPreview(replyTo!.content, replyTo!.type)}</span>
             </span>
             <IconButton icon={Icons.close} label="Cancel" onClick={() => { setReplyTo(null); if (editing) setText(""); setEditing(null); }} />
           </div>
@@ -1086,27 +1106,48 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, ordersBa
       <AttachSheet
         open={sheet === "attach"}
         onOpenChange={(o) => setSheet(o ? "attach" : null)}
-        hide={[...(shop ? [] : (["product", "order"] as AttachChoice[]))]}
+        hide={[...(shop ? [] : (["product", "order"] as AttachChoice[])), ...(myShop ? [] : (["shop_location"] as AttachChoice[]))]}
         onChoose={(c) => {
           if (c === "photo" || c === "camera") {
             setSheet(null);
             (c === "photo" ? photoRef : cameraRef).current?.click();
-          } else if (c === "location") setSheet("location");
-          else setSheet(c);
+          } else setSheet(c);
         }}
       />
       {other && shop && <OrderPicker open={sheet === "order"} onOpenChange={(o) => setSheet(o ? "order" : null)} shopOwnerId={other.id} onPick={(id) => void sendCard({ kind: "order", orderId: id })} />}
       <MediaTray items={media} max={MAX_MEDIA} onRemove={(item) => dropMedia([item])} onCancel={() => dropMedia(media)} onAdd={() => photoRef.current?.click()} onSend={() => void sendMedia()} />
       <Dialog
+        open={sheet === "shop_location"}
+        onOpenChange={(o) => setSheet(o ? "shop_location" : null)}
+        title={myShop?.hasPin ? "Send your shop's location?" : "Place your shop's pin first"}
+        description={myShop?.hasPin ? `${other?.name ?? "They"} will see your shop's saved pin on a map.` : "Put your shop on the map once, then you can send it in any chat."}
+        actions={
+          <>
+            <Button onClick={() => setSheet(null)}>Cancel</Button>
+            {myShop?.hasPin ? (
+              <Button variant="brand" onClick={() => void sendCard({ kind: "location", shop: true })}>
+                Send shop location
+              </Button>
+            ) : (
+              <Button variant="brand" href="/shop/settings/location">
+                Place the pin
+              </Button>
+            )}
+          </>
+        }
+      >
+        {null}
+      </Dialog>
+      <Dialog
         open={sheet === "location"}
         onOpenChange={(o) => setSheet(o ? "location" : null)}
-        title="Send your location?"
+        title="Send your current location?"
         description={`${other?.name ?? "They"} will see where you are now on a map.`}
         actions={
           <>
             <Button onClick={() => setSheet(null)}>Cancel</Button>
             <Button variant="brand" onClick={shareLocation}>
-              Send location
+              Send my location
             </Button>
           </>
         }

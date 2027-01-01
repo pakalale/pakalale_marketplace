@@ -85,6 +85,11 @@ export function formatDate(value: DateInput, now: DateInput = new Date()): strin
   return p.year === lusakaParts(now).year ? base : `${base} ${p.year}`;
 }
 
+/** "30 January 2027", for dates people plan around. */
+export function formatLongDate(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lusaka" }).format(new Date(value));
+}
+
 /** "Thu 12 Dec, 17:45". */
 export function formatDateTime(value: DateInput, now: DateInput = new Date()): string {
   return `${formatDate(value, now)}, ${formatTime(value)}`;
@@ -102,6 +107,18 @@ export function formatRelative(value: DateInput, now: DateInput = new Date()): s
   if (diffSec < 86_400) return `${Math.floor(diffSec / 3600)}h`;
   if (calendarDaysBetween(value, now) < 7) return lusakaParts(value).weekday;
   return formatDate(value, now);
+}
+
+/**
+ * When something was posted, short enough to sit beside the market's name on a
+ * small phone: as formatRelative, but "23 Dec" after a week. The year only shows
+ * once the date could be mistaken for a recent one ("23 Dec 2026").
+ */
+export function formatPosted(value: DateInput, now: DateInput = new Date()): string {
+  const days = calendarDaysBetween(value, now);
+  if (days < 7) return formatRelative(value, now);
+  const p = lusakaParts(value);
+  return days < 300 ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
 }
 
 /**

@@ -16,6 +16,18 @@ export function activePromotionWhere(now = new Date()): Prisma.PromotionWhereInp
   return { startsAt: { lte: now }, endsAt: { gt: now }, stoppedAt: null };
 }
 
+/**
+ * Posts whose promotion is over, with when it ended. Their words often name the
+ * old price ("K650 this week only"), so feeds leave them out.
+ */
+export async function endedPromotionPosts(now = new Date()): Promise<Map<string, Date>> {
+  const rows = await prisma.promotion.findMany({
+    where: { postId: { not: null }, OR: [{ stoppedAt: { not: null } }, { endsAt: { lte: now } }] },
+    select: { postId: true, endsAt: true, stoppedAt: true },
+  });
+  return new Map(rows.map((r) => [r.postId!, r.stoppedAt && r.stoppedAt < r.endsAt ? r.stoppedAt : r.endsAt]));
+}
+
 export const PRODUCT_CARD_SELECT = {
   id: true,
   name: true,
@@ -64,7 +76,10 @@ export interface DiscoverProduct {
   /** When the promotion ends; null for a plain sale price with no end. */
   endsAt: string | null;
   stock: number;
+  /** No stock count: a service, or a product sold without one. */
   isService: boolean;
+  /** A real service (a haircut, a photo shoot): buttons say Book. */
+  bookable: boolean;
   /** The shop's note for collecting it: "Ready the same day. Ask at the front desk." */
   pickupNote: string | null;
   photo: string | null;
@@ -127,6 +142,7 @@ export function toDiscoverProduct(row: CardRow, promo?: PromoRow): DiscoverProdu
     stock: row.isAvailable ? row.stock : 0,
     // Uncounted products read as services: no stock line, never sold out.
     isService: row.isAvailable && !countsStock(row),
+    bookable: row.isService,
     pickupNote: row.pickupNote,
     photo: row.imagesUrl[0] ?? null,
     photos: row.imagesUrl,

@@ -54,7 +54,7 @@ export default function PushPrompt() {
 
   return (
     <PromptCard
-      icon={<span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Bell className="size-6" /></span>}
+      icon={<span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand dark:text-[var(--icon-tint)]"><Bell className="size-6" /></span>}
       {...TEXT[moment]}
       onClose={dismiss}
       // In a chat, the newest messages and the message box are at the bottom.

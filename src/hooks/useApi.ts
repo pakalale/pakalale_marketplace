@@ -164,6 +164,9 @@ export interface ProductData {
   images: string[];
   category: string;
   stock: number;
+  /** Sold without a stock count, and a service buyers book (see DiscoverProduct). */
+  isService?: boolean;
+  bookable?: boolean;
   isAvailable: boolean;
   /** True when the product's shop is not trading (suspended). */
   unavailable?: boolean;

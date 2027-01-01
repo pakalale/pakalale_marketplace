@@ -9,6 +9,10 @@ type Choice = Record<string, string>;
 /** "Size (EU)" reads as "Size" in sentences, with "(EU)" muted in the label. */
 const baseName = (name: string) => name.replace(/\s*\(.*\)\s*$/, "");
 
+/** A version in a sentence: "White", "White, size 42". */
+export const versionWords = (options: ProductVariant["options"]) =>
+  options.map((o) => (/colou?r/i.test(o.name) ? o.value : `${baseName(o.name).toLowerCase()} ${o.value}`)).join(", ");
+
 function valuesOf(variants: ProductVariant[], name: string): string[] {
   const seen: string[] = [];
   for (const v of variants) {

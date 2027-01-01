@@ -4,6 +4,7 @@ import { queuePush } from "@/lib/push";
 import { wantsPush } from "@/lib/notificationPrefs";
 import { chatTopic, userTopic } from "@/lib/realtime/topics";
 import { broadcast } from "@/lib/realtime/server";
+import { unreadChatCount } from "@/lib/unreadCounts";
 
 /**
  * Realtime chat fan-out.
@@ -13,21 +14,12 @@ import { broadcast } from "@/lib/realtime/server";
  * poll happens and the receiver's open conversation never refreshes.
  */
 
-async function totalUnreadFor(userId: string) {
-  return prisma.message.count({
-    where: {
-      isRead: false,
-      senderId: { not: userId },
-      chat: { isActive: true, participants: { some: { userId } } },
-    },
-  });
-}
-
-/** Push the recipient's fresh chat badge count. */
-export async function emitChatUnreadCount(userId: string) {
+/** Push the person's fresh chat badge count, and return it. */
+export async function emitChatUnreadCount(userId: string): Promise<number | undefined> {
   try {
-    const totalUnread = await totalUnreadFor(userId);
+    const totalUnread = await unreadChatCount(userId);
     await broadcast(userTopic(userId), "new_message_count", { userId, totalUnread });
+    return totalUnread;
   } catch (error) {
     console.error("Failed to emit chat unread count:", error);
   }

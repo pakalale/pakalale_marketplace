@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
+import { CLOSING_PAGE, destinationAfterLogin, safeNextPath } from "@/lib/authRedirect";
 import { useAuthStore } from "@/store/authStore";
 
 export const GOOGLE_AUTH_CHANNEL = "pakalale-google-auth";
@@ -68,6 +68,7 @@ export default function GoogleButton({
       try {
         const response = await fetch("/api/auth/me");
         const result = await response.json();
+        if (result.closing) return router.replace(CLOSING_PAGE);
         if (!response.ok || !result.user) throw new Error("Session missing");
         login(result.user);
         sessionStorage.removeItem("redirectAfterLogin");

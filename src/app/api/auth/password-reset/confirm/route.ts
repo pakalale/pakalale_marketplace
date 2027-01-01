@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     });
     if (!user) return NextResponse.json({ error: "This link has expired or was already used.", code: "LINK_EXPIRED" }, { status: 400 });
 
-    const response = NextResponse.json({ user: toClientUser(user) });
+    const response = NextResponse.json(user.deletionScheduledFor ? { closing: { on: user.deletionScheduledFor.toISOString() } } : { user: toClientUser(user) });
     setSessionCookie(request, response, user.id);
     return response;
   } catch (error) {

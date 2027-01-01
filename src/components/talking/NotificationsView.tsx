@@ -12,7 +12,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 
 interface Item {
   id: string;
-  type: "order" | "message" | "saved" | "review" | "shop" | "like" | "comment" | "system";
+  type: "order" | "message" | "saved" | "review" | "shop" | "like" | "comment" | "system" | "followedshop";
   title: string;
   message: string;
   isRead: boolean;
@@ -55,20 +55,24 @@ function inFilter(n: Item, f: Filter) {
   return n.type === "saved";
 }
 
+// The brand blue is too dark to see on the dark theme.
+const BRAND_TINT = "bg-brand-soft text-brand dark:text-[var(--icon-tint)]";
+
 /** The icon and its tint say what kind of news it is at a glance. */
 function look(n: Item): { icon: ElementType; tint: string } {
   const t = n.title.toLowerCase();
   if (n.type === "order") {
     if (t.includes("cancel") || t.includes("declin")) return { icon: Icons.close, tint: "bg-danger-soft text-danger" };
     if (t.includes("confirm") || t.includes("collected")) return { icon: Icons.success, tint: "bg-success-soft text-success" };
-    return { icon: Icons.ordersCustomer, tint: "bg-brand-soft text-brand" };
+    return { icon: Icons.ordersCustomer, tint: BRAND_TINT };
   }
-  if (n.type === "message" || n.type === "comment") return { icon: Icons.messages, tint: "bg-brand-soft text-brand" };
+  if (n.type === "message" || n.type === "comment") return { icon: Icons.messages, tint: BRAND_TINT };
   if (n.type === "saved") return { icon: Icons.promo, tint: "bg-warning-soft text-warning" };
   if (n.type === "review") return { icon: Icons.rating, tint: "bg-warning-soft text-warning" };
   if (n.type === "shop") return { icon: Icons.shop, tint: "bg-fill-muted text-ink-muted" };
-  if (n.type === "like") return { icon: Icons.likePost, tint: "bg-brand-soft text-brand" };
-  if (t.includes("post")) return { icon: Icons.featured, tint: "bg-brand-soft text-brand" };
+  if (n.type === "followedshop") return { icon: Icons.users, tint: BRAND_TINT };
+  if (n.type === "like") return { icon: Icons.likePost, tint: BRAND_TINT };
+  if (t.includes("post")) return { icon: Icons.featured, tint: BRAND_TINT };
   return { icon: Icons.info, tint: "bg-fill-muted text-ink-muted" };
 }
 

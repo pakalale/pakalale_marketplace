@@ -1,8 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { LIVE_SHOP } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
-import { fairRating } from "@/lib/rating";
+import { averageRating } from "@/lib/rating";
 import { getShopsAvailability } from "@/lib/shopAvailability";
+import { mainCategory } from "@/lib/shopCategory";
 
 /**
  * Markets are `locations` rows of type Area. Shared by the Markets list, the
@@ -20,8 +21,8 @@ export interface MarketShop {
   verified: boolean;
   createdAt: Date;
   productCount: number;
-  /** The categories most of its products are in, for "Electronics · 8 products". */
-  categories: string[];
+  /** For "Electronics · 8 products". */
+  category: string | null;
 }
 
 /** Live, trading shops per market with their on-sale product counts. */
@@ -36,6 +37,7 @@ export async function tradingShops(where: Prisma.ShopWhereInput): Promise<(Marke
       status: true,
       createdAt: true,
       locationId: true,
+      specialties: true,
       products: {
         where: { isAvailable: true },
         select: { categoryRef: { select: { name: true, parent: { select: { name: true } } } } },
@@ -60,25 +62,18 @@ export async function tradingShops(where: Prisma.ShopWhereInput): Promise<(Marke
         createdAt: s.createdAt,
         locationId: s.locationId,
         productCount: s.products.length,
-        categories: [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, 2),
+        category: mainCategory(s.specialties, [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)),
       };
     });
 }
 
 /**
- * Every shop review in a market, scored the way shop ratings are (fairRating
- * pulls a handful of reviews towards the middle), with how many there are.
+ * The average of every shop review in a market, with how many there are.
  */
 export async function marketRating(locationId: string): Promise<{ rating: number | null; count: number }> {
   const agg = await prisma.review.aggregate({ where: { shop: { locationId, ...LIVE_SHOP } }, _sum: { rating: true }, _count: { _all: true } });
   const count = agg._count._all;
-  return { rating: count ? Math.round(fairRating(agg._sum.rating ?? 0, count) * 10) / 10 : null, count };
-}
-
-/** "Fashion, tech" style line for a shop card. */
-export function shopCategoryLine(categories: string[]): string | null {
-  if (categories.length === 0) return null;
-  return categories.map((c, i) => (i === 0 ? c : c.toLowerCase())).join(", ");
+  return { rating: count ? Math.round(averageRating(agg._sum.rating ?? 0, count) * 10) / 10 : null, count };
 }
 
 /** A shop opened in the last 30 days with nothing listed yet reads "New shop". */

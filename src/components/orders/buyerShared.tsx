@@ -43,13 +43,6 @@ export function listDate(value: string) {
   return calendarDaysBetween(value, new Date()) === 0 ? `Today, ${formatTime(value)}` : formatDate(value);
 }
 
-/** "Today", "Tomorrow", "Mon 16 Dec" for a YYYY-MM-DD day. */
-export function collectDayText(date: string) {
-  const noon = `${date}T12:00:00Z`;
-  const days = calendarDaysBetween(new Date(), noon);
-  return days === 0 ? "Today" : days === 1 ? "Tomorrow" : formatDate(noon);
-}
-
 export function itemCount(order: BuyerOrder) {
   return order.items.reduce((n, i) => n + i.quantity, 0);
 }
@@ -106,17 +99,13 @@ export function cancelTitle(order: BuyerOrder): string {
 /** The reasons on the cancel sheet; the chosen words are kept on the order and sent to the shop. */
 export const CANCEL_REASONS = ["I ordered by mistake", "I found it somewhere else", "I can't collect in time", "Something else"];
 
+/** The order's items once each: two sizes of one shoe are rated together. */
+export function itemsToRate(order: BuyerOrder) {
+  return order.items.filter((item, i) => order.items.findIndex((other) => other.productId === item.productId) === i);
+}
+
 /** Words for the review stars. */
 export const STAR_WORDS = ["", "Poor", "Fair", "Okay", "Good", "Great"];
-
-/** The review sheet's "What went well?" chips and the keys the API keeps. */
-export const REVIEW_TAGS: { key: string; label: string }[] = [
-  { key: "on_time", label: "On time" },
-  { key: "friendly", label: "Friendly" },
-  { key: "as_described", label: "As described" },
-  { key: "good_price", label: "Good price" },
-  { key: "easy_to_find", label: "Easy to find" },
-];
 
 /** Google Maps directions to the shop's pin, or a search for its address. */
 export function shopDirections(shop: BuyerOrder["shop"]): string | null {

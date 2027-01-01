@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { countsStock } from "@/lib/stockCount";
 import { Prisma } from "@prisma/client";
-import { activePromotions } from "@/lib/discover";
+import { activePromotions, endedPromotionPosts } from "@/lib/discover";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { feedKind } from "@/lib/feedKind";
@@ -10,14 +10,33 @@ import { postsReach } from "@/lib/shopHome";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** How many posts the ranked feed is chosen from: the newest ones. */
+const RANKED_POOL = 200;
+
+/**
+ * A tiny nudge that breaks ties, different each day so the same posts don't
+ * always line up the same way. Never random: every page is ranked again, and
+ * an order that moved between pages would repeat some posts and skip others.
+ */
+function dailyNudge(id: string) {
+  let hash = 0;
+  for (const c of id + new Date().toISOString().slice(0, 10)) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return (hash % 1000) / 1000;
+}
+
 function scorePost(post: {
-  content: string; createdAt: Date; likesCount: number; commentsCount: number; shares: number;
+  id: string; content: string; createdAt: Date; likesCount: number; commentsCount: number; shares: number;
   imagesUrl: string[]; isPromotion: boolean; postType: string; productSnapshot: Prisma.JsonValue | null;
   locationSlug?: string | null; featuredUntil?: Date | null; followed?: boolean;
 }, interests: string[], userLocation?: string | null) {
   const ageHours = (Date.now() - post.createdAt.getTime()) / 3_600_000;
-  let score = ageHours < 1 ? 30 : ageHours < 6 ? 25 : ageHours < 24 ? 20 : ageHours < 72 ? 12 : ageHours < 168 ? 5 : 1;
-  score += Math.min(15, post.likesCount * 1.5) + Math.min(8, post.commentsCount * 2) + Math.min(5, post.shares * 2);
+  const ageDays = ageHours / 24;
+  const fresh = ageHours < 1 ? 30 : ageHours < 6 ? 25 : ageHours < 24 ? 20 : ageHours < 72 ? 12 : ageHours < 168 ? 5 : Math.max(0, 5 - (ageDays - 7) / 7);
+  // Likes, the kind of post and who wrote it count in full for 3 days, then
+  // fade to a tenth by day 10. Otherwise a liked promotion from last week
+  // stays above what shops posted today.
+  const fade = ageDays <= 3 ? 1 : Math.max(0.1, 1 - (ageDays - 3) / 7);
+  let score = Math.min(15, post.likesCount * 1.5) + Math.min(8, post.commentsCount * 2) + Math.min(5, post.shares * 2);
   score += post.locationSlug && userLocation ? post.locationSlug === userLocation ? 15 : 3 : 5;
   const postType = post.postType.toLowerCase();
   score += postType === "pricedrop" ? 10 : postType === "productarrival" ? 8 : postType === "promotion" ? 7 : postType === "customerrequest" ? 5 : postType === "customerreview" ? 4 : postType === "demandsignal" ? 6 : 0;
@@ -25,15 +44,15 @@ function scorePost(post: {
   if (post.productSnapshot) score += 3;
   const content = post.content.toLowerCase();
   score += Math.min(10, interests.filter((interest) => content.includes(interest.toLowerCase())).length * 3);
+  // Shops the viewer follows come before shops they don't.
+  if (post.followed) score += 20;
+  score = fresh + score * fade;
   // A Featured post rides at the top of feeds in its own market, and high
-  // elsewhere; shops the viewer follows come before shops they don't.
+  // elsewhere, until its time is up.
   if (post.featuredUntil && post.featuredUntil.getTime() > Date.now()) {
     score += !userLocation || post.locationSlug === userLocation ? 60 : 25;
   }
-  if (post.followed) score += 20;
-  // A tiny random nudge breaks ties so the same posts don't line up the same way every time.
-  score += Math.random() * 2;
-  return score;
+  return score + dailyNudge(post.id);
 }
 
 export async function GET(request: NextRequest) {
@@ -85,17 +104,25 @@ export async function GET(request: NextRequest) {
       ...(idParam ? { id: UUID_PATTERN.test(idParam) ? idParam : "00000000-0000-0000-0000-000000000000" } : {}),
       ...(type === "customer" && !homeView ? { NOT: { postType: "CustomerRequest" } } : {}),
     };
+    const endedPromos = await endedPromotionPosts();
     // A Looking-for post comes down when the buyer closes it or after 7 days.
     // Its own page still opens (id=), to say so.
     if (!idParam) {
       const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
       where.AND = [...and, { NOT: { lookingFor: { is: { OR: [{ closedAt: { not: null } }, { expiresAt: { lte: new Date() } }] } } } }];
+      // A promotion's post comes down when the promotion ends, so nobody reads
+      // the old price next to today's. The shop still sees its own, marked ended.
+      if (endedPromos.size) {
+        const over = { id: { in: [...endedPromos.keys()] } };
+        where.AND.push(session ? { NOT: { ...over, authorId: { not: session.id } } } : { NOT: over });
+      }
     }
     const [candidates, searches, viewer] = await Promise.all([
       prisma.feedPost.findMany({
         where,
-        orderBy: { createdAt: "desc" },
-        take: Math.min(200, (page - 1) * limit + limit * 3),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        // The ranked feed is chosen from the same posts on every page, for the same reason.
+        take: newestFirst ? Math.min(RANKED_POOL, page * limit) : RANKED_POOL,
         include: {
           author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, role: true, shops: { take: 1, select: { id: true, name: true, profileImageUrl: true, locationId: true, status: true, specialties: true, location: { select: { name: true } } } } } },
           likes: session ? { where: { userId: session.id }, select: { userId: true } } : false,
@@ -119,18 +146,21 @@ export async function GET(request: NextRequest) {
       const shop = post.author.shops[0];
       const authorName = post.author.role === "ShopOwner" ? shop?.name : `${post.author.firstName} ${post.author.lastName}`.trim();
       const promo = post.relatedProduct ? promos.get(post.relatedProduct.id) : undefined;
+      const promoEndedAt = endedPromos.get(post.id);
       const product = post.relatedProduct ? {
         id: post.relatedProduct.id,
         name: post.relatedProduct.name,
         price: promo ? Number(promo.promoPrice) : Number(post.relatedProduct.price),
         originalPrice: promo ? Number(promo.normalPrice) : post.relatedProduct.originalPrice === null ? undefined : Number(post.relatedProduct.originalPrice),
         endsAt: promo ? promo.endsAt.toISOString() : null,
+        promoEndedAt: promoEndedAt ? promoEndedAt.toISOString() : null,
         discount: post.relatedProduct.discount === null ? undefined : Number(post.relatedProduct.discount),
         image: post.relatedProduct.imagesUrl[0],
         shopId: post.relatedProduct.shopId,
         // Live stock, never the snapshot taken when the post was written.
         stock: post.relatedProduct.stock,
         isService: !countsStock(post.relatedProduct),
+        bookable: post.relatedProduct.isService,
         isAvailable: post.relatedProduct.isAvailable,
         slug: post.relatedProduct.slug,
         hasOptions: post.relatedProduct.optionNames.length > 0,

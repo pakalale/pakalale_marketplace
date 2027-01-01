@@ -4,6 +4,7 @@ import { LIVE_SHOP, activePromotions } from "@/lib/discover";
 import { formatDate } from "@/lib/format";
 import { lusakaNow, clock, parseClock, readShopWeek, shopStatus, type DayHours, type HoursStatus, type SpecialDay } from "@/lib/openingHours";
 import { prisma } from "@/lib/prisma";
+import { CONFIRM_WITHIN_MS } from "@/lib/replyLimit";
 import { SHOP_DAYS } from "@/lib/shopHours";
 import { getShopsAvailability, redactShopContact } from "@/lib/shopAvailability";
 
@@ -19,8 +20,6 @@ import { getShopsAvailability, redactShopContact } from "@/lib/shopAvailability"
  */
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** A shop has this long to confirm a new order before it cancels itself (correction 1). */
-export const CONFIRM_WITHIN_MS = 60 * 60 * 1000;
 /** The collect-day chips: the next days when every shop in the cart is open. */
 const COLLECT_CHOICES = 3;
 const COLLECT_LOOKAHEAD_DAYS = 14;
@@ -74,6 +73,8 @@ export interface CheckedLine {
   price: number;
   wasPrice: number | null;
   stock: number;
+  /** Sold without a stock count; `stock` is then only the most one line can hold. */
+  uncounted: boolean;
   variantLabel: string | null;
   /** "Brown · Size 40", for the cart line. */
   variantText: string | null;
@@ -91,6 +92,8 @@ export interface CheckedShop {
   status: HoursStatus | null;
   /** "Open today until 18:00" for the pickup card. */
   today: string | null;
+  /** When it opens next, if it is closed now: its hour to confirm starts then. */
+  opensAt: string | null;
   /** Whether it takes orders now. */
   trading: boolean;
   reason: string | null;
@@ -157,7 +160,7 @@ function hoursOn(week: DayHours[] | null, specials: SpecialDay[], date: string):
   return day.closed ? { closed: true } : { closed: false, open: day.open, close: day.close };
 }
 
-interface ShopHoursInput {
+export interface ShopHoursInput {
   week: DayHours[] | null;
   specials: SpecialDay[];
 }
@@ -167,10 +170,10 @@ interface ShopHoursInput {
  * chosen). Today is offered while the shops stay open long enough, and says
  * by when: "Today, by 17:00". Shops that never set hours don't restrict.
  */
-export function collectDays(shops: ShopHoursInput[], now = new Date()): CollectDay[] {
+export function collectDays(shops: ShopHoursInput[], now = new Date(), choices = COLLECT_CHOICES): CollectDay[] {
   const { date: today, minutes } = lusakaNow(now);
   const days: CollectDay[] = [];
-  for (let i = 0; i < COLLECT_LOOKAHEAD_DAYS && days.length < COLLECT_CHOICES; i++) {
+  for (let i = 0; i < COLLECT_LOOKAHEAD_DAYS && days.length < choices; i++) {
     const date = addDays(today, i);
     const hours = shops.map((s) => hoursOn(s.week, s.specials, date));
     if (hours.some((h) => h?.closed)) continue;
@@ -184,6 +187,35 @@ export function collectDays(shops: ShopHoursInput[], now = new Date()): CollectD
     days.push({ date, label: formatDate(`${date}T12:00:00Z`, now) });
   }
   return days;
+}
+
+/** When the shop closes on a date ("17:30"); null when it is closed, open past midnight, or never set its hours. */
+export function closesOn({ week, specials }: ShopHoursInput, date: string): string | null {
+  const h = hoursOn(week, specials, date);
+  return h && !h.closed && h.close > h.open ? clock(h.close) : null;
+}
+
+/**
+ * When a closed shop next opens; null when it is open now, or when its hours
+ * don't say (never set, or no open day in the next two weeks).
+ */
+export function nextOpening({ week, specials }: ShopHoursInput, now = new Date()): Date | null {
+  const { date: today, minutes } = lusakaNow(now);
+  // Open past midnight: last night's hours can still be running.
+  const last = hoursOn(week, specials, addDays(today, -1));
+  if (last && !last.closed && last.close <= last.open && minutes < last.close) return null;
+  for (let i = 0; i <= COLLECT_LOOKAHEAD_DAYS; i++) {
+    const date = addDays(today, i);
+    const h = hoursOn(week, specials, date);
+    if (!h) return null;
+    if (h.closed) continue;
+    if (i === 0 && minutes >= h.open) {
+      if (h.close <= h.open || minutes < h.close) return null;
+      continue;
+    }
+    return new Date(new Date(`${date}T00:00:00+02:00`).getTime() + h.open * 60_000);
+  }
+  return null;
 }
 
 function todayLine(week: DayHours[] | null, specials: SpecialDay[], now = new Date()): string | null {
@@ -272,6 +304,7 @@ export async function checkCart(input: CartLineInput[], now = new Date()): Promi
       address: contact.physicalAddress || null,
       status: a.trading ? shopStatus(week, specials, now) : null,
       today: a.trading ? todayLine(week, specials, now) : null,
+      opensAt: a.trading ? (nextOpening({ week, specials }, now)?.toISOString() ?? null) : null,
       trading: a.trading,
       reason: a.trading ? null : a.reason || "This shop isn't taking orders right now.",
     });
@@ -292,6 +325,7 @@ export async function checkCart(input: CartLineInput[], now = new Date()): Promi
       price: 0,
       wasPrice: null,
       stock: 0,
+      uncounted: Boolean(product && !countsStock(product)),
       variantLabel: null,
       variantText: null,
       hasOptions: Boolean(product?.optionNames.length),
@@ -355,6 +389,7 @@ export interface PlacedOrder {
   shopOwnerId: string;
   itemCount: number;
   total: number;
+  confirmBy: Date;
 }
 
 export class CartChangedError extends Error {
@@ -397,6 +432,7 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
   }
   const config = await prisma.platformConfig.findUnique({ where: { key: "default" }, select: { commissionRate: true } });
   const commissionRate = config ? Number(config.commissionRate) : 0;
+  const opensAt = new Map(check.shops.map((s) => [s.id, s.opensAt]));
 
   const created = await prisma.$transaction(
     async (tx) => {
@@ -429,6 +465,9 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
         }
         const subtotalCents = shopLines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0);
         const subtotal = subtotalCents / 100;
+        // A closed shop can't answer: its hour starts when it opens.
+        const opens = opensAt.get(shopId);
+        const confirmBy = new Date((opens ? new Date(opens) : now).getTime() + CONFIRM_WITHIN_MS);
         const order = await tx.order.create({
           data: {
             customerId: input.customerId,
@@ -446,7 +485,7 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
             customerName: input.name,
             customerPhone: input.phone,
             notes: input.note,
-            confirmBy: new Date(now.getTime() + CONFIRM_WITHIN_MS),
+            confirmBy,
             collectBy,
             items: {
               create: shopLines.map((l) => ({
@@ -470,6 +509,7 @@ export async function placeOrders(input: PlaceInput, now = new Date()): Promise<
           shopOwnerId: shop.ownerId,
           itemCount: shopLines.reduce((sum, l) => sum + l.quantity, 0),
           total: subtotal,
+          confirmBy,
         });
       }
       return orders;

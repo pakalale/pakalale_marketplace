@@ -62,7 +62,9 @@ export function ReceiptView({ orderId }: { orderId: string }) {
               </div>
               <div className="flex flex-col gap-0.5 border-t border-line pt-4">
                 <p className="m-0 text-body font-semibold">{order.shop.name}</p>
-                {(order.shop.address || order.shop.marketName) && <p className="m-0 text-body-sm text-ink-muted">{order.shop.address ?? order.shop.marketName}</p>}
+                {order.shop.marketName && <p className="m-0 text-body-sm text-ink-muted">{order.shop.marketName}</p>}
+                {order.shop.address && order.shop.address !== order.shop.marketName && <p className="m-0 text-body-sm text-ink-muted">{order.shop.address}</p>}
+                {order.shop.phone && <p className="pk-num m-0 text-body-sm text-ink-muted">{order.shop.phone}</p>}
               </div>
               <table className="w-full border-collapse text-body-sm">
                 <thead>
@@ -90,6 +92,10 @@ export function ReceiptView({ orderId }: { orderId: string }) {
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">Items ({itemCount(order)})</dt>
                   <dd className="pk-num m-0">{formatMoney(order.total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">Buyer</dt>
+                  <dd className="m-0 min-w-0 text-right">{order.buyerName}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">Placed</dt>

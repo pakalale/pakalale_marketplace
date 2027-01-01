@@ -9,6 +9,7 @@ import { DesktopBar, useMessageShop } from "@/components/discover/shared";
 import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, Meta, OrderStatusPill, OrderTrackerCompact, Picture, Skeleton, Tabs } from "@/components/pk";
 import { formatMoney, shortOrderId } from "@/lib/format";
+import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import { clearCachedPickupCode, getCachedPickupCode } from "@/lib/pickupCodeCache";
 import {
   cancelReason,
@@ -34,6 +35,7 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
   const { name, meta } = itemSummary(order);
   const href = `/customer/orders/${order.id}`;
   const directions = shopDirections(order.shop);
+  const opens = hourStartsLater(order.confirmBy);
 
   let foot;
   if (status === "ready" || status === "at_shop") {
@@ -67,7 +69,7 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
             <span>You rated it {order.review.rating}/5</span>
           </span>
         ) : (
-          <Button size="sm" variant="ghost" icon={Icons.rating} className="-ml-3" onClick={() => router.push(`${href}?review=1`)}>
+          <Button size="sm" variant="primary" icon={Icons.rating} onClick={() => router.push(`${href}?review=1`)}>
             Rate
           </Button>
         )}
@@ -92,7 +94,7 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
     foot = (
       <>
         <span className="pk-meta">
-          <span>{status === "awaiting" ? "Usually confirms within 1 hour" : "We’ll tell you when it’s ready"}</span>
+          <span>{status === "awaiting" ? (opens ? `Opens at ${timeAndDay(opens)}, then confirms` : "Usually confirms within 1 hour") : "We’ll tell you when it’s ready"}</span>
         </span>
         <Button size="sm" icon={Icons.messages} loading={messaging} onClick={() => onMessage(order)}>
           Message

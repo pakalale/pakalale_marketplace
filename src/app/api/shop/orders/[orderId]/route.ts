@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readOrderNotifications } from "@/lib/notifications";
 import { getSessionUser } from "@/lib/session";
 import { shopOrderDetail } from "@/lib/shopOrders";
 
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { orderId } = await params;
     const found = UUID.test(orderId) ? await shopOrderDetail(user.id, orderId) : null;
     if (!found) return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    return NextResponse.json(found);
+    return NextResponse.json({ ...found, unreadCount: await readOrderNotifications(user.id, orderId) });
   } catch (error) {
     console.error("Shop order GET error:", error);
     return NextResponse.json({ error: "Couldn't load the order" }, { status: 500 });

@@ -97,8 +97,6 @@
 .pk-input-area textarea { min-height: 72px; resize: vertical; }
 .pk-prefix { display: flex; align-items: center; gap: var(--space-1); padding-right: var(--space-2); margin-right: var(--space-1); border-right: 1px solid var(--line); color: var(--ink); font-size: 16px; line-height: 24px; height: 24px; }
 .pk-search { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-3) 0 var(--space-3); border-radius: var(--radius-full); background: var(--fill-muted); color: var(--ink-muted); border: 1px solid transparent; }
-.pk-caret { display: inline-block; width: 1px; height: 1em; margin-left: 1px; background: currentColor; vertical-align: text-bottom; animation: pk-caret-blink 1s steps(2, start) infinite; }
-@keyframes pk-caret-blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 .pk-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; line-height: 24px; color: var(--ink); }
 .pk-search input::placeholder { color: var(--ink-muted); }
 .pk-search:focus-within { background: var(--surface); border-color: var(--focus); }
@@ -195,6 +193,8 @@
 .pk-post-name { display: flex; align-items: center; gap: var(--space-1); font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-post-text { margin: 0; padding: 0 var(--space-4) var(--space-3); font-size: 15px; line-height: 22px; color: var(--ink); }
 .pk-post-text .pk-more { color: var(--ink-muted); font-weight: 500; }
+/* Small phones: room for "Soweto Market · 23 Dec" beside the label, whose words say enough without its icon. */
+@media (max-width: 413px) { .pk-post-head { gap: var(--space-2); } .pk-post-head > .pk-pill > svg { display: none; } }
 /* Photos: edge to edge on phones; on cards, inset with the product bar closing the block. */
 .pk-media { position: relative; display: grid; gap: 2px; overflow: hidden; background: var(--feed-gap); }
 .pk-media-1 { aspect-ratio: var(--ratio); max-height: min(70vh, 520px); width: 100%; }
@@ -274,11 +274,12 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
 .pk-order-items { display: flex; align-items: center; gap: var(--space-3); }
 .pk-order-items .pk-pic { width: 48px; height: 48px; border-radius: var(--radius-sm); flex: none; }
 .pk-order-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
-.pk-track { display: flex; align-items: flex-start; }
+.pk-track { display: flex; align-items: flex-start; isolation: isolate; }
 .pk-track-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; min-width: 0; }
 .pk-track-step::before { content: ""; position: absolute; top: 7px; right: 50%; width: 100%; height: 2px; background: var(--line); }
 .pk-track-step:first-child::before { display: none; }
-.pk-track-dot { position: relative; width: 16px; height: 16px; border-radius: var(--radius-full); border: 2px solid var(--line-strong); background: var(--surface); }
+/* Above the lines: each step draws its line back over the circle before it. */
+.pk-track-dot { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: var(--radius-full); border: 2px solid var(--line-strong); background: var(--surface); }
 .pk-track-label { font-size: 12px; line-height: 16px; color: var(--ink-muted); text-align: center; }
 .pk-track-done::before, .pk-track-now::before { background: var(--success); }
 .pk-track-done .pk-track-dot { border-color: var(--success); background: var(--success); }
@@ -346,7 +347,7 @@ a.pk-market:hover, .pk-market-tile:hover { background: var(--fill-hover); }
 
 /* ---------- Sidebar ---------- */
 .pk-sidebar { width: var(--sidebar-w); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--chrome); border-right: 1px solid var(--line); }
-.pk-side-logo { height: 32px; width: auto; margin: var(--space-1) var(--space-2) var(--space-4); align-self: flex-start; }
+.pk-side-logo { flex: none; height: 32px; width: auto; margin: var(--space-1) var(--space-2) var(--space-4); align-self: flex-start; }
 .pk-side-item { display: flex; align-items: center; gap: var(--space-3); height: 48px; flex: none; padding: 0 var(--space-2); border-radius: 14px; color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none; }
 .pk-side-item:hover { background: var(--fill-hover); }
 .pk-side-item[aria-current="page"] { background: var(--active-tint); color: var(--ink-brand); }

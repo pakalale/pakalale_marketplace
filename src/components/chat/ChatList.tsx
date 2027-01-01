@@ -23,6 +23,7 @@ function Row({
   chat,
   viewerId,
   viewerName,
+  viewerIsShop,
   active,
   href,
   online,
@@ -31,6 +32,7 @@ function Row({
   chat: ChatListItem;
   viewerId: string;
   viewerName: string;
+  viewerIsShop: boolean;
   active: boolean;
   href: string;
   online: boolean;
@@ -39,7 +41,7 @@ function Row({
   const name = chat.shop?.name ?? chat.otherParticipant?.name ?? "Pakalale user";
   const unread = (chat.unreadCount ?? 0) > 0;
   const about = aboutLine(chat.about);
-  const preview = previewText(chat.lastMessage, viewerId, true, { shop: name, buyer: viewerName });
+  const preview = previewText(chat.lastMessage, viewerId, !viewerIsShop, viewerIsShop ? { shop: viewerName, buyer: name } : { shop: name, buyer: viewerName });
 
   const otherId = chat.otherParticipant?.id ?? chat.shop?.id ?? null;
   const lastActiveAt = chat.otherParticipant?.lastActiveAt ?? null;
@@ -103,13 +105,15 @@ interface ChatListProps {
   onRetry: () => void;
   viewerId: string;
   viewerName: string;
+  /** Order lines read "You confirmed" for the shop and "You placed" for the buyer. */
+  viewerIsShop: boolean;
   activeId?: string;
   /** Where a row goes: /customer/chat/<id>. */
   hrefFor: (chatId: string) => string;
 }
 
 /** Search, the four filters and the conversations, newest first. */
-export function ChatList({ chats, failed, onRetry, viewerId, viewerName, activeId, hrefFor }: ChatListProps) {
+export function ChatList({ chats, failed, onRetry, viewerId, viewerName, viewerIsShop, activeId, hrefFor }: ChatListProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const unreadCount = chats?.filter((c) => (c.unreadCount ?? 0) > 0).length ?? 0;
@@ -182,6 +186,7 @@ export function ChatList({ chats, failed, onRetry, viewerId, viewerName, activeI
                 chat={c}
                 viewerId={viewerId}
                 viewerName={viewerName}
+                viewerIsShop={viewerIsShop}
                 active={c.id === activeId}
                 href={hrefFor(c.id)}
                 online={online}

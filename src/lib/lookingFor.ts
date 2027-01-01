@@ -41,7 +41,7 @@ export function budgetSentence(min: number | null, max: number | null): string {
 
 export function postText(text: string, min: number | null, max: number | null) {
   const budget = budgetSentence(min, max);
-  return budget ? `${text} ${budget}` : text;
+  return budget ? `${text}${/[.!?…]$/.test(text) ? "" : "."} ${budget}` : text;
 }
 
 export interface LookingInput {
@@ -319,8 +319,7 @@ export async function replyToLooking(args: { postId: string; ownerId: string; pr
   });
 
   // In chat, as the shop: the product card, then the note.
-  const owner = await prisma.user.findUnique({ where: { id: args.ownerId }, select: { firstName: true, lastName: true } });
-  const senderName = owner ? `${owner.firstName} ${owner.lastName}`.trim() : shop.name;
+  const senderName = shop.name;
   let chat = await findPairChat(record.customerId, args.ownerId);
   if (!chat) {
     const created = await prisma.chat.create({

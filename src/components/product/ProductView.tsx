@@ -22,6 +22,7 @@ import {
   Countdown,
   showToast,
 } from "@/components/pk";
+import { CartButton } from "@/components/app/TopActions";
 import { DesktopBar, shareLink, useMessageShop, useOtherRole } from "@/components/discover/shared";
 import { DiscoverProductGrid, toSavedItem } from "@/components/discover/ProductBrowser";
 import { Reviews } from "@/components/discover/Reviews";
@@ -31,7 +32,7 @@ import { productHref } from "@/lib/productLink";
 import { cameFrom } from "@/lib/viewSource";
 import { cn } from "@/lib/utils";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { OptionPicker, useOptionChoice } from "./OptionPicker";
+import { OptionPicker, useOptionChoice, versionWords } from "./OptionPicker";
 import type { ProductDetail } from "./types";
 import { useRecentlyViewed } from "@/store/recentlyViewedStore";
 import { useAddToCart } from "./useAddToCart";
@@ -329,7 +330,8 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
   };
 
   const addDisabled = !p.orderable || soldOut || (Boolean(variant) && stock <= 0);
-  const addLabel = !p.orderable ? "Not available" : soldOut ? "Sold out" : "Add to cart";
+  const addLabel = !p.orderable ? "Not available" : soldOut ? "Sold out" : p.bookable ? "Book" : "Add to cart";
+  const buyIcon = p.bookable ? Icons.time : Icons.cart;
   const share = () => void shareLink(p.name, href);
   const messageShop = () => void message(shop, href, { productId: p.id });
 
@@ -357,6 +359,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
           <>
             <IconButton icon={Icons.share} label="Share" onClick={share} />
             <IconButton icon={Icons.saveProduct} label={saved ? "Remove from saved" : "Save"} pressed={saved} onClick={save} />
+            {canBuy && <CartButton />}
           </>
         }
       />
@@ -377,7 +380,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
               </h1>
               <Price amount={price} was={variant ? null : p.wasPrice} large />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption">
-                {!p.isService && <StockLabel stock={stock} />}
+                {!p.isService && <StockLabel stock={stock} of={variant ? versionWords(variant.options) : null} />}
                 {p.endsAt && <span className="text-ink-muted">Promo ends in <Countdown endsAt={p.endsAt} /></span>}
                 <Rating score={p.rating} count={p.reviewCount} />
               </div>
@@ -405,7 +408,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
                   </div>
                 )}
                 <div className="flex gap-2">
-                  <Button variant="primary" size="lg" icon={Icons.cart} className="flex-1" onClick={addToCart} disabled={addDisabled}>
+                  <Button variant="primary" size="lg" icon={buyIcon} className="flex-1" onClick={addToCart} disabled={addDisabled}>
                     {addLabel}
                   </Button>
                   <Button size="lg" icon={Icons.messages} loading={messaging} onClick={messageShop}>
@@ -483,7 +486,7 @@ function ProductBody({ detail }: { detail: ProductDetail }) {
       {buying && (
         <div className="pk-actionbar">
           <IconButton icon={Icons.messages} label={`Message ${shop.name}`} variant="filled" className="h-12 w-12 flex-none" onClick={messageShop} />
-          <Button variant="primary" size="lg" icon={Icons.cart} className="flex-1" onClick={addToCart} disabled={addDisabled}>
+          <Button variant="primary" size="lg" icon={buyIcon} className="flex-1" onClick={addToCart} disabled={addDisabled}>
             {addDisabled ? addLabel : `${addLabel} · ${formatMoney(price * quantity)}`}
           </Button>
         </div>

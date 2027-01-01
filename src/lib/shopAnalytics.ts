@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { mainCategory } from "@/lib/shopCategory";
 import { lusakaNow } from "@/lib/openingHours";
 import { formatMoney } from "@/lib/format";
 import { lusakaMidnight, ownShop, setupSteps } from "@/lib/shopHome";
@@ -271,7 +272,7 @@ export async function myShopData(ownerId: string): Promise<MyShopData | null> {
       name: shop.name,
       logo: shop.profileImageUrl,
       cover: shop.coverImageUrl,
-      category: extra?.specialties[0] ?? extra?.searchableCategories[0] ?? null,
+      category: mainCategory(extra?.specialties ?? [], extra?.searchableCategories),
       marketName: shop.location?.name ?? null,
       verification,
     },

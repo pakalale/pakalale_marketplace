@@ -4,6 +4,7 @@ import { invalidateCache } from "@/lib/cache";
 import { queuePush } from "@/lib/push";
 import { broadcastToUser } from "@/lib/realtime/server";
 import { wantsPush, type PushKind } from "@/lib/notificationPrefs";
+import { unreadNotificationCount } from "@/lib/unreadCounts";
 
 const NOTIFICATION_TYPE_FROM_API: Record<
   "message" | "like" | "comment" | "review" | "shop" | "order" | "system" | "saved" | "followed_shop",
@@ -52,14 +53,56 @@ async function pushToDevices(userIds: string[], data: NotificationContent) {
 }
 
 /** Push the fresh unread count to the user's connected clients. */
-async function emitUnreadCount(userId: string) {
+export async function emitUnreadCount(userId: string): Promise<number | undefined> {
   try {
-    const unreadCount = await prisma.notification.count({
-      where: { userId, isRead: false, type: { not: NotificationType.Message } },
-    });
+    const unreadCount = await unreadNotificationCount(userId);
     await broadcastToUser(userId, "new_notification", { userId, unreadCount });
+    return unreadCount;
   } catch (e) {
     console.error("Failed to emit notification count:", e);
+  }
+}
+
+/** The one order alert that isn't a step: it stays until the shop opens the order. */
+export const ORDER_REPORTED_TITLE = "A customer reported a problem";
+
+/**
+ * Opening an order reads its alerts. Returns the fresh badge number when
+ * anything changed, so the page can show it without waiting for the live update.
+ */
+export async function readOrderNotifications(userId: string, orderId: string): Promise<number | undefined> {
+  try {
+    const read = await prisma.notification.updateMany({
+      where: { userId, isRead: false, type: NotificationType.Order, relatedId: orderId },
+      data: { isRead: true },
+    });
+    if (!read.count) return undefined;
+    invalidateCache(`notif:${userId}`);
+    return await emitUnreadCount(userId);
+  } catch (e) {
+    console.error("Failed to read order notifications:", e);
+    return undefined;
+  }
+}
+
+/**
+ * The order moved on: its earlier steps are old news to both sides. Call this
+ * before creating the new step's alert, or it would clear that one too.
+ */
+export async function clearOrderSteps(orderId: string, userIds: string[]) {
+  try {
+    const unread = { userId: { in: userIds }, isRead: false, type: NotificationType.Order, relatedId: orderId, title: { not: ORDER_REPORTED_TITLE } };
+    const owners = await prisma.notification.findMany({ where: unread, distinct: ["userId"], select: { userId: true } });
+    if (!owners.length) return;
+    await prisma.notification.updateMany({ where: unread, data: { isRead: true } });
+    await Promise.all(
+      owners.map(({ userId }) => {
+        invalidateCache(`notif:${userId}`);
+        return emitUnreadCount(userId);
+      })
+    );
+  } catch (e) {
+    console.error("Failed to clear old order steps:", e);
   }
 }
 

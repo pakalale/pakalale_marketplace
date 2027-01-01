@@ -34,13 +34,10 @@ export async function POST(request: NextRequest, { params }: Context) {
       skipDuplicates: true,
     });
     if (followed.count === 1) {
-      await createNotification({
-        userId: shop.ownerId,
-        type: "followed_shop",
-        title: "New follower",
-        message: `${followerName} started following your shop.`,
-        actionUrl: `/s/${auth.shopId}`,
-      });
+      // Tell the shop, but only once a day: tapping Follow on and off mustn't fill its alerts.
+      const message = `${followerName} started following your shop.`;
+      const told = await prisma.notification.count({ where: { userId: shop.ownerId, type: "FollowedShop", message, createdAt: { gt: new Date(Date.now() - 86_400_000) } } });
+      if (!told) await createNotification({ userId: shop.ownerId, type: "followed_shop", title: "New follower", message, actionUrl: `/s/${auth.shopId}` });
     }
     invalidateCache("feed:");
     return NextResponse.json({ following: true });

@@ -31,9 +31,17 @@ export function MessagesView({ basePath = "/customer/chat", ordersBase = "/custo
     if (legacy && !chatId) router.replace(`${BASE}/${legacy}`);
   }, [legacy, chatId, router, BASE]);
 
-  const { data, error, refetch } = useChats(user?.id ?? null);
+  const { data, error, refetch, setData } = useChats(user?.id ?? null);
   const chats = data?.chats as unknown as ChatListItem[] | undefined;
   const refresh = useCallback(() => void refetch(), [refetch]);
+  // The list and its Unread filter clear together with the menu badge.
+  const read = useCallback(
+    (id: string) => {
+      setData((d) => (d ? { ...d, chats: d.chats.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)) } : d)!);
+      refresh();
+    },
+    [setData, refresh],
+  );
   useEffect(() => {
     window.addEventListener("chat-message-received", refresh);
     return () => window.removeEventListener("chat-message-received", refresh);
@@ -42,9 +50,9 @@ export function MessagesView({ basePath = "/customer/chat", ordersBase = "/custo
   if (!user) return null;
   const viewer = { id: user.id, name: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "You" };
   const list = (
-    <ChatList chats={chats} failed={!!error} onRetry={refresh} viewerId={viewer.id} viewerName={viewer.name} activeId={chatId} hrefFor={(id) => `${BASE}/${id}`} />
+    <ChatList chats={chats} failed={!!error} onRetry={refresh} viewerId={viewer.id} viewerName={viewer.name} viewerIsShop={user.role === "shop_owner"} activeId={chatId} hrefFor={(id) => `${BASE}/${id}`} />
   );
-  const conversation = chatId ? <ChatConversation key={chatId} chatId={chatId} viewer={viewer} backHref={BASE} onChanged={refresh} ordersBase={ordersBase} profileBase={profileBase} /> : null;
+  const conversation = chatId ? <ChatConversation key={chatId} chatId={chatId} viewer={viewer} backHref={BASE} onChanged={refresh} onRead={read} ordersBase={ordersBase} profileBase={profileBase} /> : null;
 
   if (!wide) {
     if (conversation) return <div className="flex h-dvh flex-col bg-bg">{conversation}</div>;

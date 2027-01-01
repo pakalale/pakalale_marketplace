@@ -607,8 +607,8 @@ export function PostView({ postId }: { postId: string }) {
             </div>
           </div>
           {canAdd(post) && (
-            <Button variant="primary" icon={Icons.add} block onClick={() => add(post)}>
-              Add to cart
+            <Button variant="primary" icon={product.bookable ? Icons.time : Icons.add} block onClick={() => add(post)}>
+              {product.bookable ? "Book" : "Add to cart"}
             </Button>
           )}
         </RailSection>
@@ -629,10 +629,10 @@ export function PostView({ postId }: { postId: string }) {
           </Link>
           {mine && <h1 className="m-0 hidden text-headline text-ink lg:block">Your Looking for post</h1>}
           {looking && looking.state !== "open" && (
-            <ClosedNotice looking={looking} mine={mine} className="mx-4 mt-3 lg:mx-0 lg:mt-0" />
+            <ClosedNotice looking={looking} mine={mine} className="mx-4 my-3 lg:mx-0 lg:my-0" />
           )}
           {detail.unavailableMessage && (
-            <Banner tone="warning" title="This shop isn't trading right now" className="mx-4 mt-3 lg:mx-0 lg:mt-0">
+            <Banner tone="warning" title="This shop isn't trading right now" className="mx-4 my-3 lg:mx-0 lg:my-0">
               {detail.unavailableMessage}
             </Banner>
           )}
@@ -717,7 +717,7 @@ export function PostView({ postId }: { postId: string }) {
         <EditPostDialog
           open={editOpen}
           onOpenChange={setEditOpen}
-          post={{ id: post.id, content: post.content, images: detail.images, locationId: detail.locationId, updatedAt: detail.updatedAt }}
+          post={{ id: post.id, content: post.content, images: detail.images, locationId: detail.locationId, updatedAt: detail.updatedAt, price: product?.id ? product.price : undefined, normalPrice: product?.originalPrice }}
           onSaved={(updated) => {
             setPost((p) => (p ? { ...p, content: updated.content, images: updated.images } : p));
             setDetail((d) => (d ? { ...d, images: updated.images, locationId: updated.locationId, updatedAt: updated.updatedAt } : d));

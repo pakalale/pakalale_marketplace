@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { MessageType, Prisma, SenderRole } from "@prisma/client";
 import { isDeletedEmail } from "@/lib/accountDeletion";
 import { prisma } from "@/lib/prisma";
@@ -225,9 +225,8 @@ export async function POST(request: NextRequest) {
       }
       invalidateChat(chatId, participants);
       const recipientIds = participants.filter((participantId) => participantId !== session.id);
-      // The REST route writes the message, so it also owns the realtime push:
-      // recipients get the message event plus their fresh unread badge count.
-      await emitChatMessage({
+      // Push notifications and realtime fan-out after sending the response so slow push/realtime endpoints never block chat send.
+      const pushEvent = () => emitChatMessage({
         chatId,
         messageId: created.id,
         senderId: session.id,
@@ -236,7 +235,12 @@ export async function POST(request: NextRequest) {
         type: created.type.toLowerCase(),
         createdAt: created.createdAt.toISOString(),
         recipientIds,
-      });
+      }).catch((error) => console.error("Chat realtime fan-out failed:", error));
+      try {
+        after(pushEvent);
+      } catch {
+        void pushEvent();
+      }
       return NextResponse.json({ message: messageDto(created) }, { status: 201 });
     }
 

@@ -178,8 +178,8 @@ export function HowItWorksPage() {
   const steps = [
     { icon: Icons.search, title: "Find it", text: "Search or scroll the feed. Every product shows its shop, market and price." },
     { icon: Icons.cart, title: "Order it", text: "Add to cart and pick the day you'll collect. Nothing to pay yet." },
-    { icon: Icons.notifications, title: "We tell you it's ready", text: "The shop confirms and sets it aside. You get a notification and a 4-digit pickup code." },
-    { icon: Icons.cash, title: "Collect and pay", text: "Go to the stall, show your code, check the item, then pay in cash or mobile money." },
+    { icon: Icons.notifications, title: "We tell you it's ready", text: "The shop confirms and sets it aside. You get a notification when you can collect." },
+    { icon: Icons.cash, title: "Collect and pay", text: "At the stall, tap “I'm at the shop” to get your 4-digit code. Show it, check the item, then pay in cash or mobile money." },
   ];
   return (
     <Page header={<TopBar title="How it works" backHref="/" />}>

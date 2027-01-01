@@ -591,7 +591,7 @@ model Order {
   // The day the buyer said they'd collect, so the shop knows how long to hold it.
   collectBy              DateTime?           @map("collect_by") @db.Date
   // 4-digit code the buyer shows at pickup; the shop types it to hand over.
-  pickupCode             String?             @map("pickup_code") @db.VarChar(4)
+  pickupCode             String?             @map("pickup_code") @db.VarChar(60)
   pickupCodeAttempts     Int                 @default(0) @map("pickup_code_attempts")
   collectedAt            DateTime?           @map("collected_at")
   collectedPaymentMethod OrderPaymentMethod? @map("collected_payment_method")

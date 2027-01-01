@@ -12,7 +12,7 @@ import { clearPickupProximity, getPickupMetrics, recordPickupLocation } from "@/
 import { cancelDelivery } from "@/lib/delivery";
 import { bookOrderCourier } from "@/lib/delivery/booking";
 import { DELIVERY_INTEGRATION_ENABLED } from "@/lib/delivery/config";
-import { PICKUP_CODE_TRIES, expireUnconfirmed, newPickupCode, restockOrder } from "@/lib/orderFlow";
+import { PICKUP_CODE_TRIES, expireUnconfirmed, newPickupCode, hashPickupCode, verifyPickupCode, restockOrder } from "@/lib/orderFlow";
 import {
   canCancelOrder,
   isOrderStatus,
@@ -166,7 +166,7 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
       : { lat: order.shop.latitude, lng: order.shop.longitude },
     customerPickupLocation
   );
-  return {
+      const baseOrder = {
     id: order.id,
     status: STATUS_TO_API[order.status],
     subtotal: Number(order.subtotal),
@@ -187,8 +187,6 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     cancelledAt: order.cancelledAt || order.delivery?.cancelledAt || undefined,
     saleRecordedAt: order.saleRecordedAt,
     confirmBy: order.confirmBy,
-    // Only the buyer sees the code: the shop must hear it from them to hand over.
-    pickupCode: view === "customer" && ["ReadyForPickup", "Arrived"].includes(order.status) ? order.pickupCode : undefined,
     cancelledBy: order.cancelledBy?.toLowerCase() ?? null,
     collectedAt: order.collectedAt,
     collectedPaymentMethod: order.collectedPaymentMethod ? PAYMENT_TO_API[order.collectedPaymentMethod] : null,
@@ -241,6 +239,7 @@ async function serializeOrder(order: OrderWithRelations, view: "customer" | "own
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
+  return baseOrder;
 }
 
 // Find shop by identifier (UUID or ownerId)
@@ -355,6 +354,7 @@ interface TransitionInput {
   /** Handover: the code the buyer shows, and how they paid. */
   pickupCode?: unknown;
   paymentMethod?: unknown;
+  regeneratePickupCode?: boolean;
 }
 
 const COLLECTED_PAYMENT: Record<string, "Cash" | "AirtelMoney" | "MtnMomo" | "ZamtelKwacha" | "MobileMoney"> = {
@@ -379,6 +379,8 @@ export async function PUT(request: NextRequest) {
     const current = STATUS_TO_API[existing.status];
     const isAdmin = session.role === "admin";
     const updateData: Prisma.OrderUncheckedUpdateInput = {};
+    // Plain code to send to the customer when it is generated at arrived.
+    let responsePlainPickupCode: string | undefined;
     let pickupLocationUpdate: { lat: number; lng: number; accuracyMeters: number } | null = null;
     if (body.stopSharingPickupLocation) {
       if (!isCustomer) return forbidden();
@@ -431,23 +433,35 @@ export async function PUT(request: NextRequest) {
         }
         // The order page says who cancelled ("Technology Space cancelled this order").
         updateData.cancelledBy = isShopOwner ? "Shop" : isCustomer ? "Buyer" : "Admin";
-      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && (current === "ready_for_pickup" || current === "arrived")) {
+      } else if (next === "completed" && existing.deliveryMethod === "Pickup" && current === "arrived") {
         // Handover at the shop: the shop types the buyer's pickup code, which
-        // closes the order and records the sale. Orders made before codes
-        // existed have none and are handed over as before. Only an admin
-        // settling someone else's order skips the code; at their own shop they type it too.
+        // closes the order and records the sale. The plain code is never stored;
+        // only its bcrypt hash is. Every handover must verify the code — admin
+        // cannot skip it, because the settlement review needs real proof.
         if (!isAdmin && !isShopOwner) return forbidden();
-        if (existing.pickupCode && (isShopOwner || !isAdmin)) {
-          if (existing.pickupCodeAttempts >= PICKUP_CODE_TRIES) {
-            return NextResponse.json({ error: "Too many wrong codes. Ask the buyer to show the code in their Pakalale app, or contact support.", code: "CODE_LOCKED" }, { status: 423 });
-          }
-          if (typeof body.pickupCode !== "string" || body.pickupCode.trim() !== existing.pickupCode) {
-            const tries = await prisma.order.update({ where: { id: existing.id }, data: { pickupCodeAttempts: { increment: 1 } }, select: { pickupCodeAttempts: true } });
-            return NextResponse.json(
-              { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - tries.pickupCodeAttempts) },
-              { status: 400 }
-            );
-          }
+        if (!existing.pickupCode) {
+          return NextResponse.json({ error: "The buyer must arrive before this order can be handed over", code: "PICKUP_CODE_NOT_READY" }, { status: 409 });
+        }
+        const attempt = await prisma.order.updateMany({
+          where: {
+            id: existing.id,
+            status: existing.status,
+            pickupCode: existing.pickupCode,
+            pickupCodeAttempts: { lt: PICKUP_CODE_TRIES },
+          },
+          data: { pickupCodeAttempts: { increment: 1 } },
+        });
+        if (attempt.count !== 1) {
+          return NextResponse.json({ error: "Too many wrong codes. Ask the buyer to show the code in their Pakalale app, or contact support.", code: "CODE_LOCKED" }, { status: 423 });
+        }
+        const attempts = await prisma.order.findUniqueOrThrow({ where: { id: existing.id }, select: { pickupCodeAttempts: true } });
+        const submittedCode = typeof body.pickupCode === "string" ? body.pickupCode.trim() : "";
+        const codeMatches = /^\d{4}$/.test(submittedCode) && await verifyPickupCode(submittedCode, existing.pickupCode);
+        if (!codeMatches) {
+          return NextResponse.json(
+            { error: "That code doesn't match this order.", code: "WRONG_CODE", triesLeft: Math.max(0, PICKUP_CODE_TRIES - attempts.pickupCodeAttempts) },
+            { status: 400 }
+          );
         }
         updateData.collectedAt = new Date();
         updateData.handedOverById = session.id;
@@ -464,15 +478,23 @@ export async function PUT(request: NextRequest) {
         }
       } else if (next === "en_route" || next === "arrived") {
         // These two steps belong to the customer: starting off, then arriving.
-        if (!isAdmin && !isCustomer) return forbidden();
+        // Only the customer can mark arrived — admin cannot do this on their behalf.
+        if (!isCustomer) return forbidden();
         if (existing.deliveryMethod !== "Pickup") return NextResponse.json({ error: transitionError }, { status: 409 });
+        const canRegenerate = next === "arrived" && current === "arrived" && body.regeneratePickupCode === true && !existing.collectedAt;
+        if (canRegenerate && existing.pickupCodeAttempts >= PICKUP_CODE_TRIES) {
+          return NextResponse.json(
+            { error: "Too many wrong codes. Contact support for help with this order.", code: "CODE_LOCKED" },
+            { status: 423 }
+          );
+        }
         const allowed: Record<string, OrderStatus> = {
           approved: "en_route",
           en_route: "arrived",
           // "I'm at the shop": the shop sees who is waiting (question 1).
           ready_for_pickup: "arrived",
         };
-        if (allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
+        if (!canRegenerate && allowed[current] !== next) return NextResponse.json({ error: transitionError }, { status: 409 });
       } else {
         if (!isAdmin && !isShopOwner) return forbidden();
         const allowed: Record<string, OrderStatus | undefined> = {
@@ -489,7 +511,22 @@ export async function PUT(request: NextRequest) {
       if (next === "approved") updateData.confirmedAt = new Date();
       if (next === "ready_for_pickup") {
         updateData.readyAt = new Date();
-        updateData.pickupCode = existing.pickupCode ?? newPickupCode();
+        // Code is no longer generated here. It is generated when the customer
+        // marks the order as arrived, so the database never holds a plain-text
+        // code before that point.
+      }
+      if (next === "arrived" && existing.deliveryMethod === "Pickup") {
+        // Generate and hash the pickup code now, when the customer says they are
+        // at the shop (or requests a fresh code after refreshing). The plain
+        // code is sent to the customer in the response; only the bcrypt hash is stored.
+        const plainCode = newPickupCode();
+        updateData.pickupCode = await hashPickupCode(plainCode);
+        if (current !== "arrived") {
+          updateData.pickupCodeAttempts = 0;
+        }
+        // Return the plain code to the customer so they can show it at the shop.
+        // It is attached to the response below, not stored.
+        responsePlainPickupCode = plainCode;
       }
       if (existing.deliveryMethod === "Pickup" && ["delivered", "completed", "cancelled"].includes(next)) {
         updateData.customerLocationLat = null;
@@ -502,7 +539,6 @@ export async function PUT(request: NextRequest) {
     }
     if (!Object.keys(updateData).length) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
 
-    let settlement: { changed: boolean; status: string; amount: number; goodsAmount: number; deliveryFee: number; shopPayout: number; courierPayout: number; cash: boolean } | undefined;
     let refunded = false;
     const now = new Date();
     await prisma.$transaction(async (tx) => {
@@ -524,17 +560,14 @@ export async function PUT(request: NextRequest) {
         await restockOrder(tx, existing, now);
       }
       if (next === "completed") {
-        if (existing.escrow?.status === "Held") {
-          const goodsAmount = Number(existing.escrow.goodsAmount);
-          const deliveryAmount = Number(existing.escrow.deliveryFee);
-          const released = await tx.orderEscrow.updateMany({
-            where: { orderId: existing.id, status: "Held" },
-            data: { status: "Released", shopPayout: goodsAmount, courierPayout: deliveryAmount, releasedAt: now },
-          });
-          settlement = { changed: released.count === 1, status: "released", amount: Number(existing.escrow.amount), goodsAmount, deliveryFee: deliveryAmount, shopPayout: goodsAmount, courierPayout: deliveryAmount, cash: false };
-        } else if (existing.escrow?.status === "Cash") {
-          const cashRelease = await tx.orderEscrow.updateMany({ where: { orderId: existing.id, status: "Cash", releasedAt: null }, data: { releasedAt: now } });
-          settlement = { changed: cashRelease.count === 1, status: "cash", amount: Number(existing.escrow.amount), goodsAmount: Number(existing.escrow.goodsAmount), deliveryFee: 0, shopPayout: Number(existing.escrow.goodsAmount), courierPayout: 0, cash: true };
+        // Escrow is no longer auto-released on completion. It stays Held until
+        // an administrator reviews the proof and approves the settlement. The
+        // sale is still recorded (stock + shop revenue) because the goods changed
+        // hands; only the money movement waits for admin review.
+        if (existing.escrow?.status === "Cash" && existing.escrow.releasedAt === null) {
+          // Cash pickup: the cash was collected at handover. Mark it as
+          // collected but do not push it out yet — admin settles later.
+          await tx.orderEscrow.updateMany({ where: { orderId: existing.id, status: "Cash", releasedAt: null }, data: { releasedAt: now } });
         }
       }
       // Cash on handover: the sale belongs to the shop the moment the goods
@@ -627,18 +660,6 @@ export async function PUT(request: NextRequest) {
     }
 
     if (next) {
-      emitOrderStatusChanged({
-        orderId: existing.id,
-        customerId: existing.customerId,
-        shopOwnerId: existing.shop.ownerId,
-        status: next,
-        previousStatus: current,
-        deliveryMethod: existing.deliveryMethod === "Pickup" ? "pickup" : "yango",
-        actorId: session.id,
-        ...(next === "cancelled" && typeof body.cancellationReason === "string"
-          ? { cancellationReason: String(body.cancellationReason).trim().slice(0, 500) }
-          : {}),
-      });
       invalidateCache("analytics:");
       const orderRef = `#${existing.id.slice(-6).toUpperCase()}`;
       const customerId = existing.customerId.toString();
@@ -695,8 +716,8 @@ export async function PUT(request: NextRequest) {
           userId: existing.customerId,
           type: "order",
           title: `Ready for pickup ${orderRef}`,
-          message: `Your order is ready at ${shopName}.${when} Show your pickup code at the shop when you collect, and pay then.`,
-          pushMessage: `Your order is ready at ${shopName}.${when} Tap for your pickup code.`,
+          message: `Your order is ready at ${shopName}.${when} When you get there, open the order and tap "I'm at the shop" to get your pickup code. Show it to the shop, then pay.`,
+          pushMessage: `Your order is ready at ${shopName}.${when} Tap "I'm at the shop" when you arrive to get your code.`,
           actionUrl: `/customer/orders/${existing.id}`,
           relatedId: existing.id,
         });
@@ -730,15 +751,29 @@ export async function PUT(request: NextRequest) {
           actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
-      } else if (next === "arrived" && shopOwnerId) {
-        notices.push({
-          userId: shopOwnerId,
-          type: "order",
-          title: `Customer at the shop ${orderRef}`,
-          message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
-          actionUrl: `/shop/orders/${existing.id}`,
-          relatedId: existing.id,
-        });
+      } else if (next === "arrived") {
+        if (current !== "arrived" && shopOwnerId) {
+          notices.push({
+            userId: shopOwnerId,
+            type: "order",
+            title: `Customer at the shop ${orderRef}`,
+            message: `The customer says they are at ${shopName}. Ask for their pickup code to hand the order over.`,
+            actionUrl: `/shop/orders/${existing.id}`,
+            relatedId: existing.id,
+          });
+        }
+        // Tell the customer their pickup code is ready (it was just generated).
+        if (existing.customerId) {
+          notices.push({
+            userId: existing.customerId,
+            type: "order",
+            title: current === "arrived" ? `New pickup code ${orderRef}` : `Pickup code ready ${orderRef}`,
+            message: `You're at ${shopName}. Your pickup code is ${responsePlainPickupCode || "****"}. Show it to the shop to collect and pay.`,
+            pushMessage: `Your pickup code is ${responsePlainPickupCode || "****"}. Show it at the shop.`,
+            actionUrl: `/customer/orders/${existing.id}`,
+            relatedId: existing.id,
+          });
+        }
       } else if (next === "delivery_in_progress" && existing.customerId) {
         notices.push({
           userId: existing.customerId,
@@ -777,18 +812,11 @@ export async function PUT(request: NextRequest) {
           });
         }
       } else if (next === "completed" && existing.shop.ownerId) {
-        const payoutNote = settlement
-          ? settlement.cash
-            ? `Cash of K${settlement.amount.toLocaleString()} marked collected.`
-            : settlement.status === "released"
-              ? `K${settlement.shopPayout.toLocaleString()} released to you${settlement.courierPayout ? ` and K${settlement.courierPayout.toLocaleString()} paid to the courier` : ""}.`
-              : "Payment already settled."
-          : "";
         notices.push({
           userId: existing.shop.ownerId,
           type: "order",
           title: `Order completed ${orderRef}`,
-          message: `The customer confirmed receipt. Sale of K${Number(existing.total).toLocaleString()} recorded, stock updated. ${payoutNote}`.trim(),
+          message: `The customer confirmed receipt. Sale of K${Number(existing.total).toLocaleString()} recorded, stock updated. Awaiting admin settlement review before payout.`,
           actionUrl: `/shop/orders/${existing.id}`,
           relatedId: existing.id,
         });
@@ -814,14 +842,16 @@ export async function PUT(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({
-      order: await serializeOrder(existing, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer"),
-      courier,
-      bookingError,
-      refunded,
-      deliveryCancelled,
-      settlement,
-    });
+    const orderForResponse: OrderWithRelations = next
+      ? { ...existing, status: STATUS_TO_DB[next], updatedAt: now }
+      : existing;
+    const orderResponse = await serializeOrder(orderForResponse, session.role === "admin" ? "admin" : isShopOwner ? "owner" : "customer");
+    // When the code was just generated at arrived, send the plain code to the
+    // customer so they can show it at the shop. It is not stored in the database.
+    if (responsePlainPickupCode && (isCustomer || session.role === "admin")) {
+      return NextResponse.json({ order: { ...orderResponse, pickupCode: responsePlainPickupCode }, courier, bookingError, refunded, deliveryCancelled });
+    }
+    return NextResponse.json({ order: orderResponse, courier, bookingError, refunded, deliveryCancelled });
   } catch (error) {
     if (error instanceof Error && error.message === "order_transition_conflict") {
       return NextResponse.json({ error: transitionError }, { status: 409 });

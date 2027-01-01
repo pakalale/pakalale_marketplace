@@ -60,6 +60,24 @@ interface TransactionRow {
   adminNotes: string;
   createdAt: string;
   transactionAt: string;
+  settlementProof?: {
+    orderStatus: string;
+    deliveryMethod: string;
+    customer: { name: string; email: string; phone: string };
+    shop: { name: string; ownerId: string };
+    proof: {
+      collected: boolean;
+      collectedAt: string | null;
+      codeChecked?: boolean;
+      codeAttempts?: number;
+      handedOverById?: string | null;
+      deliveryStage?: string;
+      deliveredAt?: string | null;
+      trackingUrl?: string | null;
+      externalId?: string | null;
+    };
+    escrow: { status: string };
+  } | null;
 }
 
 type TransactionParty = NonNullable<TransactionRow["pendingParty"] | TransactionRow["failureParty"]>;
@@ -187,7 +205,7 @@ function AdminTransactionsContent() {
     };
   }, [buildParams, reloadTick]);
 
-  const handleAction = async (orderId: string, action: "refund" | "release_escrow" | "add_note") => {
+  const handleAction = async (orderId: string, action: "refund" | "release_escrow" | "add_note" | "approve_settlement") => {
     setActing(true);
     try {
       const res = await fetch("/api/admin/transactions", {
@@ -549,6 +567,52 @@ function AdminTransactionsContent() {
               </div>
             )}
 
+            {selected.settlementProof && (
+              <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-2">
+                <p className="font-semibold text-foreground">Settlement Proof</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-muted-foreground">Delivery method</p>
+                    <p className="font-medium">{selected.settlementProof.proof.deliveryStage || selected.settlementProof.deliveryMethod}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Collected</p>
+                    <p className="font-medium">{selected.settlementProof.proof.collected ? "Yes" : "No"}</p>
+                  </div>
+                  {selected.settlementProof.proof.collectedAt && (
+                    <div>
+                      <p className="text-muted-foreground">Collected at</p>
+                      <p className="font-medium">{new Date(selected.settlementProof.proof.collectedAt).toLocaleString()}</p>
+                    </div>
+                  )}
+                  {selected.settlementProof.proof.codeChecked && (
+                    <div>
+                      <p className="text-muted-foreground">Pickup code</p>
+                      <p className="font-medium">Verified ({selected.settlementProof.proof.codeAttempts} attempt(s))</p>
+                    </div>
+                  )}
+                  {selected.settlementProof.proof.trackingUrl && (
+                    <div>
+                      <p className="text-muted-foreground">Tracking</p>
+                      <p className="font-medium truncate" title={selected.settlementProof.proof.trackingUrl}>
+                        {selected.settlementProof.proof.trackingUrl}
+                      </p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-muted-foreground">Customer</p>
+                    <p className="font-medium">{selected.settlementProof.customer.name}</p>
+                    <p className="text-muted-foreground truncate">{selected.settlementProof.customer.email}</p>
+                    <p className="text-muted-foreground truncate">{selected.settlementProof.customer.phone}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Shop</p>
+                    <p className="font-medium">{selected.settlementProof.shop.name}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <p className="text-xs font-semibold">Line Items</p>
               <div className="rounded-lg border border-border divide-y divide-border">
@@ -587,6 +651,16 @@ function AdminTransactionsContent() {
                       onClick={() => handleAction(selected.id, "release_escrow")}
                     >
                       Mark Settled / Release Escrow
+                    </Button>
+                  )}
+                  {selected.status === "successful" && (
+                    <Button
+                      size="sm"
+                      className="bg-emerald-600 text-white hover:bg-emerald-700"
+                      disabled={acting}
+                      onClick={() => handleAction(selected.id, "approve_settlement")}
+                    >
+                      Approve Settlement
                     </Button>
                   )}
                   {selected.status !== "refunded" && (

@@ -47,7 +47,7 @@ export async function smartIdeas(ownerId: string): Promise<{ ideas: Idea[]; mark
       where: { shopId: shop.id },
       select: { id: true, name: true, description: true, stock: true, isService: true, trackStock: true, isAvailable: true, category: true },
     }),
-    prisma.orderItem.groupBy({ by: ["productId"], where: { order: { shopId: shop.id, createdAt: { gte: monthAgo }, status: { not: "Cancelled" } } }, _sum: { quantity: true } }),
+    prisma.orderItem.groupBy({ by: ["productId"], where: { order: { shopId: shop.id, saleRecordedAt: { gte: monthAgo }, status: { not: "Cancelled" } } }, _sum: { quantity: true } }),
     prisma.walkInSale.groupBy({ by: ["productId"], where: { shopId: shop.id, undoneAt: null, createdAt: { gte: monthAgo }, productId: { not: null } }, _sum: { quantity: true } }),
     prisma.productView.groupBy({ by: ["productId"], where: { product: { shopId: shop.id }, viewedAt: { gte: weekAgo }, OR: [{ userId: null }, { userId: { not: ownerId } }] }, _count: { _all: true } }),
     prisma.productView.groupBy({ by: ["productId"], where: { product: { shopId: shop.id }, viewedAt: { gte: monthAgo }, OR: [{ userId: null }, { userId: { not: ownerId } }] }, _count: { _all: true } }),

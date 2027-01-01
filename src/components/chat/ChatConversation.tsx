@@ -41,6 +41,13 @@ import { useCartStore } from "@/store/cartStore";
 import { useChatStore } from "@/store/chatStore";
 import { usePushStore } from "@/store/pushStore";
 import { MAX_VIDEO_MB, uploadVideo } from "@/lib/uploadVideo";
+import {
+  VOICE_AUDIO_CONSTRAINTS,
+  createVoiceRecorder,
+  prefetchVoiceUploadTicket,
+  uploadVoice,
+  type VoiceUploadTicket,
+} from "@/lib/uploadVoice";
 import { cn } from "@/lib/utils";
 import { AttachSheet, OrderPicker, type AttachChoice } from "./ChatPickers";
 import { MediaTray, type PickedMedia } from "./MediaTray";
@@ -318,6 +325,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const voiceTicketRef = useRef<Promise<VoiceUploadTicket | null> | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const lockedRef = useRef(false);
   const cancelingRef = useRef(false);
@@ -433,12 +441,24 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
 
   const post = async (body: Record<string, unknown>) => {
     const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId, ...body }) });
+    const d = (await r.json().catch(() => ({}))) as { error?: string; message?: ThreadMessage };
     if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
       throw new Error(d.error || "Couldn't send. Try again.");
     }
+    if (d.message && !body.meta) {
+      const saved: ThreadMessage = { ...d.message, card: null };
+      setThread((prev) => {
+        if (!prev) return prev;
+        if (prev.messages.some((m) => m.id === saved.id)) return prev;
+        return { ...prev, messages: [...prev.messages, saved] };
+      });
+    }
     onChanged();
-    await load();
+    if (body.meta) {
+      await load();
+    } else {
+      void load();
+    }
   };
 
   const sendText = async (raw: string) => {
@@ -559,6 +579,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
       analyserRef.current = null;
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+      const recorderMime = recorderRef.current?.mimeType || "audio/webm";
       recorderRef.current = null;
       setRecording(false);
       setLocked(false);
@@ -568,46 +589,40 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
       setSlideX(0);
       setWaveBars(Array(24).fill(0.2));
       setRecordTime(0);
+      const ticketPromise = voiceTicketRef.current ?? undefined;
+      voiceTicketRef.current = null;
       if (cancelled) {
         chunksRef.current = [];
         return;
       }
-      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      const blob = new Blob(chunksRef.current, { type: recorderMime });
       chunksRef.current = [];
-      if (blob.size < 1500) return; // A tap, not a message.
+      if (blob.size < 1000) return; // A tap, not a message.
       const tempId = `pending-voice-${Date.now()}`;
       const blobUrl = URL.createObjectURL(blob);
       setPending((p) => [...p, { id: tempId, chatId, senderId: viewer.id, senderName: viewer.name, content: blobUrl, type: "voice", isRead: false, readBy: [], meta: { kind: "voice", seconds }, card: null, timestamp: new Date().toISOString(), pending: true }]);
       pinnedToBottom.current = true;
-      const form = new FormData();
-      form.append("file", new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" }));
-      form.append("folder", "pakalale/voice");
-      form.append("type", "audio");
-      setBusy(true);
       try {
-        const r = await fetch("/api/upload", { method: "POST", body: form });
-        if (!r.ok) throw new Error();
-        const { url } = await r.json();
+        const url = await uploadVoice(blob, ticketPromise);
         await post({ content: url, type: "voice", seconds });
-        setPending((p) => p.filter((m) => m.id !== tempId));
       } catch {
-        setPending((p) => p.filter((m) => m.id !== tempId));
         showToast("Couldn't send the voice note. Try again.");
       } finally {
-        setBusy(false);
+        setPending((p) => p.filter((m) => m.id !== tempId));
+        URL.revokeObjectURL(blobUrl);
       }
     },
-    [chatId, viewer, post]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- post is recreated per render; chatId and viewer cover active thread identity
+    [chatId, viewer]
   );
 
   const startRecording = useCallback(async () => {
     if (isRecordingRef.current) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceTicketRef.current = prefetchVoiceUploadTicket();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: VOICE_AUDIO_CONSTRAINTS });
       streamRef.current = stream;
-      const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm",
-      });
+      const recorder = createVoiceRecorder(stream);
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
@@ -632,7 +647,7 @@ export function ChatConversation({ chatId, viewer, backHref, onChanged, onRead, 
         animFrameRef.current = requestAnimationFrame(update);
       };
       update();
-      recorder.start(100);
+      recorder.start(250);
       recordStartRef.current = Date.now();
       setRecording(true);
       setLocked(false);

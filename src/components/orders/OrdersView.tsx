@@ -10,6 +10,7 @@ import { Icons } from "@/components/icons";
 import { Banner, Button, EmptyState, Meta, OrderStatusPill, OrderTrackerCompact, Picture, Skeleton, Tabs } from "@/components/pk";
 import { formatMoney, shortOrderId } from "@/lib/format";
 import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
+import { clearCachedPickupCode, getCachedPickupCode } from "@/lib/pickupCodeCache";
 import {
   cancelReason,
   designOf,
@@ -46,7 +47,7 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
               Pickup code <b className="text-ink pk-num">{order.pickupCode}</b>
             </span>
           ) : (
-            <span>Ready at the shop</span>
+            <span>{status === "at_shop" ? "Tap to get pickup code" : "Ready at the shop"}</span>
           )}
         </span>
         {directions ? (
@@ -127,6 +128,16 @@ function OrderRow({ order, onMessage, messaging }: { order: BuyerOrder; onMessag
   );
 }
 
+function hydrateOrders(list: BuyerOrder[]): BuyerOrder[] {
+  return list.map((o) => {
+    if (o.status !== "arrived") {
+      clearCachedPickupCode(o.id);
+      return o;
+    }
+    return { ...o, pickupCode: o.pickupCode ?? getCachedPickupCode(o.id) };
+  });
+}
+
 function ListSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4" aria-busy="true" aria-label="Loading">
@@ -154,7 +165,7 @@ export function OrdersView() {
     let active = true;
     fetch("/api/customer/orders", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
-      .then((data: { orders: BuyerOrder[] }) => active && setOrders(data.orders))
+      .then((data: { orders: BuyerOrder[] }) => active && setOrders(hydrateOrders(data.orders)))
       .catch(() => active && setOrders((old) => old ?? null));
     return () => {
       active = false;
@@ -164,14 +175,18 @@ export function OrdersView() {
     let active = true;
     const onStatusChanged = (e: Event) => {
       const detail = (e as CustomEvent<{ orderId?: string }>).detail;
-      if (detail?.orderId) void fetch("/api/customer/orders", { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject(new Error())).then((data) => active && setOrders(data.orders));
+      if (detail?.orderId) {
+        void fetch("/api/customer/orders", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+          .then((data: { orders: BuyerOrder[] }) => active && setOrders(hydrateOrders(data.orders)));
+      }
     };
     window.addEventListener("order-status-changed", onStatusChanged);
     return () => {
       active = false;
       window.removeEventListener("order-status-changed", onStatusChanged);
     };
-  }, []);
+  }, [setOrders]);
 
   const activeOrders = orders?.filter((o) => !isPast(o)) ?? [];
   const pastOrders = orders?.filter(isPast) ?? [];

@@ -32,6 +32,7 @@ import { isLowRating, reviewTagLabels, reviewTagsFor } from "@/lib/reviewTags";
 import { formatDate, formatDateTime, formatMoney, shortOrderId } from "@/lib/format";
 import { hourStartsLater, timeAndDay } from "@/lib/replyLimit";
 import type { DiscoverProduct } from "@/lib/discover";
+import { clearCachedPickupCode, getCachedPickupCode, setCachedPickupCode } from "@/lib/pickupCodeCache";
 import { cn } from "@/lib/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -138,17 +139,82 @@ function ShopCard({ order, onMessage, messaging, className }: { order: BuyerOrde
   );
 }
 
-function CodeBox({ code }: { code: string }) {
+function CodeBox({
+  code,
+  onEnlarge,
+  onRegenerate,
+  regenerating,
+}: {
+  code: string;
+  onEnlarge?: () => void;
+  onRegenerate?: () => void;
+  regenerating?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-brand-soft px-4 py-3">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-caption font-medium text-ink-brand">Pickup code</span>
-        <span className="text-caption text-ink-muted">Show it to the shop</span>
+    <div className="flex flex-col gap-2.5 rounded-[var(--radius-md)] bg-brand-soft px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-caption font-medium text-ink-brand">Pickup code</span>
+          <span className="text-caption text-ink-muted">Show it to the shop</span>
+        </div>
+        <span className="pk-num text-[32px] font-bold leading-9 tracking-[.12em] text-ink-brand" aria-label={`Pickup code ${code.split("").join(" ")}`}>
+          {code}
+        </span>
       </div>
-      <span className="pk-num text-[32px] font-bold leading-9 tracking-[.12em] text-ink-brand" aria-label={`Pickup code ${code.split("").join(" ")}`}>
-        {code}
-      </span>
+      {(onEnlarge || onRegenerate) && (
+        <div className="flex flex-wrap gap-2 border-t border-line/60 pt-2">
+          {onEnlarge && (
+            <Button size="sm" onClick={onEnlarge}>
+              Pop up code
+            </Button>
+          )}
+          {onRegenerate && (
+            <Button size="sm" variant="ghost" loading={regenerating} onClick={onRegenerate}>
+              New code
+            </Button>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function PickupCodeDialog({
+  open,
+  onOpenChange,
+  code,
+  shopName,
+  orderId,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  code: string;
+  shopName: string;
+  orderId: string;
+}) {
+  return (
+    <SheetOrDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Your pickup code"
+      description={`Show this code to ${shopName} to collect Order ${shortOrderId(orderId)}.`}
+      footer={
+        <Button variant="primary" size="lg" block onClick={() => onOpenChange(false)}>
+          Got it
+        </Button>
+      }
+    >
+      <div className="flex flex-col items-center gap-2 rounded-[var(--radius-md)] bg-brand-soft px-6 py-6 text-center">
+        <span className="text-caption font-medium text-ink-brand">Pickup code</span>
+        <span
+          className="pk-num text-[44px] font-bold leading-none tracking-[.22em] text-ink-brand"
+          aria-label={`Pickup code ${code.split("").join(" ")}`}
+        >
+          {code}
+        </span>
+        <span className="mt-1 text-caption text-ink-muted">Keep this private until you pay and collect at the counter.</span>
+      </div>
+    </SheetOrDialog>
   );
 }
 
@@ -157,7 +223,7 @@ function CodeLater() {
   return (
     <div className="flex flex-col gap-0.5 rounded-[var(--radius-md)] bg-fill-muted px-4 py-3">
       <span className="text-caption font-medium text-ink">Pickup code</span>
-      <span className="text-caption text-ink-muted">Your 4-digit code will show here when it’s ready.</span>
+      <span className="text-caption text-ink-muted">You get a 4-digit code here when you’re at the shop.</span>
     </div>
   );
 }
@@ -459,7 +525,21 @@ function ReviewSheet({
 
 /* ---------------------------------------------------------------- Page sections */
 
-function StatusCard({ order, onArrived, arriving, onChangeDay }: { order: BuyerOrder; onArrived: () => void; arriving: boolean; onChangeDay: () => void }) {
+function StatusCard({
+  order,
+  onArrived,
+  onRegenerateCode,
+  onEnlargeCode,
+  arriving,
+  onChangeDay,
+}: {
+  order: BuyerOrder;
+  onArrived: () => void;
+  onRegenerateCode: () => void;
+  onEnlargeCode: () => void;
+  arriving: boolean;
+  onChangeDay: () => void;
+}) {
   const status = designOf(order);
   const opens = hourStartsLater(order.confirmBy);
   const collectBy = order.collectBy ? collectText(order.collectBy, order.collectCloses) : null;
@@ -492,7 +572,26 @@ function StatusCard({ order, onArrived, arriving, onChangeDay }: { order: BuyerO
       </div>
       <h2 className="m-0 text-title font-semibold">{title}</h2>
       {text && <p className="m-0 text-body text-ink-muted">{text}</p>}
-      {(status === "ready" || status === "at_shop") && order.pickupCode && <CodeBox code={order.pickupCode} />}
+      {status === "at_shop" && order.pickupCode ? (
+        <CodeBox
+          code={order.pickupCode}
+          onEnlarge={onEnlargeCode}
+          onRegenerate={onRegenerateCode}
+          regenerating={arriving}
+        />
+      ) : status === "at_shop" ? (
+        <div className="flex flex-col gap-2.5 rounded-[var(--radius-md)] bg-brand-soft px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-caption font-medium text-ink-brand">Pickup code</span>
+              <span className="text-caption text-ink-muted">Get a new 4-digit code to show the shop</span>
+            </div>
+          </div>
+          <Button variant="primary" size="sm" loading={arriving} onClick={onRegenerateCode}>
+            Get pickup code
+          </Button>
+        </div>
+      ) : null}
       {(status === "awaiting" || status === "confirmed") && order.method === "pickup" && <CodeLater />}
       <OrderTracker steps={stepsOf(order)} current={stepOf(order)} />
       {status === "ready" && order.method === "pickup" && (
@@ -500,7 +599,7 @@ function StatusCard({ order, onArrived, arriving, onChangeDay }: { order: BuyerO
           <Button icon={Icons.walkIn} loading={arriving} onClick={onArrived}>
             I’m at the shop
           </Button>
-          <p className="m-0 text-center text-caption text-ink-muted">Tap when you arrive. {order.shop.name} gets an alert that you’re there.</p>
+          <p className="m-0 text-center text-caption text-ink-muted">Tap when you arrive to get your pickup code. {order.shop.name} gets an alert that you’re there.</p>
         </div>
       )}
       {order.otherDays.length > 0 && (
@@ -663,6 +762,7 @@ export function OrderView({ orderId }: { orderId: string }) {
   const [reviewOpen, setReviewOpen] = useState(params.get("review") === "1");
   const [stars, setStars] = useState(0);
   const [arriving, setArriving] = useState(false);
+  const [codeDialogOpen, setCodeDialogOpen] = useState(false);
   const { message, messaging } = useMessageShop();
   const buyAgain = useBuyAgain();
 
@@ -679,7 +779,15 @@ export function OrderView({ orderId }: { orderId: string }) {
           const data: { order: BuyerOrder; unreadCount?: number } = await r.json();
           // Opening the order read its alerts.
           if (typeof data.unreadCount === "number") useNotificationStore.getState().setUnreadCount(data.unreadCount);
-          if (active) setOrder(data.order);
+          if (data.order.status !== "arrived") {
+            clearCachedPickupCode(orderId);
+          }
+          if (active) setOrder((current) => ({
+            ...data.order,
+            pickupCode: data.order.status === "arrived"
+              ? current?.pickupCode ?? data.order.pickupCode ?? getCachedPickupCode(orderId)
+              : null,
+          }));
         })
         .catch(() => active && setOrder((old) => old ?? null));
     void load();
@@ -701,21 +809,46 @@ export function OrderView({ orderId }: { orderId: string }) {
   const reportHref = `/customer/orders/${orderId}/report`;
   const messageShop = () => order && message({ name: order.shop.name, ownerId: order.shop.ownerId }, `/customer/orders/${orderId}`, { orderId: order.id });
 
-  const arrived = async () => {
+  const requestPickupCode = async (regenerate = false) => {
     setArriving(true);
     const res = await fetch("/api/orders", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: orderId, status: "arrived" }),
-    }).catch(() => null);
+      body: JSON.stringify({ id: orderId, status: "arrived", ...(regenerate ? { regeneratePickupCode: true } : {}) }),
+    }).catch((error) => {
+      console.error("arrived network error:", error);
+      return null;
+    });
     setArriving(false);
-    if (!res?.ok) {
-      showToast("Couldn't tell the shop. Try again.");
+    if (!res) {
+      showToast("Couldn't tell the shop. Check your connection and try again.");
       return;
     }
-    showToast(`${order?.shop.name ?? "The shop"} knows you're here`);
-    reload();
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      console.error("arrived failed:", res.status, data);
+      showToast(data?.error ? `${data.error}` : "Couldn't tell the shop. Try again.");
+      return;
+    }
+    const data = await res.json().catch(() => null) as { order?: { pickupCode?: unknown } } | null;
+    const pickupCode = typeof data?.order?.pickupCode === "string" && /^\d{4}$/.test(data.order.pickupCode)
+      ? data.order.pickupCode
+      : null;
+    if (pickupCode) {
+      setCachedPickupCode(orderId, pickupCode);
+    }
+    setOrder((current) => current ? { ...current, status: "arrived", pickupCode: pickupCode ?? current.pickupCode } : current);
+    if (pickupCode) {
+      setCodeDialogOpen(true);
+      showToast(regenerate ? `New pickup code: ${pickupCode}` : `Your pickup code is ${pickupCode}`);
+    } else {
+      showToast(`${order?.shop.name ?? "The shop"} knows you're here`);
+      reload();
+    }
   };
+
+  const arrived = () => requestPickupCode(false);
+  const regenerateCode = () => requestPickupCode(true);
 
   const copyNumber = async () => {
     try {
@@ -858,7 +991,14 @@ export function OrderView({ orderId }: { orderId: string }) {
     main = (
       <>
         {reportedBanner}
-        <StatusCard order={order} onArrived={arrived} arriving={arriving} onChangeDay={() => setDayOpen(true)} />
+        <StatusCard
+          order={order}
+          onArrived={arrived}
+          onRegenerateCode={regenerateCode}
+          onEnlargeCode={() => setCodeDialogOpen(true)}
+          arriving={arriving}
+          onChangeDay={() => setDayOpen(true)}
+        />
         <ShopCard order={order} onMessage={messageShop} messaging={messaging} className="lg:hidden" />
         <ItemsCard order={order} />
         {status !== "awaiting" && <HistoryCard order={order} />}
@@ -921,6 +1061,15 @@ export function OrderView({ orderId }: { orderId: string }) {
             setOrder({ ...order, status: "cancelled", cancelledBy: "buyer", cancellationReason: reason, cancelledAt: new Date().toISOString() });
             reload();
           }}
+        />
+      )}
+      {order && status === "at_shop" && order.pickupCode && (
+        <PickupCodeDialog
+          open={codeDialogOpen}
+          onOpenChange={setCodeDialogOpen}
+          code={order.pickupCode}
+          shopName={order.shop.name}
+          orderId={order.id}
         />
       )}
       {order && (status === "collected" || status === "delivered") && !order.review && (

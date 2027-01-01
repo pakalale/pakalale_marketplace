@@ -8,7 +8,7 @@ import { getShopsAvailability } from "@/lib/shopAvailability";
 
 /**
  * A buyer's orders as My orders and the order page show them (Phase 3b): the
- * design's status, what happened when, the pickup code once it's ready, the
+ * design's status, what happened when, the pickup code at the shop, the
  * shop with what the buyer may see of it, the review and any open report.
  */
 
@@ -61,7 +61,7 @@ export interface BuyerOrder {
   otherDays: CollectDay[];
   /** Who collects, as typed at checkout. */
   buyerName: string;
-  /** Only while it's ready to collect. */
+  /** Only known on the buyer's phone, once they're at the shop (pickupCodeCache). */
   pickupCode: string | null;
   payment: PaymentKey;
   /** How it was paid at the counter, once collected. */
@@ -102,7 +102,6 @@ const SELECT = {
   cancelledBy: true,
   cancellationReason: true,
   collectBy: true,
-  pickupCode: true,
   paymentMethod: true,
   collectedPaymentMethod: true,
   total: true,
@@ -159,7 +158,6 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
     const hours = hoursOf(o.shop);
     const collectBy = o.collectBy ? dayKey(o.collectBy) : null;
     const canChangeDay = o.deliveryMethod === "Pickup" && (CAN_CHANGE_DAY as readonly string[]).includes(o.status);
-    const readyNow = o.status === "ReadyForPickup" || o.status === "Arrived";
     const report = o.reports.find((r) => r.reporterId === customerId);
     return {
       id: o.id,
@@ -178,7 +176,8 @@ export async function loadBuyerOrders(customerId: string, filter: { ids?: string
       collectCloses: collectBy ? closesOn(hours, collectBy) : null,
       otherDays: canChangeDay ? otherDays(hours, collectBy) : [],
       buyerName: o.customerName?.trim() || `${o.customer.firstName} ${o.customer.lastName}`.trim(),
-      pickupCode: readyNow ? o.pickupCode : null,
+        // Stored hashed; the buyer gets it once, when they tap "I'm at the shop".
+        pickupCode: null,
       payment: PAYMENT[o.paymentMethod],
       paidWith: o.collectedPaymentMethod ? PAYMENT[o.collectedPaymentMethod] : null,
       total: Number(o.total),

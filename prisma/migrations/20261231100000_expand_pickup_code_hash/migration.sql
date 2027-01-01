@@ -1,0 +1,2 @@
+ALTER TABLE "orders"
+ALTER COLUMN "pickup_code" TYPE VARCHAR(60);

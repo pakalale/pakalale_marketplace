@@ -29,7 +29,7 @@ export function useOrderSteps(onChanged: (id: string, to?: Step) => void) {
     setBusy(`${o.id}:${to}`);
     const r = await move(o.id, { status: to });
     setBusy(null);
-    if (r.ok) showToast(to === "approved" ? `Confirmed. ${o.buyer.firstName} knows you're getting it ready.` : `Ready. ${o.buyer.firstName} got a pickup code.`);
+    if (r.ok) showToast(to === "approved" ? `Confirmed. ${o.buyer.firstName} knows you're getting it ready.` : `Ready. ${o.buyer.firstName} knows they can collect.`);
     else showToast(r.status === 409 ? "This order changed. Here it is now." : (r.error ?? "Couldn't save. Try again."));
     onChanged(o.id, r.ok ? to : undefined);
   };

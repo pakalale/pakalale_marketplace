@@ -1,4 +1,5 @@
-import { randomInt } from "node:crypto";
+import { randomInt, timingSafeEqual } from "node:crypto";
+import bcrypt from "bcryptjs";
 import type { Prisma } from "@prisma/client";
 import { shortOrderId } from "@/lib/format";
 import { clearOrderSteps, createNotification } from "@/lib/notifications";
@@ -16,6 +17,19 @@ export const PICKUP_CODE_TRIES = 5;
 /** A 4-digit code the buyer shows at the shop. Leading zeros are fine ("0427"). */
 export function newPickupCode(): string {
   return String(randomInt(0, 10_000)).padStart(4, "0");
+}
+
+/** Hash a pickup code with bcrypt so the database never holds plain text. */
+export async function hashPickupCode(code: string): Promise<string> {
+  return bcrypt.hash(code, 10);
+}
+
+/** Check a plain pickup code against a stored bcrypt hash. */
+export async function verifyPickupCode(code: string, hash: string): Promise<boolean> {
+  if (/^\d{4}$/.test(hash)) {
+    return /^\d{4}$/.test(code) && timingSafeEqual(Buffer.from(code), Buffer.from(hash));
+  }
+  return bcrypt.compare(code, hash);
 }
 
 type Tx = Prisma.TransactionClient;

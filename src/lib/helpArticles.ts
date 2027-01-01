@@ -64,11 +64,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "pickup-code",
     category: "orders",
     title: "Where do I find my pickup code?",
-    intro: "Your 4-digit pickup code shows once the shop has your order ready.",
+    intro: "You get your 4-digit pickup code when you're at the shop to collect.",
     steps: [
-      { lead: "Open Orders", text: "The code shows on the order in the list, and on the order's page.", href: "/customer/orders" },
+      { lead: "Open the order", text: "when you get to the shop, and tap I'm at the shop. Your code shows at once.", href: "/customer/orders" },
       { lead: "Show it at the stall.", text: "The shop types it in to hand the order over." },
-      { lead: "No code yet?", text: "The shop hasn't marked the order ready. You'll get a notification when it does." },
+      { lead: "No code yet?", text: "The shop hasn't marked the order ready. You'll get a notification when it does. If you lost the code, tap New code on the order's page." },
     ],
     note: "Only share the code with the shop, or with the person collecting for you.",
     related: ["someone-else-collects", "shop-closed"],
@@ -80,7 +80,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: "Can someone else collect for me?",
     intro: "Yes. At checkout, put their name and phone number in Your name and Phone number: the shop uses them to know who's collecting.",
     steps: [
-      { lead: "Send them the pickup code", text: "once the order is ready. They show it at the stall." },
+      { lead: "Send them the pickup code", text: "when they get to the stall: open the order, tap I'm at the shop and share the code that shows." },
       { lead: "They pay the shop", text: "when they collect, in cash or mobile money, as you would." },
     ],
     related: ["pickup-code", "how-to-pay"],

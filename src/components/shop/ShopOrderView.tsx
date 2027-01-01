@@ -380,7 +380,12 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const first = o.buyer.firstName;
   const full = code.join("");
-  const ready = Boolean(paidWith) && (!o.hasCode || full.length === 4) && !locked;
+
+  // For pickup, the handover is only active once the code is typed. The button
+  // stays grayed out until then, even if a payment was already chosen.
+  const needsCode = o.method === "pickup";
+  const codeFilled = !needsCode || full.length === 4;
+  const ready = Boolean(paidWith) && codeFilled && !locked;
 
   const type = (i: number, raw: string) => {
     const digits = raw.replace(/\D/g, "");
@@ -405,7 +410,7 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
     const r = await fetch("/api/orders", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: o.id, status: "completed", paymentMethod: paidWith, ...(o.hasCode ? { pickupCode: full } : {}) }),
+      body: JSON.stringify({ id: o.id, status: "completed", paymentMethod: paidWith, ...(needsCode ? { pickupCode: full } : {}) }),
     }).catch(() => null);
     const d = (await r?.json().catch(() => null)) as { error?: string; code?: string; triesLeft?: number } | null;
     setSaving(false);
@@ -415,13 +420,17 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
       return;
     }
     if (d?.code === "WRONG_CODE") {
-      setCode(["", "", "", ""]);
       boxes.current[0]?.focus();
+      boxes.current[0]?.select();
       if (!d.triesLeft) setLocked(true);
       setError(d.triesLeft ? `That code doesn't match this order. ${d.triesLeft === 1 ? "1 try" : `${d.triesLeft} tries`} left.` : null);
       return;
     }
     if (d?.code === "CODE_LOCKED") return setLocked(true);
+    if (d?.code === "PICKUP_CODE_NOT_READY") {
+      setError("The buyer needs to mark that they are at the shop before you can collect this order.");
+      return;
+    }
     setError(r?.status === 409 ? "This order changed. Go back to your orders and look again." : (d?.error ?? "Couldn't save. Try again."));
   };
 
@@ -469,15 +478,19 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
         <h2 id="type-code" className="m-0 text-body font-semibold text-ink">
           2. Type the buyer&rsquo;s pickup code
         </h2>
-        {!o.hasCode ? (
-          <p className="m-0 text-body-sm text-ink-muted">This order has no code. Check you&rsquo;re giving it to {o.buyer.name}.</p>
-        ) : locked ? (
+        {locked ? (
           <Banner tone="danger" title="Too many wrong codes">
             Ask {first} to show the code in their Pakalale app, or contact support.
           </Banner>
         ) : (
           <>
-            <p className="m-0 text-body-sm text-ink-muted">{first} can see it on the order page. It proves the right person is collecting.</p>
+            {needsCode ? (
+              <p className="m-0 text-body-sm text-ink-muted">{first} can see the code on the order page. Type it to complete the handover.</p>
+            ) : (
+              <p className="m-0 text-body-sm text-ink-muted">
+                This pickup order does not have a pickup code yet. Ask {o.buyer.firstName} to mark the order as at the shop in their app so the code appears here.
+              </p>
+            )}
             <div className="grid max-w-[340px] grid-cols-4 gap-2">
               {code.map((d, i) => (
                 <input
@@ -501,6 +514,11 @@ function Handover({ order: o, onDone }: { order: ShopOrder; onDone: (paidWith: P
                 />
               ))}
             </div>
+            <p className="pk-help m-0">
+              {needsCode
+                ? "Enter all 4 digits, then tap Mark as collected."
+                : "The code field is here when the order gets one."}
+            </p>
           </>
         )}
         {error && (

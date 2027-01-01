@@ -257,7 +257,7 @@ export async function myShopData(ownerId: string): Promise<MyShopData | null> {
   const end = new Date(lusakaMidnight().getTime() + DAY);
   const [extra, followers, products, hidden, week] = await Promise.all([
     prisma.shop.findUnique({ where: { id: shop.id }, select: { rating: true, totalReviews: true, specialties: true, searchableCategories: true, verificationDocuments: true, infoRequestedAt: true } }),
-    prisma.shopFollow.count({ where: { shopId: shop.id } }),
+    prisma.shopFollow.count({ where: { shopId: shop.id, user: { status: "Active", role: { in: ["Customer", "ShopOwner"] } } } }),
     prisma.product.count({ where: { shopId: shop.id } }),
     prisma.product.count({ where: { shopId: shop.id, isAvailable: false } }),
     salesIn(shop.id, new Date(end.getTime() - 7 * DAY), end),

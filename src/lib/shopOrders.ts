@@ -239,8 +239,7 @@ export async function afterDecline(ownerId: string, orderId: string, input: { me
 
   const text = input.message?.trim().slice(0, MESSAGE_MAX);
   if (text) {
-    const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { firstName: true, lastName: true } });
-    const senderName = owner ? `${owner.firstName} ${owner.lastName}`.trim() : shop.name;
+    const senderName = shop.name;
     let chat = await findPairChat(order.customerId, ownerId);
     if (!chat) {
       const created = await prisma.chat.create({

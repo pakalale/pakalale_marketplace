@@ -100,11 +100,11 @@ export default function Footer() {
 
         {FOOTER_COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title} className={columnClass}>
-            <h3 className="text-sm font-bold text-brand">{column.title}</h3>
+            <h3 className="text-sm font-bold text-ink-brand">{column.title}</h3>
             <ul className="mt-3 space-y-2 text-sm text-foreground/80">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <Link href={link.href} className="hover:text-brand hover:underline">
+                  <Link href={link.href} className="hover:text-ink-brand hover:underline">
                     {link.label}
                   </Link>
                 </li>
@@ -114,7 +114,7 @@ export default function Footer() {
         ))}
 
         <div className={columnClass}>
-          <h3 className="text-sm font-bold text-brand">Connect With Us</h3>
+          <h3 className="text-sm font-bold text-ink-brand">Connect With Us</h3>
           <div className="mt-3 flex flex-wrap gap-2">
             {SOCIAL_LINKS.map((social) => {
               const icon = <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]">{social.icon}</svg>;
@@ -131,7 +131,7 @@ export default function Footer() {
         </div>
 
         <div className={`sm:col-span-2 lg:col-span-1 ${columnClass} lg:pr-0`}>
-          <h3 className="text-sm font-bold text-brand">Subscribe to our Newsletter</h3>
+          <h3 className="text-sm font-bold text-ink-brand">Subscribe to our Newsletter</h3>
           <p className="mt-1.5 text-sm text-foreground/80">Get the latest promotions and updates.</p>
           <form onSubmit={subscribe} className="mt-3 flex h-11 rounded-full border border-border bg-background">
             <input

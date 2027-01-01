@@ -629,10 +629,10 @@ export function PostView({ postId }: { postId: string }) {
           </Link>
           {mine && <h1 className="m-0 hidden text-headline text-ink lg:block">Your Looking for post</h1>}
           {looking && looking.state !== "open" && (
-            <ClosedNotice looking={looking} mine={mine} className="mx-4 mt-3 lg:mx-0 lg:mt-0" />
+            <ClosedNotice looking={looking} mine={mine} className="mx-4 my-3 lg:mx-0 lg:my-0" />
           )}
           {detail.unavailableMessage && (
-            <Banner tone="warning" title="This shop isn't trading right now" className="mx-4 mt-3 lg:mx-0 lg:mt-0">
+            <Banner tone="warning" title="This shop isn't trading right now" className="mx-4 my-3 lg:mx-0 lg:my-0">
               {detail.unavailableMessage}
             </Banner>
           )}

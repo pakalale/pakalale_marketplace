@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/session";
 import { getMessageReplyPreview, locationText } from "@/lib/chat";
 import { emitChatMessage, emitChatUnreadCount, emitChatRead } from "@/lib/chatRealtime";
 import { getCached, setCache, invalidateCache } from "@/lib/cache";
-import { ABOUT_SELECT, aboutOf, linkChat, shopsOfOwners, type CardMeta } from "@/lib/chatThreads";
+import { ABOUT_SELECT, aboutOf, linkChat, senderFor, shopsOfOwners, type CardMeta } from "@/lib/chatThreads";
 import { formatMoney, shortOrderId } from "@/lib/format";
 import { unreadChatCount } from "@/lib/unreadCounts";
 import { productHref } from "@/lib/productLink";
@@ -191,7 +191,7 @@ export async function POST(request: NextRequest) {
       // A recording's file doesn't say how long it is, so the phone that made it does.
       const seconds = messageType === MessageType.Voice && typeof body.seconds === "number" && body.seconds > 0 && body.seconds <= MAX_VOICE_SECONDS ? Math.round(body.seconds * 10) / 10 : null;
       const meta = card?.meta ?? (seconds ? { kind: "voice" as const, seconds } : null);
-      const sender = await prisma.user.findUnique({ where: { id: session.id }, select: { firstName: true, lastName: true, role: true } });
+      const sender = await senderFor(session.id);
       if (!sender || API_ROLES[sender.role] !== session.role) return NextResponse.json({ error: "Account not found" }, { status: 404 });
       let reply: { id: string; content: string; senderName: string; type: MessageType } | null = null;
       if (body.replyTo) {
@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
         reply = await prisma.message.findFirst({ where: { id: replyId, chatId }, select: { id: true, content: true, senderName: true, type: true } });
         if (!reply) return NextResponse.json({ error: "Reply message not found" }, { status: 404 });
       }
-      const senderName = `${sender.firstName} ${sender.lastName}`.trim();
+      const senderName = sender.name;
       const created = await prisma.$transaction(async (tx) => {
         const message = await tx.message.create({ data: {
           chatId,

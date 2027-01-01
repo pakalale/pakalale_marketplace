@@ -90,7 +90,7 @@ export default function PostPeopleList({ postId, kind }: PostPeopleListProps) {
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-medium">{person.name}</span>
                       {person.role === "shop_owner" && (
-                        <Badge variant="secondary" className="h-5 bg-primary/10 text-xs text-brand">Shop</Badge>
+                        <Badge variant="secondary" className="h-5 bg-primary/10 text-xs text-ink-brand">Shop</Badge>
                       )}
                       {person.isShopVerified && <VerifiedBadge size="sm" />}
                     </div>

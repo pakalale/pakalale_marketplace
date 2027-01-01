@@ -30,7 +30,7 @@ export function AttachSheet({ open, onOpenChange, onChoose, hide = [] }: { open:
               onClick={() => onChoose(c.value)}
               className="flex min-h-[44px] flex-col items-center gap-2 rounded-[var(--radius-md)] py-1 text-caption text-ink transition-colors duration-[120ms] hover:bg-fill-muted"
             >
-              <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand dark:text-[var(--icon-tint)]">
                 <c.icon className="pk-ico" aria-hidden />
               </span>
               {c.label}

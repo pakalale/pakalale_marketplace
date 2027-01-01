@@ -196,7 +196,7 @@ function Stars({ value, onPick, size = 44, label = "Rating" }: { value: number; 
 
 /* ---------------------------------------------------------------- Sheets */
 
-function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onCancelled: () => void }) {
+function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerOrder; open: boolean; onOpenChange: (o: boolean) => void; onCancelled: (reason: string | null) => void }) {
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -218,7 +218,7 @@ function CancelSheet({ order, open, onOpenChange, onCancelled }: { order: BuyerO
     }
     onOpenChange(false);
     showToast("Order cancelled");
-    onCancelled();
+    onCancelled(reason);
   };
 
   const buttons = (
@@ -911,7 +911,18 @@ export function OrderView({ orderId }: { orderId: string }) {
       </div>
 
       {order && order.otherDays.length > 0 && <PickupDaySheet order={order} open={dayOpen} onOpenChange={setDayOpen} onChanged={reload} />}
-      {order && cancellable && <CancelSheet order={order} open={cancelOpen} onOpenChange={setCancelOpen} onCancelled={reload} />}
+      {order && cancellable && (
+        <CancelSheet
+          order={order}
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          onCancelled={(reason) => {
+            // Show it at once; the reload fills in the rest.
+            setOrder({ ...order, status: "cancelled", cancelledBy: "buyer", cancellationReason: reason, cancelledAt: new Date().toISOString() });
+            reload();
+          }}
+        />
+      )}
       {order && (status === "collected" || status === "delivered") && !order.review && (
         <ReviewSheet
           order={order}

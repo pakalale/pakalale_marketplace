@@ -1,5 +1,5 @@
-import { after } from "next/server";
 import webpush, { WebPushError, type RequestOptions } from "web-push";
+import { afterReply } from "@/lib/afterReply";
 import { prisma } from "@/lib/prisma";
 
 export interface PushMessage {
@@ -74,11 +74,5 @@ async function sendPush(userIds: string[], message: PushMessage) {
  * can't delay or break the order or message that caused it.
  */
 export function queuePush(userIds: string[], message: PushMessage) {
-  const send = () => sendPush(userIds, message).catch((error) => console.error("Push notifications failed:", error));
-  try {
-    after(send);
-  } catch {
-    // Called from a script, where there is no request to wait for.
-    void send();
-  }
+  afterReply(() => sendPush(userIds, message));
 }

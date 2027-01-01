@@ -1,6 +1,6 @@
 import { normalizeOrderStatus, orderStatusLabel } from "@/lib/orderStatus";
 import { broadcastToUsers } from "@/lib/realtime/server";
-import { after } from "next/server";
+import { afterReply } from "@/lib/afterReply";
 import { postOrderLine } from "@/lib/chatThreads";
 
 interface OrderStatusUpdate {
@@ -51,16 +51,10 @@ export function emitOrderStatusChanged(update: OrderStatusUpdate) {
     actorId: update.actorId,
   };
 
-  void broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "order_status_changed", payload);
+  afterReply(() => broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "order_status_changed", payload));
   // Every step change passes through here (checkout, the orders route, expiry),
   // so this is the one place that also writes the step into the buyer's chat.
-  // after() keeps the write alive past the response on serverless.
-  const line = () => postOrderLine({ orderId: update.orderId, customerId: update.customerId, shopOwnerId: update.shopOwnerId, status, actorId: update.actorId });
-  try {
-    after(line);
-  } catch {
-    void line();
-  }
+  afterReply(() => postOrderLine({ orderId: update.orderId, customerId: update.customerId, shopOwnerId: update.shopOwnerId, status, actorId: update.actorId }));
 }
 
 export function emitDeliveryArrived(update: {
@@ -70,13 +64,13 @@ export function emitDeliveryArrived(update: {
   shopName: string;
 }) {
   const orderRef = `#${update.orderId.slice(-6).toUpperCase()}`;
-  void broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "delivery_stage_changed", {
+  afterReply(() => broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "delivery_stage_changed", {
     orderId: update.orderId,
     deliveryStage: "delivery_arrived",
     status: "delivery_in_progress",
     title: `Courier arrived ${orderRef}`,
     message: `The courier has arrived at your address from ${update.shopName}. Handover is pending; the customer will confirm receipt after delivery is complete.`,
-  });
+  }));
 }
 
 export function emitCourierLocationUpdated(update: {
@@ -87,19 +81,19 @@ export function emitCourierLocationUpdated(update: {
   lng: number;
   updatedAt: string;
 }) {
-  void broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "courier_location_updated", {
+  afterReply(() => broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "courier_location_updated", {
     orderId: update.orderId,
     location: { lat: update.lat, lng: update.lng, updatedAt: update.updatedAt },
-  });
+  }));
 }
 
 export function emitPickupLocationUpdated(update: PickupLocationUpdate) {
-  void broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "pickup_location_updated", {
+  afterReply(() => broadcastToUsers(recipientsFor(update.customerId, update.shopOwnerId), "pickup_location_updated", {
     orderId: update.orderId,
     updatedAt: update.updatedAt,
     sharing: update.sharing,
     distanceKm: update.distanceKm,
     speedKmh: update.speedKmh,
     etaMinutes: update.etaMinutes,
-  });
+  }));
 }

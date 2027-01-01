@@ -27,19 +27,18 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (shop.ownerId === auth.session.id) return NextResponse.json({ error: "You can't follow your own shop" }, { status: 400 });
     const follower = await prisma.user.findUnique({ where: { id: auth.session.id }, select: { firstName: true, lastName: true } });
     const followerName = follower ? `${follower.firstName ?? ""} ${follower.lastName ?? ""}`.trim() || "Someone" : "Someone";
+    const following = await prisma.shopFollow.findUnique({ where: { userId_shopId: { userId: auth.session.id, shopId: auth.shopId } }, select: { userId: true } });
     await prisma.shopFollow.upsert({
       where: { userId_shopId: { userId: auth.session.id, shopId: auth.shopId } },
       create: { userId: auth.session.id, shopId: auth.shopId },
       update: {},
     });
-    // Notify the shop owner that someone followed their shop.
-    await createNotification({
-      userId: shop.ownerId,
-      type: "followed_shop",
-      title: "New follower",
-      message: `${followerName} started following your shop.`,
-      actionUrl: `/s/${auth.shopId}`,
-    });
+    // Tell the shop, but only once a day: tapping Follow on and off mustn't fill its alerts.
+    const message = `${followerName} started following your shop.`;
+    const told = following
+      ? 1
+      : await prisma.notification.count({ where: { userId: shop.ownerId, type: "FollowedShop", message, createdAt: { gt: new Date(Date.now() - 86_400_000) } } });
+    if (!told) await createNotification({ userId: shop.ownerId, type: "followed_shop", title: "New follower", message, actionUrl: `/s/${auth.shopId}` });
     invalidateCache("feed:");
     return NextResponse.json({ following: true });
   } catch (error) {

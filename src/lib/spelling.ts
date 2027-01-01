@@ -74,15 +74,20 @@ export function editDistance(a: string, b: string): number {
 export function closestWord(word: string, words: Map<string, number>): string | null {
   // Short words are too close to too many others to guess at.
   if (word.length < 4 || /\d/.test(word)) return null;
-  const allowed = word.length >= 6 ? 2 : 1;
+  const slips = (length: number) => (length >= 6 ? 2 : length >= 4 ? 1 : 0);
+  const allowed = slips(word.length);
+  // "zzzqqq" sounds like two letters, which is one letter away from anything short.
+  const soundsLike = sound(word);
+  const allowedBySound = slips(soundsLike.length);
   let best: { word: string; distance: number; count: number } | null = null;
   for (const [candidate, count] of words) {
     if (Math.abs(candidate.length - word.length) > allowed + 1) continue;
     // Sounding the same counts as half a letter, so an exact near-miss still wins.
-    const distance = Math.min(editDistance(word, candidate), editDistance(sound(word), sound(candidate)) + 0.5);
+    const bySound = editDistance(soundsLike, sound(candidate));
+    const distance = Math.min(editDistance(word, candidate), bySound <= allowedBySound ? bySound + 0.5 : Infinity);
     if (distance > allowed) continue;
     // Two letters out and a different start is another word, not a slip.
-    if (distance > 1 && sound(word)[0] !== sound(candidate)[0]) continue;
+    if (distance > 1 && soundsLike[0] !== sound(candidate)[0]) continue;
     if (!best || distance < best.distance || (distance === best.distance && count > best.count)) best = { word: candidate, distance, count };
   }
   return best?.word ?? null;

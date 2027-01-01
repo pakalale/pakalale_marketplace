@@ -65,10 +65,12 @@ function lineText(event: OrderEvent, code: string) {
   return { placed: `Order ${code} placed`, confirmed: `Order ${code} confirmed`, ready: `Order ${code} is ready`, arrived: `Buyer is at the shop for ${code}`, collected: `Order ${code} collected`, cancelled: `Order ${code} cancelled` }[event];
 }
 
-async function senderFor(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, role: true } });
+/** Who a message is from. Buyers know the shop, not its owner, so a shop's messages and their alerts carry the shop's name. */
+export async function senderFor(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, role: true, shops: { take: 1, select: { name: true } } } });
   if (!user) return null;
-  return { name: `${user.firstName} ${user.lastName}`.trim(), role: user.role === "ShopOwner" ? ("ShopOwner" as const) : ("Customer" as const) };
+  const shopName = user.role === "ShopOwner" ? user.shops[0]?.name : undefined;
+  return { name: shopName || `${user.firstName} ${user.lastName}`.trim(), role: user.role === "ShopOwner" ? ("ShopOwner" as const) : ("Customer" as const) };
 }
 
 /**
